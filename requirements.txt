@@ -8,3 +8,4 @@ google-auth-httplib2
 pandas
 openpyxl
 reportlab
+firebase-admin

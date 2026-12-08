@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -24,18 +25,14 @@
 
 <div class="wrapper">
 
-    <!-- ================= SIDEBAR ================= -->
+    <!-- SIDEBAR -->
 
     <aside class="sidebar">
 
         <div class="logo">
-
             <i class="bi bi-mortarboard-fill"></i>
-
             <h3>Tutor Panel</h3>
-
             <p>Student Certificate Management</p>
-
         </div>
 
         <ul>
@@ -66,13 +63,11 @@
     </aside>
 
 
-    <!-- ================= MAIN CONTENT ================= -->
+    <!-- MAIN CONTENT -->
 
     <main class="main-content">
 
         <div class="card shadow-lg border-0">
-
-            <!-- HEADER -->
 
             <div class="card-header bg-success text-white">
 
@@ -84,8 +79,6 @@
             </div>
 
 
-            <!-- BODY -->
-
             <div class="card-body">
 
                 <form
@@ -94,8 +87,7 @@
 
                     <div class="row">
 
-
-                        <!-- ================= STUDENT NAME ================= -->
+                        <!-- STUDENT NAME -->
 
                         <div class="col-md-6 mb-4">
 
@@ -113,7 +105,7 @@
                         </div>
 
 
-                        <!-- ================= REGISTER NUMBER ================= -->
+                        <!-- REGISTER NUMBER -->
 
                         <div class="col-md-6 mb-4">
 
@@ -131,7 +123,7 @@
                         </div>
 
 
-                        <!-- ================= DEPARTMENT ================= -->
+                        <!-- DEPARTMENT -->
 
                         <div class="col-md-6 mb-4">
 
@@ -149,7 +141,7 @@
                         </div>
 
 
-                        <!-- ================= SECTION ================= -->
+                        <!-- SECTION -->
 
                         <div class="col-md-6 mb-4">
 
@@ -189,67 +181,57 @@
                         </div>
 
 
-                        <!-- ================= YEAR ================= -->
+                        <!-- BATCH -->
 
-                        <div class="col-md-6 mb-4">
+                       <!-- ================= BATCH ================= -->
 
-                            <label class="form-label">
-                                Year
-                            </label>
+<div class="col-md-6 mb-4">
 
-                            <select
-                                name="year"
-                                class="form-select"
-                                required>
+    <label class="form-label">
+        Batch
+    </label>
 
-                                <option
-                                    value="I"
-                                    {% if student[5] == 'I' %}selected{% endif %}>
-                                    I Year
-                                </option>
+    <select
+        name="batch"
+        class="form-select"
+        required>
 
-                                <option
-                                    value="II"
-                                    {% if student[5] == 'II' %}selected{% endif %}>
-                                    II Year
-                                </option>
+        <option value="">
+            Select Batch
+        </option>
 
-                                <option
-                                    value="III"
-                                    {% if student[5] == 'III' %}selected{% endif %}>
-                                    III Year
-                                </option>
+        <option value="2022-2026"
+            {% if student[5] == '2022-2026' %}selected{% endif %}>
+            2022-2026
+        </option>
 
-                                <option
-                                    value="IV"
-                                    {% if student[5] == 'IV' %}selected{% endif %}>
-                                    IV Year
-                                </option>
+        <option value="2023-2027"
+            {% if student[5] == '2023-2027' %}selected{% endif %}>
+            2023-2027
+        </option>
 
-                            </select>
+        <option value="2024-2028"
+            {% if student[5] == '2024-2028' %}selected{% endif %}>
+            2024-2028
+        </option>
 
-                        </div>
+        <option value="2025-2029"
+            {% if student[5] == '2025-2029' %}selected{% endif %}>
+            2025-2029
+        </option>
 
+        <option value="2026-2030"
+            {% if student[5] == '2026-2030' %}selected{% endif %}>
+            2026-2030
+        </option>
 
-                        <!-- ================= EMAIL ================= -->
+    </select>
 
-                        <div class="col-md-6 mb-4">
-
-                            <label class="form-label">
-                                Email Address
-                            </label>
-
-                            <input
-                                type="email"
-                                name="email"
-                                class="form-control"
-                                value="{{ student[6] }}"
-                                required>
-
-                        </div>
+</div>
 
 
-                        <!-- ================= PHONE ================= -->
+                       
+                        <!-- PHONE -->
 
                         <div class="col-md-6 mb-4">
 
@@ -261,7 +243,7 @@
                                 type="text"
                                 name="phone"
                                 class="form-control"
-                                value="{{ student[7] }}"
+                                value="{{ student[6] }}"
                                 maxlength="10"
                                 minlength="10"
                                 required>
@@ -269,7 +251,7 @@
                         </div>
 
 
-                        <!-- ================= USERNAME ================= -->
+                        <!-- USERNAME -->
 
                         <div class="col-md-6 mb-4">
 
@@ -281,13 +263,31 @@
                                 type="text"
                                 name="username"
                                 class="form-control"
+                                value="{{ student[7] }}"
+                                required>
+
+                        </div>
+                         <!-- EMAIL -->
+
+                        <div class="col-md-6 mb-4">
+
+                            <label class="form-label">
+                                Email Address
+                            </label>
+
+                            <input
+                                type="email"
+                                name="email"
+                                class="form-control"
                                 value="{{ student[8] }}"
                                 required>
 
                         </div>
 
 
-                        <!-- ================= PASSWORD ================= -->
+
+
+                        <!-- PASSWORD -->
 
                         <div class="col-md-6 mb-4">
 
@@ -308,7 +308,7 @@
                         </div>
 
 
-                        <!-- ================= BUTTONS ================= -->
+                        <!-- BUTTONS -->
 
                         <div class="col-12 text-center mt-4">
 
@@ -342,7 +342,7 @@
         </div>
 
 
-        <!-- ================= FOOTER ================= -->
+        <!-- FOOTER -->
 
         <footer class="text-center mt-5 mb-3">
 

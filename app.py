@@ -16,6 +16,9 @@ from config import Config
 from flask import send_from_directory
 from werkzeug.utils import secure_filename
 from drive_service import upload_to_drive
+from firebase_config import db
+from werkzeug.security import generate_password_hash, check_password_hash
+from datetime import datetime
 
 import os
 import re
@@ -36,7 +39,7 @@ app = Flask(__name__)
 
 app.config.from_object(Config)
 app.secret_key = Config.SECRET_KEY
-
+app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
 # ==========================
 # Startup diagnostics:
 # logs whether the Drive service account key is visible
@@ -336,7 +339,7 @@ def _seed_users(cursor):
         logging.info("Seeded %s user %s", role, username)
 
 
-def bootstrap_schema():
+#def bootstrap_schema():
     mode = app.config["DB_DDL_AUTO"]
     if mode not in DDL_MODES:
         raise RuntimeError(f"Unsupported DB_DDL_AUTO value: {mode}")
@@ -400,7 +403,7 @@ def bootstrap_schema():
     logging.info("Database schema check completed with DB_DDL_AUTO=%s", mode)
 
 
-bootstrap_schema()
+#bootstrap_schema()
 
 
 @app.route("/test-db")
@@ -428,97 +431,117 @@ def home():
 # ==========================
 # Login
 # ==========================
-@app.route("/login", methods=["GET","POST"])
+
+@app.route("/login", methods=["GET", "POST"])
 def login():
 
-    username = request.form["username"]
-    password = request.form["password"]
+    if request.method == "POST":
 
-    cursor = mysql.connection.cursor()
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
 
-    cursor.execute("""
-    SELECT
-        id,
-        username,
-        role,
-        profile_photo
-    FROM users
-    WHERE username=%s
-    AND password=%s
-""", (username, password))
+        # Find user in Firestore
+        users_ref = db.collection("users")
+        user_docs = users_ref.where(
+            "username", "==", username
+        ).limit(1).stream()
 
-    user = cursor.fetchone()
+        user_doc = next(user_docs, None)
 
-    cursor.close()
+        if user_doc:
+            user_data = user_doc.to_dict()
 
-    if user:
+            stored_password = user_data.get("password", "")
+            password_valid = False
 
-        session["user_id"] = user[0]
-        session["username"] = user[1]
-        session["role"] = user[2]
-        session["profile_photo"] = user[3]
-        if user[2] == "admin":
-            return redirect("/admin")
+            # Support existing plain-text passwords and hashed passwords
+            try:
+                password_valid = check_password_hash(
+                    stored_password, password
+                )
+            except (ValueError, TypeError):
+                password_valid = stored_password == password
 
-        elif user[2] == "student":
-            return redirect("/student")
+            if password_valid:
 
-        elif user[2] == "tutor":
-            return redirect("/tutor")
-        
-        elif user[2] == "hod":
-            return redirect("/hod")
+                # Upgrade old plain-text password to a secure hash
+                if stored_password == password:
+                    user_doc.reference.update({
+                        "password": generate_password_hash(password)
+                    })
 
-    flash("Invalid Username or Password")
+                session["user_id"] = user_data.get("id", user_doc.id)
+                session["username"] = user_data.get("username")
+                session["role"] = user_data.get("role")
+                session["profile_photo"] = user_data.get("profile_photo")
+
+                if user_data.get("role") == "admin":
+                    return redirect("/admin")
+
+                elif user_data.get("role") == "student":
+                    return redirect("/student")
+
+                elif user_data.get("role") == "tutor":
+                    return redirect("/tutor")
+
+                elif user_data.get("role") == "hod":
+                    return redirect("/hod")
+
+        flash("Invalid Username or Password")
+        return redirect("/")
+
     return redirect("/")
-#===========================
+
+
+# =====================================
+# FORGOT PASSWORD - FIRESTORE
+# =====================================
+
 @app.route("/forgot_password", methods=["GET", "POST"])
 def forgot_password():
 
     if request.method == "POST":
 
-        username = request.form.get("username")
-        new_password = request.form.get("new_password")
-        confirm_password = request.form.get("confirm_password")
+        username = request.form.get("username", "").strip()
+        new_password = request.form.get("new_password", "")
+        confirm_password = request.form.get("confirm_password", "")
 
         # Check passwords
         if new_password != confirm_password:
             flash("New password and confirm password do not match.")
             return redirect("/forgot_password")
 
-        cursor = mysql.connection.cursor()
+        # Find username in Firestore
+        users_ref = db.collection("users")
+        user_docs = users_ref.where(
+            "username", "==", username
+        ).limit(1).stream()
 
-        # Check username exists
-        cursor.execute("""
-            SELECT id
-            FROM users
-            WHERE username = %s
-        """, (username,))
+        user_doc = next(user_docs, None)
 
-        user = cursor.fetchone()
-
-        if not user:
-            cursor.close()
+        if not user_doc:
             flash("Username not found.")
             return redirect("/forgot_password")
 
-        # Update password
-        cursor.execute("""
-            UPDATE users
-            SET password = %s
-            WHERE username = %s
-        """, (new_password, username))
-
-        mysql.connection.commit()
-        cursor.close()
+        # Update password securely
+        user_doc.reference.update({
+            "password": generate_password_hash(new_password)
+        })
 
         flash("Password changed successfully. Please login.")
         return redirect("/")
 
     return render_template("forgot_password.html")
+
 # ==========================
 # Admin Dashboard
 # ==========================
+
+
+# ==========================================
+# ADMIN DASHBOARD
+# ==========================================
+
 
 @app.route("/admin")
 def admin():
@@ -526,76 +549,110 @@ def admin():
     if session.get("role") != "admin":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    try:
+        # ================= DASHBOARD COUNT =================
 
-    # ==============================
-    # Dashboard Count
-    # ==============================
+        students_docs = db.collection("students").stream()
+        students_data = [doc.to_dict() for doc in students_docs]
 
-    cursor.execute("SELECT COUNT(*) FROM students")
-    total_students = cursor.fetchone()[0]
+        certificates_docs = db.collection("certificates").stream()
+        certificates_data = [doc.to_dict() for doc in certificates_docs]
 
-    cursor.execute("SELECT COUNT(*) FROM certificates")
-    total_certificates = cursor.fetchone()[0]
+        total_students = len(students_data)
+        total_certificates = len(certificates_data)
 
-    # ==============================
-    # Student List
-    # ==============================
 
-    cursor.execute("""
-        SELECT
-            student_id,
-            register_no,
-            student_name,
-            department,
-            year,
-            email
-        FROM students
-        ORDER BY student_name
-    """)
+        # ================= STUDENT LIST =================
 
-    students = cursor.fetchall()
+        students = []
 
-    # ==============================
-    # Certificate List
-    # ==============================
+        for s in students_data:
+            students.append((
+                s.get("student_id"),
+                s.get("register_no"),
+                s.get("student_name"),
+                s.get("department"),
+                s.get("batch"),          # YEAR -> BATCH
+                s.get("email")
+            ))
 
-    cursor.execute("""
-        SELECT
-            students.student_name,
-            students.department,
-            students.year,
-            certificates.certificate_title,
-            certificate_categories.category_name,
-            certificates.achievement,
-            certificates.certificate_file,
-            certificates.upload_date
+        students.sort(key=lambda x: str(x[2] or "").lower())
 
-        FROM certificates
 
-        INNER JOIN students
-            ON certificates.student_id = students.student_id
+        # ================= STUDENT MAP =================
 
-        INNER JOIN certificate_categories
-            ON certificates.category_id =
-               certificate_categories.category_id
+        student_map = {
+            str(s.get("student_id")): s
+            for s in students_data
+        }
 
-        ORDER BY certificates.upload_date DESC
-    """)
 
-    certificates = cursor.fetchall()
+        # ================= CATEGORY MAP =================
 
-    cursor.close()
+        category_docs = db.collection("certificate_categories").stream()
 
-    return render_template(
-        "admin/dashboard.html",
-        total_students=total_students,
-        total_certificates=total_certificates,
-        students=students,
-        certificates=certificates
-    )
+        category_map = {}
 
-#-------------------------------------------
+        for doc in category_docs:
+            c = doc.to_dict()
+
+            category_map[str(c.get("category_id", doc.id))] = (
+                c.get("category_name")
+            )
+
+
+        # ================= CERTIFICATE LIST =================
+
+        certificates = []
+
+        for c in certificates_data:
+
+            student = student_map.get(str(c.get("student_id")))
+
+            if not student:
+                continue
+
+            category_name = category_map.get(
+                str(c.get("category_id")), ""
+            )
+
+            certificates.append((
+                student.get("student_name"),       # 0
+                student.get("department"),         # 1
+                student.get("batch"),              # 2 - YEAR -> BATCH
+                c.get("certificate_title"),        # 3
+                category_name,                     # 4
+                c.get("achievement"),              # 5
+                c.get("certificate_file"),         # 6
+                c.get("upload_date")               # 7
+            ))
+
+
+        certificates.sort(
+            key=lambda x: str(x[7] or ""),
+            reverse=True
+        )
+
+
+        # ================= RENDER DASHBOARD =================
+
+        return render_template(
+            "admin/dashboard.html",
+            total_students=total_students,
+            total_certificates=total_certificates,
+            students=students,
+            certificates=certificates
+        )
+
+
+    except Exception as e:
+
+        print("ADMIN DASHBOARD ERROR:", str(e))
+
+        flash("Unable to load Admin Dashboard.")
+
+        return redirect("/")
+
 # ==========================================
 # ADMIN PROFILE
 # ==========================================
@@ -606,25 +663,39 @@ def admin_profile():
     if session.get("role") != "admin":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    try:
+        user_id = str(session["user_id"])
 
-    cursor.execute("""
-        SELECT
-            id,
-            username,
-            full_name,
-            email,
-            phone,
-            profile_photo
-        FROM users
-        WHERE id=%s
-    """, (session["user_id"],))
+        docs = db.collection("users").where(
+            "id", "==", session["user_id"]
+        ).limit(1).stream()
 
-    admin = cursor.fetchone()
+        admin = None
 
-    cursor.close()
+        for doc in docs:
+            u = doc.to_dict()
 
-    return render_template("admin/admin_profile.html", admin=admin)
+            admin = (
+                u.get("id"),
+                u.get("username"),
+                u.get("full_name"),
+                u.get("email"),
+                u.get("phone"),
+                u.get("profile_photo")
+            )
+
+            break
+
+        return render_template(
+            "admin/admin_profile.html",
+            admin=admin
+        )
+
+    except Exception as e:
+        print("ADMIN PROFILE ERROR:", str(e))
+        flash("Unable to load profile.")
+        return redirect("/admin")
+
 
 @app.route("/update_admin_profile", methods=["POST"])
 def update_admin_profile():
@@ -636,34 +707,43 @@ def update_admin_profile():
     email = request.form["email"]
     phone = request.form["phone"]
 
-    cursor = mysql.connection.cursor()
+    try:
+        docs = db.collection("users").where(
+            "id", "==", session["user_id"]
+        ).limit(1).stream()
 
-    cursor.execute("""
-        UPDATE users
-        SET
-            full_name=%s,
-            email=%s,
-            phone=%s
-        WHERE id=%s
-    """, (
-        full_name,
-        email,
-        phone,
-        session["user_id"]
-    ))
+        user_doc = None
 
-    mysql.connection.commit()
+        for doc in docs:
+            user_doc = doc.reference
+            break
 
-    cursor.close()
+        if user_doc:
+            user_doc.update({
+                "full_name": full_name,
+                "email": email,
+                "phone": phone
+            })
 
-    flash("Profile Updated Successfully")
+        flash("Profile Updated Successfully")
+
+    except Exception as e:
+        print("UPDATE ADMIN PROFILE ERROR:", str(e))
+        flash("Unable to update profile.")
 
     return redirect("/admin_profile")
 
 
-# ==========================
-# Reports
-# ==========================
+# ==========================================
+# REPORTS
+# ==========================================
+
+
+# ============================================================
+# ADMIN REPORT - FIRESTORE CORRECTED VERSION
+# ============================================================
+
+
 
 @app.route("/reports")
 def reports():
@@ -671,96 +751,334 @@ def reports():
     if session.get("role") != "admin":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    try:
+        import traceback
 
-    # Total Students
-    cursor.execute("SELECT COUNT(*) FROM students")
-    total_students = cursor.fetchone()[0]
+        # ================= FETCH FIRESTORE DATA =================
 
-    # Total Certificates
-    cursor.execute("SELECT COUNT(*) FROM certificates")
-    total_certificates = cursor.fetchone()[0]
+        students_data = [
+            doc.to_dict() or {}
+            for doc in db.collection("students").stream()
+        ]
 
-    # Department Report
-    cursor.execute("""
-        SELECT department, COUNT(*)
-        FROM students
-        GROUP BY department
-        ORDER BY department
-    """)
-    department_report = cursor.fetchall()
+        certificates_data = [
+            doc.to_dict() or {}
+            for doc in db.collection("certificates").stream()
+        ]
 
-    # Year Report
-    cursor.execute("""
-        SELECT year, COUNT(*)
-        FROM students
-        GROUP BY year
-        ORDER BY year
-    """)
-    year_report = cursor.fetchall()
+        categories_data = [
+            doc.to_dict() or {}
+            for doc in db.collection("certificate_categories").stream()
+        ]
 
-    # Category Report
-    cursor.execute("""
-        SELECT
-            certificate_categories.category_name,
-            COUNT(certificates.certificate_id)
 
-        FROM certificate_categories
+        # ================= STUDENT LOOKUP =================
 
-        LEFT JOIN certificates
-        ON certificate_categories.category_id = certificates.category_id
+        student_map = {
+            str(s.get("student_id")): s
+            for s in students_data
+            if s.get("student_id") is not None
+        }
 
-        GROUP BY certificate_categories.category_name
 
-        ORDER BY certificate_categories.category_name
-    """)
-    category_report = cursor.fetchall()
+        # ================= CATEGORY LOOKUP =================
 
-    # Certificate Report
-    cursor.execute("""
-        SELECT
-            students.register_no,
-            students.student_name,
-            students.department,
-            students.year,
-            certificates.certificate_title,
-            certificate_categories.category_name,
-            certificates.achievement,
-            certificates.certificate_file,
-            certificates.upload_date
+        category_map = {
+            str(c.get("category_id")): c.get("category_name", "")
+            for c in categories_data
+            if c.get("category_id") is not None
+        }
 
-        FROM certificates
 
-        INNER JOIN students
-            ON certificates.student_id = students.student_id
+        # ================= TOTAL COUNTS =================
 
-        INNER JOIN certificate_categories
-            ON certificates.category_id = certificate_categories.category_id
+        total_students = len(students_data)
+        total_certificates = len(certificates_data)
 
-        ORDER BY certificates.upload_date DESC
-    """)
 
-    certificates = cursor.fetchall()
+        # ================= DEPARTMENT REPORT =================
 
-    cursor.close()
+        department_counts = {}
 
-    return render_template(
-        "admin/report.html",
-        total_students=total_students,
-        total_certificates=total_certificates,
-        department_report=department_report,
-        year_report=year_report,
-        category_report=category_report,
-        certificates=certificates
-    )
+        for student in students_data:
 
-# ==========================
-# Manage HOD
-# ==========================
+            department = student.get("department") or "Unknown"
 
-# ==========================
-# Manage HOD
-# ==========================
+            department_counts[department] = (
+                department_counts.get(department, 0) + 1
+            )
+
+        department_report = list(department_counts.items())
+
+
+        # ================= BATCH REPORT =================
+
+        batch_counts = {}
+
+        for student in students_data:
+
+            batch = student.get("batch") or "Unknown"
+            batch = str(batch)
+
+            batch_counts[batch] = (
+                batch_counts.get(batch, 0) + 1
+            )
+
+        batch_report = list(batch_counts.items())
+
+
+        # ================= CATEGORY REPORT =================
+
+        category_counts = {}
+
+        for certificate in certificates_data:
+
+            category_name = category_map.get(
+                str(certificate.get("category_id")),
+                "Unknown"
+            )
+
+            category_counts[category_name] = (
+                category_counts.get(category_name, 0) + 1
+            )
+
+        category_report = list(category_counts.items())
+
+
+        # ================= CERTIFICATE DETAILS =================
+
+        certificates = []
+
+        for certificate in certificates_data:
+
+            student = student_map.get(
+                str(certificate.get("student_id"))
+            )
+
+            if not student:
+                continue
+
+            category_name = category_map.get(
+                str(certificate.get("category_id")),
+                "Unknown"
+            )
+
+            certificates.append((
+
+                student.get("register_no", ""),       # 0
+                student.get("student_name", ""),      # 1
+                student.get("department", ""),        # 2
+                student.get("batch") or "",           # 3 BATCH
+                certificate.get("certificate_title", ""),  # 4
+                category_name,                        # 5
+                certificate.get("achievement", "")   # 6
+
+            ))
+
+
+        # ================= SORT BY REGISTER NUMBER =================
+
+        certificates.sort(
+            key=lambda row: str(row[0]),
+            reverse=True
+        )
+
+
+        # ================= RENDER REPORT =================
+
+        return render_template(
+            "admin/report.html",
+            total_students=total_students,
+            total_certificates=total_certificates,
+            department_report=department_report,
+            batch_report=batch_report,
+            category_report=category_report,
+            certificates=certificates
+        )
+
+
+    except Exception as e:
+
+        print("\n========== ADMIN REPORT ERROR ==========")
+        print(repr(e))
+        traceback.print_exc()
+        print("=========================================\n")
+
+        return "Admin Report Error: " + str(e), 500
+
+
+# ==========================================================
+# ADMIN EXPORT EXCEL
+# ==========================================================
+
+@app.route("/admin_export_excel")
+def admin_export_excel():
+
+    if session.get("role") != "admin":
+        return redirect("/")
+
+    try:
+        from openpyxl import Workbook
+        from io import BytesIO
+        from datetime import datetime
+
+        # ================= FETCH FIRESTORE DATA =================
+
+        students_data = [
+            doc.to_dict() or {}
+            for doc in db.collection("students").stream()
+        ]
+
+        certificates_data = [
+            doc.to_dict() or {}
+            for doc in db.collection("certificates").stream()
+        ]
+
+        categories_data = [
+            doc.to_dict() or {}
+            for doc in db.collection("certificate_categories").stream()
+        ]
+
+
+        # ================= STUDENT LOOKUP =================
+
+        student_map = {
+            str(s.get("student_id")): s
+            for s in students_data
+            if s.get("student_id") is not None
+        }
+
+
+        # ================= CATEGORY LOOKUP =================
+
+        category_map = {
+            str(c.get("category_id")): c.get("category_name", "")
+            for c in categories_data
+            if c.get("category_id") is not None
+        }
+
+
+        # ================= CREATE WORKBOOK =================
+
+        workbook = Workbook()
+
+        sheet = workbook.active
+        sheet.title = "Certificate Report"
+
+
+        # ================= EXCEL HEADINGS =================
+
+        sheet.append([
+            "Register No",
+            "Student Name",
+            "Department",
+            "Batch",
+            "Certificate Title",
+            "Category",
+            "Achievement",
+            "Certificate File",
+            "Upload Date"
+        ])
+
+
+        # ================= INSERT CERTIFICATE DATA =================
+
+        for cert in certificates_data:
+
+            student = student_map.get(
+                str(cert.get("student_id"))
+            )
+
+            if not student:
+                continue
+
+            category_name = category_map.get(
+                str(cert.get("category_id", "")),
+                "Unknown"
+            )
+
+
+            # ================= UPLOAD DATE =================
+
+            upload_date = cert.get("upload_date", "")
+
+            if isinstance(upload_date, datetime):
+
+                if upload_date.tzinfo is not None:
+                    upload_date = upload_date.replace(tzinfo=None)
+
+                upload_date = upload_date.strftime(
+                    "%d-%m-%Y %H:%M:%S"
+                )
+
+            elif upload_date:
+
+                upload_date = str(upload_date)
+
+
+            # ================= APPEND ROW =================
+
+            sheet.append([
+
+                student.get("register_no", ""),
+                student.get("student_name", ""),
+                student.get("department", ""),
+                student.get("batch", ""),              # YEAR -> BATCH
+                cert.get("certificate_title", ""),
+                category_name,
+                cert.get("achievement", ""),
+                cert.get("certificate_file", ""),
+                upload_date
+
+            ])
+
+
+        # ================= COLUMN WIDTH =================
+
+        for column in sheet.columns:
+
+            max_length = max(
+                len(str(cell.value or ""))
+                for cell in column
+            )
+
+            sheet.column_dimensions[
+                column[0].column_letter
+            ].width = min(max_length + 3, 40)
+
+
+        # ================= EXCEL FORMATTING =================
+
+        sheet.freeze_panes = "A2"
+
+
+        # ================= SEND EXCEL =================
+
+        output = BytesIO()
+
+        workbook.save(output)
+
+        output.seek(0)
+
+        return send_file(
+            output,
+            as_attachment=True,
+            download_name="Admin_Certificate_Report.xlsx",
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+
+
+    except Exception as e:
+
+        print("ADMIN EXPORT EXCEL ERROR:", repr(e))
+
+        flash("Unable to export Admin Excel report.")
+
+        return redirect("/reports")
+
+# ==========================================
+# MANAGE HOD
+# ==========================================
 
 @app.route("/manage_hod")
 def manage_hod():
@@ -768,30 +1086,33 @@ def manage_hod():
     if session.get("role") != "admin":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
-
     try:
+        hod_docs = db.collection("hods").stream()
+        user_docs = db.collection("users").stream()
 
-        cursor.execute("""
-            SELECT
-                hods.hod_id,
-                hods.hod_name,
-                hods.department,
-                hods.email,
-                hods.phone,
-                users.username
+        users = {}
 
-            FROM hods
+        for doc in user_docs:
+            u = doc.to_dict()
+            users[str(u.get("id"))] = u
 
-            INNER JOIN users
-            ON hods.user_id = users.id
+        hods = []
 
-            ORDER BY hods.hod_name
-        """)
+        for doc in hod_docs:
+            h = doc.to_dict()
 
-        hods = cursor.fetchall()
+            user = users.get(str(h.get("user_id")), {})
 
-        cursor.close()
+            hods.append((
+                h.get("hod_id"),
+                h.get("hod_name"),
+                h.get("department"),
+                h.get("email"),
+                h.get("phone"),
+                user.get("username")
+            ))
+
+        hods.sort(key=lambda x: str(x[1] or "").lower())
 
         return render_template(
             "admin/manage_hod.html",
@@ -799,22 +1120,14 @@ def manage_hod():
         )
 
     except Exception as e:
-
-        cursor.close()
-
-        print("===================================")
-        print("MANAGE HOD ERROR")
-        print("Error:", str(e))
-        print("===================================")
-
+        print("MANAGE HOD ERROR:", str(e))
         flash("Unable to load HOD list.")
-
         return redirect("/admin")
 
 
-# ==========================
-# Add HOD
-# ==========================
+# ==========================================
+# ADD HOD
+# ==========================================
 
 @app.route("/add_hod", methods=["POST"])
 def add_hod():
@@ -829,105 +1142,75 @@ def add_hod():
     username = request.form["username"]
     password = request.form["password"]
 
-    cursor = mysql.connection.cursor()
-
     try:
-
-        # Username already exists?
-        cursor.execute("""
-            SELECT id
-            FROM users
-            WHERE username=%s
-        """, (username,))
-
-        existing = cursor.fetchone()
+        # Check username
+        existing = list(
+            db.collection("users").where(
+                "username", "==", username
+            ).limit(1).stream()
+        )
 
         if existing:
-
-            cursor.close()
-
             flash("Username already exists")
-
             return redirect("/manage_hod")
 
+        # Generate IDs
+        user_docs = list(db.collection("users").stream())
+        hod_docs = list(db.collection("hods").stream())
 
-        # Insert into users table
-        cursor.execute("""
-            INSERT INTO users
-            (
-                username,
-                password,
-                role
-            )
-            VALUES
-            (
-                %s,
-                %s,
-                'hod'
-            )
-        """, (
-            username,
-            password
-        ))
+        user_id = max(
+            [int(d.to_dict().get("id", 0)) for d in user_docs] + [0]
+        ) + 1
 
-        user_id = cursor.lastrowid
+        hod_id = max(
+            [int(d.to_dict().get("hod_id", 0)) for d in hod_docs] + [0]
+        ) + 1
 
+        # Create login user
+        user_data = {
+            "id": user_id,
+            "username": username,
+            "password": generate_password_hash(password),
+            "role": "hod",
+            "profile_photo": None
+        }
 
-        # Insert into hods table
-        cursor.execute("""
-            INSERT INTO hods
-            (
-                user_id,
-                hod_name,
-                department,
-                email,
-                phone
-            )
-            VALUES
-            (
-                %s,
-                %s,
-                %s,
-                %s,
-                %s
-            )
-        """, (
-            user_id,
-            hod_name,
-            department,
-            email,
-            phone
-        ))
+        # Create HOD
+        hod_data = {
+            "hod_id": hod_id,
+            "user_id": user_id,
+            "hod_name": hod_name,
+            "department": department,
+            "email": email,
+            "phone": phone
+        }
 
+        batch = db.batch()
 
-        mysql.connection.commit()
+        batch.set(
+            db.collection("users").document(str(user_id)),
+            user_data
+        )
 
-        cursor.close()
+        batch.set(
+            db.collection("hods").document(str(hod_id)),
+            hod_data
+        )
+
+        batch.commit()
 
         flash("HOD Created Successfully")
-
         return redirect("/manage_hod")
-
 
     except Exception as e:
-
-        mysql.connection.rollback()
-
-        cursor.close()
-
-        print("===================================")
-        print("ADD HOD ERROR")
-        print("Error:", str(e))
-        print("===================================")
-
+        print("ADD HOD ERROR:", str(e))
         flash("Unable to create HOD.")
-
         return redirect("/manage_hod")
 
 
-# ==========================
-# Edit HOD
-# ==========================
+# ==========================================
+# EDIT HOD
+# ==========================================
 
 @app.route("/edit_hod/<int:hod_id>", methods=["GET", "POST"])
 def edit_hod(hod_id):
@@ -935,14 +1218,27 @@ def edit_hod(hod_id):
     if session.get("role") != "admin":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
-
     try:
+        hod_ref = db.collection("hods").document(str(hod_id))
+        hod_doc = hod_ref.get()
 
-        # --------------------------
+        if not hod_doc.exists:
+            flash("HOD not found.")
+            return redirect("/manage_hod")
+
+        hod_data = hod_doc.to_dict()
+        user_id = hod_data.get("user_id")
+
+        user_ref = db.collection("users").document(str(user_id))
+        user_doc = user_ref.get()
+
+        if not user_doc.exists:
+            flash("HOD login account not found.")
+            return redirect("/manage_hod")
+
+        user_data = user_doc.to_dict()
+
         # POST - Update HOD
-        # --------------------------
-
         if request.method == "POST":
 
             hod_name = request.form["hod_name"]
@@ -952,162 +1248,60 @@ def edit_hod(hod_id):
             username = request.form["username"]
             password = request.form.get("password", "").strip()
 
+            existing = list(
+                db.collection("users").where(
+                    "username", "==", username
+                ).limit(10).stream()
+            )
 
-            # Get user_id
-            cursor.execute("""
-                SELECT user_id
-                FROM hods
-                WHERE hod_id=%s
-            """, (hod_id,))
+            for doc in existing:
+                if str(doc.to_dict().get("id")) != str(user_id):
+                    flash("Username already exists.")
+                    return redirect(url_for("edit_hod", hod_id=hod_id))
 
-            hod = cursor.fetchone()
+            hod_ref.update({
+                "hod_name": hod_name,
+                "department": department,
+                "email": email,
+                "phone": phone
+            })
 
-            if not hod:
+            update_data = {
+                "username": username
+            }
 
-                cursor.close()
+            if password:
+                update_data["password"] = generate_password_hash(password)
 
-                flash("HOD not found.")
-
-                return redirect("/manage_hod")
-
-
-            user_id = hod[0]
-
-
-            # Check username belongs to another user
-            cursor.execute("""
-                SELECT id
-                FROM users
-                WHERE username=%s
-                AND id!=%s
-            """, (
-                username,
-                user_id
-            ))
-
-            existing = cursor.fetchone()
-
-            if existing:
-
-                cursor.close()
-
-                flash("Username already exists.")
-
-                return redirect(
-                    url_for("edit_hod", hod_id=hod_id)
-                )
-
-
-            # Update HOD details
-            cursor.execute("""
-                UPDATE hods
-                SET
-                    hod_name=%s,
-                    department=%s,
-                    email=%s,
-                    phone=%s
-                WHERE hod_id=%s
-            """, (
-                hod_name,
-                department,
-                email,
-                phone,
-                hod_id
-            ))
-
-
-            # Update username
-            cursor.execute("""
-                UPDATE users
-                SET username=%s
-                WHERE id=%s
-            """, (
-                username,
-                user_id
-            ))
-
-
-            # Update password only if entered
-            if password != "":
-
-                cursor.execute("""
-                    UPDATE users
-                    SET password=%s
-                    WHERE id=%s
-                """, (
-                    password,
-                    user_id
-                ))
-
-
-            mysql.connection.commit()
-
-            cursor.close()
+            user_ref.update(update_data)
 
             flash("HOD Updated Successfully")
-
             return redirect("/manage_hod")
 
-
-        # --------------------------
         # GET - Show HOD
-        # --------------------------
-
-        cursor.execute("""
-            SELECT
-                hods.hod_id,
-                hods.hod_name,
-                hods.department,
-                hods.email,
-                hods.phone,
-                users.username
-
-            FROM hods
-
-            INNER JOIN users
-            ON hods.user_id = users.id
-
-            WHERE hods.hod_id=%s
-        """, (hod_id,))
-
-        hod = cursor.fetchone()
-
-        cursor.close()
-
-
-        if not hod:
-
-            flash("HOD not found.")
-
-            return redirect("/manage_hod")
-
+        hod = (
+            hod_data.get("hod_id"),
+            hod_data.get("hod_name"),
+            hod_data.get("department"),
+            hod_data.get("email"),
+            hod_data.get("phone"),
+            user_data.get("username")
+        )
 
         return render_template(
             "admin/edit_hod.html",
             hod=hod
         )
 
-
     except Exception as e:
-
-        mysql.connection.rollback()
-
-        cursor.close()
-
-        print("===================================")
-        print("EDIT HOD ERROR")
-        print("HOD ID:", hod_id)
-        print("Error:", str(e))
-        print("===================================")
-
+        print("EDIT HOD ERROR:", str(e))
         flash("Unable to edit HOD.")
-
         return redirect("/manage_hod")
 
 
-# ==========================
-# Delete HOD
-# ==========================
+# ==========================================
+# DELETE HOD
+# ==========================================
 
 @app.route("/delete_hod/<int:hod_id>")
 def delete_hod(hod_id):
@@ -1115,100 +1309,54 @@ def delete_hod(hod_id):
     if session.get("role") != "admin":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
-
     try:
+        hod_ref = db.collection("hods").document(str(hod_id))
+        hod_doc = hod_ref.get()
 
-        # Get linked user_id
-        cursor.execute("""
-            SELECT user_id
-            FROM hods
-            WHERE hod_id=%s
-        """, (hod_id,))
-
-        hod = cursor.fetchone()
-
-        if not hod:
-
-            cursor.close()
-
+        if not hod_doc.exists:
             flash("HOD not found.")
-
             return redirect("/manage_hod")
 
+        hod_data = hod_doc.to_dict()
+        user_id = hod_data.get("user_id")
 
-        user_id = hod[0]
+        user_ref = db.collection("users").document(str(user_id))
 
+        batch = db.batch()
 
-        # Delete HOD record
-        cursor.execute("""
-            DELETE FROM hods
-            WHERE hod_id=%s
-        """, (hod_id,))
+        batch.delete(hod_ref)
 
+        user_doc = user_ref.get()
 
-        # Delete linked login account
-        cursor.execute("""
-            DELETE FROM users
-            WHERE id=%s
-            AND role='hod'
-        """, (user_id,))
+        if user_doc.exists:
+            user_data = user_doc.to_dict()
 
+            if user_data.get("role") == "hod":
+                batch.delete(user_ref)
 
-        mysql.connection.commit()
-
-        cursor.close()
+        batch.commit()
 
         flash("HOD Deleted Successfully")
-
         return redirect("/manage_hod")
-
 
     except Exception as e:
-
-        mysql.connection.rollback()
-
-        cursor.close()
-
-        print("===================================")
-        print("DELETE HOD ERROR")
-        print("HOD ID:", hod_id)
-        print("Error:", str(e))
-        print("===================================")
-
+        print("DELETE HOD ERROR:", str(e))
         flash("Unable to delete HOD.")
-
         return redirect("/manage_hod")
-#==================================
 
 
-#-------------------------------
-
-# ============================================================
-# ADMIN - DOWNLOAD ALL / SEARCHED STUDENT CERTIFICATES
-# ============================================================
-
-# ============================================================
-# ADMIN - DOWNLOAD ALL / SEARCHED STUDENT CERTIFICATES
-# ============================================================
-
-# ============================================================
-# ADMIN - DOWNLOAD ALL / SEARCHED STUDENT CERTIFICATES
-# ============================================================
+# ==========================================
+# ADMIN - DOWNLOAD ALL / SEARCHED CERTIFICATES
+# ==========================================
 
 @app.route("/admin_export_zip")
 @app.route("/download_all")
 def admin_export_zip():
 
-    # ========================================================
-    # ADMIN ONLY
-    # ========================================================
     if session.get("role") != "admin":
         return redirect("/")
 
-    # ========================================================
-    # GOOGLE DRIVE SERVICE
-    # ========================================================
+    # GOOGLE DRIVE SERVICE - UNCHANGED
     try:
         from drive_service import get_drive_service
         from googleapiclient.http import MediaIoBaseDownload
@@ -1227,81 +1375,48 @@ def admin_export_zip():
 
         return redirect("/admin")
 
-    # ========================================================
     # SEARCH VALUE
-    # ========================================================
-    student_name = request.args.get(
-        "search",
-        ""
-    ).strip()
+    student_name = request.args.get("search", "").strip()
 
     if not student_name:
-        student_name = request.args.get(
-            "student_name",
-            ""
-        ).strip()
+        student_name = request.args.get("student_name", "").strip()
 
-    # ========================================================
-    # DATABASE
-    # ========================================================
-    cursor = mysql.connection.cursor()
-
+    # FIRESTORE DATABASE
     try:
+        student_docs = db.collection("students").stream()
+        student_map = {}
 
-        # ----------------------------------------------------
-        # SEARCHED STUDENT
-        # ----------------------------------------------------
-        if student_name:
+        for doc in student_docs:
+            s = doc.to_dict()
+            student_map[str(s.get("student_id"))] = s
 
-            cursor.execute("""
-                SELECT
-                    s.student_name,
-                    c.certificate_file
-                FROM certificates c
+        certificate_docs = db.collection("certificates").stream()
 
-                INNER JOIN students s
-                    ON c.student_id = s.student_id
+        certificates = []
 
-                WHERE s.student_name LIKE %s
+        for doc in certificate_docs:
+            c = doc.to_dict()
 
-                AND c.certificate_file IS NOT NULL
-                AND c.certificate_file != ''
+            student = student_map.get(str(c.get("student_id")))
 
-                ORDER BY s.student_name
-            """, (
-                "%" + student_name + "%",
-            ))
+            if not student:
+                continue
 
-        # ----------------------------------------------------
-        # NO SEARCH = DOWNLOAD ALL
-        # ----------------------------------------------------
-        else:
+            name = student.get("student_name", "")
+            drive_url = c.get("certificate_file")
 
-            cursor.execute("""
-                SELECT
-                    s.student_name,
-                    c.certificate_file
-                FROM certificates c
+            if not drive_url:
+                continue
 
-                INNER JOIN students s
-                    ON c.student_id = s.student_id
+            if student_name and student_name.lower() not in str(name).lower():
+                continue
 
-                WHERE c.certificate_file IS NOT NULL
-                AND c.certificate_file != ''
+            certificates.append((name, drive_url))
 
-                ORDER BY s.student_name
-            """)
-
-        certificates = cursor.fetchall()
+        certificates.sort(key=lambda x: str(x[0] or "").lower())
 
     except Exception as db_error:
-
-        print(
-            "DATABASE ERROR:",
-            db_error
-        )
-
-        cursor.close()
+        print("FIRESTORE DATABASE ERROR:", db_error)
 
         flash(
             "Unable to load certificate records.",
@@ -1310,23 +1425,11 @@ def admin_export_zip():
 
         return redirect("/admin")
 
-    cursor.close()
-
-    # ========================================================
-    # NO CERTIFICATES
-    # ========================================================
     if not certificates:
-
-        flash(
-            "No certificates found.",
-            "warning"
-        )
-
+        flash("No certificates found.", "warning")
         return redirect("/admin")
 
-    # ========================================================
     # CREATE TEMP ZIP
-    # ========================================================
     temp_zip = tempfile.NamedTemporaryFile(
         delete=False,
         suffix=".zip"
@@ -1336,20 +1439,13 @@ def admin_export_zip():
 
     added_files = 0
 
-    # ========================================================
-    # CREATE ZIP
-    # ========================================================
     try:
-
         with zipfile.ZipFile(
             temp_zip.name,
             "w",
             compression=zipfile.ZIP_DEFLATED
         ) as zipf:
 
-            # =================================================
-            # LOOP THROUGH ALL CERTIFICATES
-            # =================================================
             for row in certificates:
 
                 student_name_db = row[0]
@@ -1359,71 +1455,33 @@ def admin_export_zip():
                     continue
 
                 try:
+                    drive_url = str(drive_url).strip()
 
-                    # =========================================
-                    # GOOGLE DRIVE URL
-                    # =========================================
-                    drive_url = str(
-                        drive_url
-                    ).strip()
-
-                    # =========================================
-                    # GET FILE ID
-                    # =========================================
                     drive_file_id = None
 
-                    # Format:
-                    # https://drive.google.com/file/d/FILE_ID/view
-                    match = re.search(
-                        r"/file/d/([^/]+)",
-                        drive_url
-                    )
+                    match = re.search(r"/file/d/([^/]+)", drive_url)
 
                     if match:
                         drive_file_id = match.group(1)
 
-                    # Format:
-                    # https://drive.google.com/d/FILE_ID
                     if not drive_file_id:
-
-                        match = re.search(
-                            r"/d/([^/]+)",
-                            drive_url
-                        )
+                        match = re.search(r"/d/([^/]+)", drive_url)
 
                         if match:
                             drive_file_id = match.group(1)
 
-                    # Format:
-                    # https://drive.google.com/open?id=FILE_ID
                     if not drive_file_id:
-
-                        match = re.search(
-                            r"[?&]id=([^&]+)",
-                            drive_url
-                        )
+                        match = re.search(r"[?&]id=([^&]+)", drive_url)
 
                         if match:
                             drive_file_id = match.group(1)
 
-                    # =========================================
-                    # INVALID URL
-                    # =========================================
                     if not drive_file_id:
-
-                        print(
-                            "INVALID GOOGLE DRIVE URL:",
-                            drive_url
-                        )
-
+                        print("INVALID GOOGLE DRIVE URL:", drive_url)
                         continue
 
-                    # =========================================
-                    # GET DRIVE FILE INFORMATION
-                    # =========================================
                     file_info = (
-                        drive_service
-                        .files()
+                        drive_service.files()
                         .get(
                             fileId=drive_file_id,
                             fields="id,name,mimeType"
@@ -1431,20 +1489,11 @@ def admin_export_zip():
                         .execute()
                     )
 
-                    filename = file_info.get(
-                        "name",
-                        "certificate.pdf"
-                    )
+                    filename = file_info.get("name", "certificate.pdf")
 
-                    # =========================================
-                    # DOWNLOAD FILE FROM GOOGLE DRIVE
-                    # =========================================
                     request_drive = (
-                        drive_service
-                        .files()
-                        .get_media(
-                            fileId=drive_file_id
-                        )
+                        drive_service.files()
+                        .get_media(fileId=drive_file_id)
                     )
 
                     file_buffer = BytesIO()
@@ -1457,58 +1506,33 @@ def admin_export_zip():
                     done = False
 
                     while not done:
+                        status, done = downloader.next_chunk()
 
-                        status, done = (
-                            downloader.next_chunk()
-                        )
-
-                    # =========================================
-                    # RESET BUFFER
-                    # =========================================
                     file_buffer.seek(0)
 
-                    # =========================================
-                    # SAFE STUDENT NAME
-                    # =========================================
                     safe_student_name = re.sub(
                         r'[<>:"/\\|?*]',
                         "_",
-                        str(
-                            student_name_db
-                        ).strip()
+                        str(student_name_db).strip()
                     )
 
-                    # =========================================
-                    # SAFE FILE NAME
-                    # =========================================
                     safe_filename = re.sub(
                         r'[<>:"/\\|?*]',
                         "_",
                         str(filename).strip()
                     )
 
-                    # =========================================
-                    # IF EMPTY NAME
-                    # =========================================
                     if not safe_student_name:
-
                         safe_student_name = "Unknown_Student"
 
                     if not safe_filename:
-
                         safe_filename = "certificate.pdf"
 
-                    # =========================================
-                    # ZIP FOLDER
-                    # =========================================
                     zip_path = os.path.join(
                         safe_student_name,
                         safe_filename
                     )
 
-                    # =========================================
-                    # ADD FILE TO ZIP
-                    # =========================================
                     zipf.writestr(
                         zip_path,
                         file_buffer.getvalue()
@@ -1516,48 +1540,28 @@ def admin_export_zip():
 
                     added_files += 1
 
-                    print(
-                        "ZIP ADDED:",
-                        safe_student_name,
-                        safe_filename
-                    )
+                    print("ZIP ADDED:", safe_student_name, safe_filename)
 
                 except Exception as file_error:
-
                     print(
                         "GOOGLE DRIVE FILE ERROR:",
                         drive_url,
                         file_error
                     )
-
-                    # Continue next certificate
                     continue
 
     except Exception as zip_error:
+        print("ZIP CREATION ERROR:", zip_error)
 
-        print(
-            "ZIP CREATION ERROR:",
-            zip_error
-        )
-
-        # Remove temporary ZIP
         try:
             os.remove(temp_zip.name)
         except Exception:
             pass
 
-        flash(
-            "Unable to create certificate ZIP.",
-            "danger"
-        )
-
+        flash("Unable to create certificate ZIP.", "danger")
         return redirect("/admin")
 
-    # ========================================================
-    # NO FILES ADDED
-    # ========================================================
     if added_files == 0:
-
         try:
             os.remove(temp_zip.name)
         except Exception:
@@ -1570,841 +1574,663 @@ def admin_export_zip():
 
         return redirect("/admin")
 
-    # ========================================================
-    # ZIP FILE NAME
-    # ========================================================
     if student_name:
-
         safe_zip_name = re.sub(
             r'[<>:"/\\|?*]',
             "_",
             student_name
         )
 
-        zip_name = (
-            safe_zip_name
-            + "_Certificates.zip"
-        )
+        zip_name = safe_zip_name + "_Certificates.zip"
 
     else:
-
         zip_name = "All_Certificates.zip"
 
-    # ========================================================
-    # SEND ZIP
-    # ========================================================
     return send_file(
         temp_zip.name,
         as_attachment=True,
         download_name=zip_name,
         mimetype="application/zip"
     )
+
 # ==========================
 # Tutor Dashboard
 # ==========================
 
 
-#------------------------------------
-@app.route("/tutor") 
-def tutor(): 
- 
-    if session.get("role") != "tutor": 
-        return redirect("/") 
- 
-    cursor = mysql.connection.cursor() 
- 
-    # ========================================================= 
-    # TUTOR DETAILS 
-    # ========================================================= 
- 
-    cursor.execute(""" 
-        SELECT 
-            tutor_name, 
-            department, 
-            class_year, 
-            section, 
-            profile_photo 
-        FROM tutors 
-        WHERE user_id=%s 
-    """, (session["user_id"],)) 
- 
-    tutor = cursor.fetchone() 
- 
-    if not tutor: 
-        cursor.close() 
-        flash("Tutor not assigned.") 
-        return redirect("/logout") 
- 
-    tutor_name = tutor[0] 
-    department = tutor[1] 
-    class_year = tutor[2] 
-    section = tutor[3] 
- 
-    # Convert empty values to None 
-    if department: 
-        department = str(department).strip() 
- 
-    if class_year: 
-        class_year = str(class_year).strip() 
- 
-    if section: 
-        section = str(section).strip() 
- 
-    print("====================================") 
-    print("LOGIN USER ID :", session["user_id"]) 
-    print("TUTOR DATA    :", tutor) 
-    print("DEPARTMENT    :", department) 
-    print("CLASS YEAR    :", class_year) 
-    print("SECTION       :", section) 
-    print("====================================") 
- 
- 
-    # ========================================================= 
-    # COMMON STUDENT FILTER 
-    # 
-    # IMPORTANT: 
-    # Section is NOT used. 
-    # 
-    # Year = None 
-    #     -> All students from tutor department 
-    # 
-    # Year = I / II / III / IV 
-    #     -> Students from department + selected year 
-    # ========================================================= 
- 
-    if not class_year: 
- 
-        # ----------------------------------------- 
-        # YEAR = NONE 
-        # Show ALL students in department 
-        # ----------------------------------------- 
- 
-        student_where = """ 
-            TRIM(UPPER(students.department)) 
-            = 
-            TRIM(UPPER(%s)) 
-        """ 
- 
-        student_params = ( 
-            department, 
-        ) 
- 
-    else: 
- 
-        # ----------------------------------------- 
-        # SPECIFIC YEAR 
-        # Section completely ignored 
-        # ----------------------------------------- 
- 
-        student_where = """ 
-            TRIM(UPPER(students.department)) 
-            = 
-            TRIM(UPPER(%s)) 
- 
-            AND 
- 
-            TRIM(UPPER(students.year)) 
-            = 
-            TRIM(UPPER(%s)) 
-        """ 
- 
-        student_params = ( 
-            department, 
-            class_year 
-        ) 
- 
- 
-    print("------------------------------------") 
-    print("STUDENT WHERE :", student_where) 
-    print("STUDENT PARAMS:", student_params) 
-    print("------------------------------------") 
- 
- 
-    # ========================================================= 
-    # DASHBOARD - TOTAL STUDENTS 
-    # ========================================================= 
- 
-    cursor.execute(f""" 
-        SELECT COUNT(*) 
-        FROM students 
-        WHERE {student_where} 
-    """, student_params) 
- 
-    total_students = cursor.fetchone()[0] 
- 
- 
-    # ========================================================= 
-    # DASHBOARD - TOTAL CERTIFICATES 
-    # ========================================================= 
- 
-    cursor.execute(f""" 
-        SELECT COUNT(*) 
-        FROM certificates 
- 
-        INNER JOIN students 
-            ON certificates.student_id = students.student_id 
- 
-        WHERE {student_where} 
-    """, student_params) 
- 
-    total_certificates = cursor.fetchone()[0] 
- 
- 
-    # ========================================================= 
-    # STUDENT LIST 
-    # ========================================================= 
- 
-    cursor.execute(f""" 
-        SELECT 
-            students.student_name, 
-            students.register_no, 
-            students.department, 
-            students.year, 
-            students.email 
- 
-        FROM students 
- 
-        WHERE {student_where} 
- 
-        ORDER BY students.student_name ASC 
-    """, student_params) 
- 
-    students = cursor.fetchall() 
- 
- 
-    # ========================================================= 
-    # CERTIFICATE LIST 
-    # ========================================================= 
- 
-    cursor.execute(f""" 
-        SELECT 
-            students.student_name, 
-            students.department, 
-            students.year, 
-            certificates.certificate_title, 
-            certificate_categories.category_name, 
-            certificates.achievement, 
-            students.profile_photo, 
-            certificates.upload_date, 
-            certificates.certificate_file 
- 
-        FROM certificates 
- 
-        INNER JOIN students 
-            ON certificates.student_id = students.student_id 
- 
-        INNER JOIN certificate_categories 
-            ON certificates.category_id = 
-               certificate_categories.category_id 
- 
-        WHERE {student_where} 
- 
-        ORDER BY certificates.upload_date DESC 
-    """, student_params) 
- 
-    certificates = cursor.fetchall() 
- 
- 
-    # ========================================================= 
-    # STUDENT SEARCH + CHART DATA 
-    # ========================================================= 
- 
-    # Student name -> Register number 
-    student_lookup = { 
-        str(student[0]).strip().lower(): student[1] 
-        for student in students 
-    } 
- 
-    student_chart_data = [] 
- 
-    for row in certificates: 
- 
-        student_name = row[0] if row[0] else "" 
- 
-        student_chart_data.append({ 
- 
-            "name": student_name, 
- 
-            "register_no": student_lookup.get( 
-                str(student_name).strip().lower(), 
-                "" 
-            ), 
- 
-            "department": row[1] if row[1] else "", 
- 
-            "year": row[2] if row[2] else "", 
- 
-            "certificate": row[3] if row[3] else "", 
- 
-            "category": row[4] if row[4] else "Others", 
- 
-            "achievement": row[5] if row[5] else "Others" 
- 
-        }) 
- 
- 
-    # ========================================================= 
-    # STUDENT-WISE CERTIFICATE COUNT 
-    # ========================================================= 
- 
-    cursor.execute(f""" 
-        SELECT 
-            students.student_name, 
-            students.register_no, 
-            students.department, 
-            COUNT(certificates.student_id) AS total_certificates 
- 
-        FROM students 
- 
-        LEFT JOIN certificates 
-            ON students.student_id = 
-               certificates.student_id 
- 
-        WHERE {student_where} 
- 
-        GROUP BY 
-            students.student_id, 
-            students.student_name, 
-            students.register_no, 
-            students.department 
- 
-        ORDER BY 
-            total_certificates DESC 
-    """, student_params) 
- 
-    student_certificate_counts = cursor.fetchall() 
- 
- 
-    # ========================================================= 
-    # TOP STUDENTS 
-    # ========================================================= 
- 
-    top_students = student_certificate_counts[:10] 
- 
- 
-    # ========================================================= 
-    # CERTIFICATE CATEGORY DISTRIBUTION 
-    # ========================================================= 
- 
-    cursor.execute(f""" 
-        SELECT 
-            certificate_categories.category_name, 
-            COUNT(certificates.certificate_id) 
- 
-        FROM certificates 
- 
-        INNER JOIN students 
-            ON certificates.student_id = 
-               students.student_id 
- 
-        INNER JOIN certificate_categories 
-            ON certificates.category_id = 
-               certificate_categories.category_id 
- 
-        WHERE {student_where} 
- 
-        GROUP BY 
-            certificate_categories.category_id, 
-            certificate_categories.category_name 
- 
-        ORDER BY 
-            COUNT(certificates.certificate_id) DESC 
-    """, student_params) 
- 
-    category_report = cursor.fetchall() 
- 
- 
-    # ========================================================= 
-    # ACHIEVEMENT TYPE DISTRIBUTION 
-    # ========================================================= 
- 
-    cursor.execute(f""" 
-        SELECT 
-            certificates.achievement, 
-            COUNT(certificates.certificate_id) 
- 
-        FROM certificates 
- 
-        INNER JOIN students 
-            ON certificates.student_id = 
-               students.student_id 
- 
-        WHERE {student_where} 
- 
-        GROUP BY 
-            certificates.achievement 
- 
-        ORDER BY 
-            COUNT(certificates.certificate_id) DESC 
-    """, student_params) 
- 
-    achievement_report = cursor.fetchall() 
- 
- 
-    # ========================================================= 
-    # STUDENT + CATEGORY REPORT 
-    # ========================================================= 
- 
-    cursor.execute(f""" 
-        SELECT 
-            students.student_name, 
-            certificate_categories.category_name, 
-            COUNT(certificates.certificate_id) 
- 
-        FROM certificates 
- 
-        INNER JOIN students 
-            ON certificates.student_id = 
-               students.student_id 
- 
-        INNER JOIN certificate_categories 
-            ON certificates.category_id = 
-               certificate_categories.category_id 
- 
-        WHERE {student_where} 
- 
-        GROUP BY 
-            students.student_id, 
-            students.student_name, 
-            certificate_categories.category_id, 
-            certificate_categories.category_name 
- 
-        ORDER BY 
-            students.student_name ASC 
-    """, student_params) 
- 
-    student_category_report = cursor.fetchall() 
- 
- 
-    # ========================================================= 
-    # STUDENT + ACHIEVEMENT REPORT 
-    # ========================================================= 
- 
-    cursor.execute(f""" 
-        SELECT 
-            students.student_name, 
-            certificates.achievement, 
-            COUNT(certificates.certificate_id) 
- 
-        FROM certificates 
- 
-        INNER JOIN students 
-            ON certificates.student_id = 
-               students.student_id 
- 
-        WHERE {student_where} 
- 
-        GROUP BY 
-            students.student_id, 
-            students.student_name, 
-            certificates.achievement 
- 
-        ORDER BY 
-            students.student_name ASC 
-    """, student_params) 
- 
-    student_achievement_report = cursor.fetchall() 
- 
- 
-    # ========================================================= 
-    # DEBUG INFORMATION 
-    # ========================================================= 
- 
-    print("====================================") 
-    print("TUTOR NAME          :", tutor_name) 
-    print("DEPARTMENT          :", department) 
-    print("CLASS YEAR          :", class_year) 
-    print("SECTION             :", section) 
-    print("TOTAL STUDENTS      :", total_students) 
-    print("TOTAL CERTIFICATES  :", total_certificates) 
-    print("STUDENTS FOUND      :", len(students)) 
-    print("CERTIFICATES FOUND  :", len(certificates)) 
-    print( 
-        "STUDENT CERTIFICATE COUNTS:", 
-        student_certificate_counts 
-    ) 
-    print("CATEGORY REPORT:", category_report) 
-    print("ACHIEVEMENT REPORT:", achievement_report) 
-    print("STUDENT CHART DATA:", student_chart_data) 
-    print("====================================") 
- 
- 
-    # ========================================================= 
-    # CLOSE CURSOR 
-    # ========================================================= 
- 
-    cursor.close() 
- 
- 
-    # ========================================================= 
-    # RENDER TUTOR DASHBOARD 
-    # ========================================================= 
- 
-    return render_template( 
-        "tutor/dashboard.html", 
- 
-        # ----------------------------------------------------- 
-        # Tutor Details 
-        # ----------------------------------------------------- 
- 
-        tutor=tutor, 
-        tutor_name=tutor_name, 
-        department=department, 
-        class_year=class_year, 
-        section=section, 
- 
- 
-        # ----------------------------------------------------- 
-        # Dashboard 
-        # ----------------------------------------------------- 
- 
-        total_students=total_students, 
-        total_certificates=total_certificates, 
- 
- 
-        # ----------------------------------------------------- 
-        # Student / Certificate Lists 
-        # ----------------------------------------------------- 
- 
-        students=students, 
-        certificates=certificates, 
- 
- 
-        # ----------------------------------------------------- 
-        # Graph / Report Data 
-        # ----------------------------------------------------- 
- 
-        top_students=top_students, 
- 
-        student_certificate_counts= 
-            student_certificate_counts, 
- 
-        category_report= 
-            category_report, 
- 
-        achievement_report= 
-            achievement_report, 
- 
-        student_category_report= 
-            student_category_report, 
- 
-        student_achievement_report= 
-            student_achievement_report, 
- 
- 
-        # ----------------------------------------------------- 
-        # Student Search + Charts 
-        # ----------------------------------------------------- 
- 
-        student_chart_data= 
-            student_chart_data 
-    ) 
-#===================================================== 
-     
- 
-@app.route("/tutor_profile") 
-def tutor_profile(): 
- 
-    if session.get("role") != "tutor": 
-        return redirect("/") 
- 
-    cursor = mysql.connection.cursor() 
- 
-    cursor.execute(""" 
-        SELECT 
-            tutors.tutor_id, 
-            tutors.tutor_name, 
-            tutors.department, 
-            tutors.class_year, 
-            tutors.section, 
-            tutors.email, 
-            tutors.phone, 
-            users.username, 
-            tutors.profile_photo 
- 
-        FROM tutors 
- 
-        INNER JOIN users 
-            ON tutors.user_id = users.id 
- 
-        WHERE users.id=%s 
-    """, (session["user_id"],)) 
- 
-    tutor = cursor.fetchone() 
- 
-    cursor.close() 
- 
-    return render_template( 
-        "tutor/profile.html", 
-        tutor=tutor 
-    ) 
- 
-@app.route("/update_tutor_profile", methods=["POST"]) 
-def update_tutor_profile(): 
- 
-    if session.get("role") != "tutor": 
-        return redirect("/") 
- 
-    name = request.form["name"] 
-    email = request.form["email"] 
-    phone = request.form["phone"] 
-    class_year = request.form["class_year"] 
-    section = request.form["section"] 
- 
-    cursor = mysql.connection.cursor() 
- 
-    cursor.execute(""" 
-        UPDATE tutors 
-        SET 
-            tutor_name=%s, 
-            class_year=%s, 
-            section=%s, 
-            email=%s, 
-            phone=%s 
-        WHERE user_id=%s 
-    """, ( 
-        name, 
-        class_year, 
-        section, 
-        email, 
-        phone, 
-        session["user_id"] 
-    )) 
- 
-    mysql.connection.commit() 
- 
-    cursor.close() 
- 
-    flash("Profile Updated Successfully") 
- 
-    return redirect("/tutor_profile") 
- 
-#--------------------------- 
-#       report 
-#---------------------------
+
+# ============================================================
+# FIRESTORE HELPERS - TUTOR SECTION
+# ============================================================
+
+from werkzeug.security import generate_password_hash
+from datetime import datetime
+from io import BytesIO
+import os
+import re
+import tempfile
+import zipfile
+
+def tutor_all(collection):
+    result = []
+    for doc in db.collection(collection).stream():
+        data = doc.to_dict() or {}
+        data["_doc_id"] = doc.id
+        result.append(data)
+    return result
+
+
+def tutor_find(collection, field, value):
+    for data in tutor_all(collection):
+        if str(data.get(field, "")) == str(value):
+            return data
+    return None
+
+
+def tutor_ref(collection, data):
+    return db.collection(collection).document(data["_doc_id"])
+
+
+def tutor_next_id(collection, field):
+    values = []
+    for item in tutor_all(collection):
+        try:
+            values.append(int(item.get(field, 0)))
+        except (ValueError, TypeError):
+            pass
+    return max(values, default=0) + 1
+
+
+def tutor_same(a, b):
+    return str(a or "").strip().lower() == str(b or "").strip().lower()
+
+
+def tutor_date_sort(value):
+    if hasattr(value, "timestamp"):
+        return value.timestamp()
+    if isinstance(value, datetime):
+        return value.timestamp()
+    try:
+        return datetime.fromisoformat(str(value)).timestamp()
+    except Exception:
+        return 0
+
+
+def tutor_get_details():
+    tutor = tutor_find("tutors", "user_id", session.get("user_id"))
+    if not tutor:
+        return None
+    return tutor
+
+
+def tutor_get_students(tutor, use_year=True, use_section=False):
+    department = str(tutor.get("department") or "").strip()
+    class_year = str(tutor.get("class_year") or "").strip()
+    section = str(tutor.get("section") or "").strip()
+
+    students = []
+
+    for student in tutor_all("students"):
+        if not tutor_same(student.get("department"), department):
+            continue
+
+        if use_year and class_year and class_year.lower() != "all":
+            if not tutor_same(student.get("year"), class_year):
+                continue
+
+        if use_section and section and section.lower() != "all":
+            if not tutor_same(student.get("section"), section):
+                continue
+
+        students.append(student)
+
+    return students
+
+
+def tutor_get_certificates(students):
+    student_map = {
+        str(s.get("student_id")): s for s in students
+    }
+
+    categories = {
+        str(c.get("category_id")): c.get("category_name", "Others")
+        for c in tutor_all("certificate_categories")
+    }
+
+    records = []
+
+    for cert in tutor_all("certificates"):
+        student = student_map.get(str(cert.get("student_id")))
+        if not student:
+            continue
+
+        category = categories.get(
+            str(cert.get("category_id")), "Others"
+        )
+
+        records.append({
+            "certificate": cert,
+            "student": student,
+            "category": category
+        })
+
+    records.sort(
+        key=lambda x: tutor_date_sort(
+            x["certificate"].get("upload_date")
+        ),
+        reverse=True
+    )
+
+    return records
+
+
+def tutor_tuple_date(value):
+    if hasattr(value, "strftime"):
+        return value
+    return value or ""
+
+
+# ============================================================
+# TUTOR DASHBOARD
+# ============================================================
+
+@app.route("/tutor")
+def tutor():
+
+    if session.get("role") != "tutor":
+        return redirect("/")
+
+    tutor_data = tutor_get_details()
+
+    if not tutor_data:
+        flash("Tutor not assigned.")
+        return redirect("/logout")
+
+    tutor_name = tutor_data.get("tutor_name", "")
+    department = str(tutor_data.get("department") or "").strip()
+
+    # BATCH instead of YEAR
+    tutor_batch = str(
+        tutor_data.get("batch")
+        or tutor_data.get("class_year")
+        or ""
+    ).strip()
+
+    section = str(tutor_data.get("section") or "").strip()
+
+    # Backward compatibility for existing template variables
+    class_year = tutor_batch
+
+    tutor = (
+        tutor_name,
+        department,
+        tutor_batch,
+        section,
+        tutor_data.get("profile_photo", "")
+    )
+
+    # Get students based on department and batch.
+    # Original dashboard ignores section.
+    all_students = [
+        doc.to_dict() or {}
+        for doc in db.collection("students").stream()
+    ]
+
+    students_data = []
+
+    for s in all_students:
+
+        student_department = str(
+            s.get("department") or ""
+        ).strip()
+
+        student_batch = str(
+            s.get("batch") or ""
+        ).strip()
+
+        if student_department.lower() != department.lower():
+            continue
+
+        if tutor_batch and student_batch.lower() != tutor_batch.lower():
+            continue
+
+        students_data.append(s)
+
+    cert_records = tutor_get_certificates(students_data)
+
+    total_students = len(students_data)
+    total_certificates = len(cert_records)
+
+    students = [
+        (
+            s.get("student_name", ""),
+            s.get("register_no", ""),
+            s.get("department", ""),
+            s.get("batch", ""),
+            s.get("email", "")
+        )
+        for s in sorted(
+            students_data,
+            key=lambda x: str(
+                x.get("student_name", "")
+            ).lower()
+        )
+    ]
+
+    certificates = []
+
+    for item in cert_records:
+
+        s = item["student"]
+        c = item["certificate"]
+
+        certificates.append((
+            s.get("student_name", ""),
+            s.get("department", ""),
+            s.get("batch", ""),
+            c.get("certificate_title", ""),
+            item["category"],
+            c.get("achievement", ""),
+            s.get("profile_photo", ""),
+            c.get("upload_date", ""),
+            c.get("certificate_file", "")
+        ))
+
+    student_lookup = {
+        str(s.get("student_name", "")).strip().lower():
+        s.get("register_no", "")
+        for s in students_data
+    }
+
+    student_chart_data = []
+
+    for item in cert_records:
+
+        s = item["student"]
+        c = item["certificate"]
+
+        student_name = s.get("student_name", "")
+
+        student_chart_data.append({
+            "name": student_name,
+            "register_no": student_lookup.get(
+                str(student_name).strip().lower(), ""
+            ),
+            "department": s.get("department", ""),
+            "batch": s.get("batch", ""),
+            "certificate": c.get("certificate_title", ""),
+            "category": item["category"] or "Others",
+            "achievement": c.get("achievement") or "Others"
+        })
+
+    count_map = {}
+
+    for s in students_data:
+
+        sid = str(s.get("student_id"))
+
+        count_map[sid] = {
+            "name": s.get("student_name", ""),
+            "register": s.get("register_no", ""),
+            "department": s.get("department", ""),
+            "count": 0
+        }
+
+    for item in cert_records:
+
+        sid = str(item["student"].get("student_id"))
+
+        if sid in count_map:
+            count_map[sid]["count"] += 1
+
+    count_values = sorted(
+        count_map.values(),
+        key=lambda x: x["count"],
+        reverse=True
+    )
+
+    student_certificate_counts = [
+        (
+            x["name"],
+            x["register"],
+            x["department"],
+            x["count"]
+        )
+        for x in count_values
+    ]
+
+    top_students = student_certificate_counts[:10]
+
+    category_counts = {}
+    achievement_counts = {}
+    student_category_counts = {}
+    student_achievement_counts = {}
+
+    for item in cert_records:
+
+        s = item["student"]
+        c = item["certificate"]
+
+        category = item["category"] or "Others"
+        achievement = c.get("achievement") or "Others"
+        student_name = s.get("student_name", "")
+
+        category_counts[category] = (
+            category_counts.get(category, 0) + 1
+        )
+
+        achievement_counts[achievement] = (
+            achievement_counts.get(achievement, 0) + 1
+        )
+
+        key1 = (student_name, category)
+
+        student_category_counts[key1] = (
+            student_category_counts.get(key1, 0) + 1
+        )
+
+        key2 = (student_name, achievement)
+
+        student_achievement_counts[key2] = (
+            student_achievement_counts.get(key2, 0) + 1
+        )
+
+    category_report = sorted(
+        category_counts.items(),
+        key=lambda x: x[1],
+        reverse=True
+    )
+
+    achievement_report = sorted(
+        achievement_counts.items(),
+        key=lambda x: x[1],
+        reverse=True
+    )
+
+    student_category_report = [
+        (name, category, count)
+        for (name, category), count
+        in sorted(student_category_counts.items())
+    ]
+
+    student_achievement_report = [
+        (name, achievement, count)
+        for (name, achievement), count
+        in sorted(student_achievement_counts.items())
+    ]
+
+    print("TUTOR:", tutor_name)
+    print("DEPARTMENT:", department)
+    print("BATCH:", tutor_batch)
+    print("SECTION:", section)
+    print("TOTAL STUDENTS:", total_students)
+    print("TOTAL CERTIFICATES:", total_certificates)
+
+    return render_template(
+        "tutor/dashboard.html",
+        tutor=tutor,
+        tutor_name=tutor_name,
+        department=department,
+        batch=tutor_batch,
+        class_year=class_year,
+        section=section,
+        total_students=total_students,
+        total_certificates=total_certificates,
+        students=students,
+        certificates=certificates,
+        top_students=top_students,
+        student_certificate_counts=student_certificate_counts,
+        category_report=category_report,
+        achievement_report=achievement_report,
+        student_category_report=student_category_report,
+        student_achievement_report=student_achievement_report,
+        student_chart_data=student_chart_data
+    )
+# ============================================================
+# TUTOR PROFILE
+# ============================================================
+
+@app.route("/tutor_profile")
+def tutor_profile():
+
+    if session.get("role") != "tutor":
+        return redirect("/")
+
+    tutor_data = tutor_get_details()
+
+    if not tutor_data:
+        flash("Tutor details not found.")
+        return redirect("/tutor")
+
+    user = tutor_find("users", "id", session.get("user_id"))
+
+    tutor = (
+        tutor_data.get("tutor_id"),
+        tutor_data.get("tutor_name"),
+        tutor_data.get("department"),
+        tutor_data.get("class_year"),
+        tutor_data.get("section"),
+        tutor_data.get("email"),
+        tutor_data.get("phone"),
+        user.get("username", "") if user else "",
+        tutor_data.get("profile_photo", "")
+    )
+
+    return render_template("tutor/profile.html", tutor=tutor)
+
+
+@app.route("/update_tutor_profile", methods=["POST"])
+def update_tutor_profile():
+
+    if session.get("role") != "tutor":
+        return redirect("/")
+
+    tutor_data = tutor_get_details()
+
+    if not tutor_data:
+        flash("Tutor details not found.")
+        return redirect("/tutor")
+
+    name = request.form.get("name", "").strip()
+    email = request.form.get("email", "").strip()
+    phone = request.form.get("phone", "").strip()
+    class_year = request.form.get("class_year", "").strip()
+    section = request.form.get("section", "").strip()
+
+    tutor_ref("tutors", tutor_data).update({
+        "tutor_name": name,
+        "class_year": class_year,
+        "section": section,
+        "email": email,
+        "phone": phone
+    })
+
+    flash("Profile Updated Successfully")
+    return redirect("/tutor_profile")
+
+
+# ============================================================
+# TUTOR REPORTS
+# ============================================================
+
+
+
+# ============================================================
+# TUTOR REPORTS
+# ============================================================
+
+
+    
+# ============================================================
+# TUTOR REPORTS - FIRESTORE
+# ============================================================
+
 @app.route("/tutor_reports")
 def tutor_reports():
 
     if session.get("role") != "tutor":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    tutor_data = tutor_get_details()
 
-    # =========================================================
-    # TUTOR DETAILS
-    # =========================================================
-
-    cursor.execute("""
-        SELECT
-            tutor_name,
-            department,
-            class_year,
-            section,
-            profile_photo
-        FROM tutors
-        WHERE user_id=%s
-    """, (session["user_id"],))
-
-    tutor = cursor.fetchone()
-
-    if not tutor:
-        cursor.close()
+    if not tutor_data:
         return redirect("/tutor")
 
-    tutor_name = tutor[0]
-    department = tutor[1]
-    class_year = tutor[2]
-    section = tutor[3]
+    tutor_name = tutor_data.get("tutor_name", "")
+    department = tutor_data.get("department", "")
 
-    # =========================================================
-    # NORMALIZE TUTOR VALUES
-    # =========================================================
+    class_year = str(tutor_data.get("class_year") or "").strip()
+    section = str(tutor_data.get("section") or "").strip()
 
-    department = str(department).strip() if department else None
-    class_year = str(class_year).strip() if class_year else None
-    section = str(section).strip() if section else None
+    all_years = not class_year or class_year.lower() == "all"
+    all_sections = not section or section.lower() == "all"
 
-    # Treat NULL / empty / "All" as no restriction
-    all_years = (
-        class_year is None
-        or class_year == ""
-        or class_year.lower() == "all"
+    # GET STUDENTS
+    students_data = tutor_get_students(
+        tutor_data,
+        use_year=not all_years,
+        use_section=not all_sections
     )
 
-    all_sections = (
-        section is None
-        or section == ""
-        or section.lower() == "all"
-    )
+    # GET CERTIFICATES
+    cert_records = tutor_get_certificates(students_data)
 
-    # =========================================================
-    # BUILD STUDENT FILTER
-    # =========================================================
+    total_students = len(students_data)
+    total_certificates = len(cert_records)
 
-    student_where = """
-        students.department=%s
-    """
-
-    student_params = [department]
-
-    if not all_years:
-        student_where += """
-            AND students.year=%s
-        """
-        student_params.append(class_year)
-
-    if not all_sections:
-        student_where += """
-            AND students.section=%s
-        """
-        student_params.append(section)
-
-    # =========================================================
-    # TOTAL STUDENTS
-    # =========================================================
-
-    cursor.execute(
-        f"""
-        SELECT COUNT(*)
-        FROM students
-        WHERE {student_where}
-        """,
-        tuple(student_params)
-    )
-
-    total_students = cursor.fetchone()[0]
-
-    # =========================================================
-    # TOTAL CERTIFICATES
-    # =========================================================
-
-    certificate_where = """
-        students.department=%s
-    """
-
-    certificate_params = [department]
-
-    if not all_years:
-        certificate_where += """
-            AND students.year=%s
-        """
-        certificate_params.append(class_year)
-
-    if not all_sections:
-        certificate_where += """
-            AND students.section=%s
-        """
-        certificate_params.append(section)
-
-    cursor.execute(
-        f"""
-        SELECT COUNT(*)
-        FROM certificates
-        INNER JOIN students
-            ON certificates.student_id = students.student_id
-        WHERE {certificate_where}
-        """,
-        tuple(certificate_params)
-    )
-
-    total_certificates = cursor.fetchone()[0]
-
-    # =========================================================
+    # --------------------------------------------------------
     # DEPARTMENT REPORT
-    # =========================================================
+    # --------------------------------------------------------
 
-    cursor.execute(
-        f"""
-        SELECT
-            students.department,
-            COUNT(*)
-        FROM students
-        WHERE {student_where}
-        GROUP BY students.department
-        ORDER BY students.department
-        """,
-        tuple(student_params)
+    department_counts = {}
+
+    for s in students_data:
+
+        dep = str(s.get("department") or "Not Assigned").strip()
+
+        department_counts[dep] = department_counts.get(dep, 0) + 1
+
+    department_report = sorted(
+        department_counts.items(),
+        key=lambda x: str(x[0]).lower()
     )
 
-    department_report = cursor.fetchall()
+    # --------------------------------------------------------
+    # BATCH REPORT
+    # --------------------------------------------------------
 
-    # =========================================================
-    # YEAR REPORT
-    # =========================================================
+    batch_counts = {}
 
-    cursor.execute(
-        f"""
-        SELECT
-            students.year,
-            COUNT(*)
-        FROM students
-        WHERE {student_where}
-        GROUP BY students.year
-        ORDER BY students.year
-        """,
-        tuple(student_params)
+    for s in students_data:
+
+        batch = str(s.get("batch") or "").strip()
+
+        if not batch:
+            batch = "Not Assigned"
+
+        batch_counts[batch] = batch_counts.get(batch, 0) + 1
+
+    batch_report = sorted(
+        batch_counts.items(),
+        key=lambda x: (
+            x[0] == "Not Assigned",
+            str(x[0]).lower()
+        )
     )
 
-    year_report = cursor.fetchall()
-
-    # =========================================================
+    # --------------------------------------------------------
     # CERTIFICATE REPORT
-    # =========================================================
+    # Correct order for HTML table:
+    # 0 Register No
+    # 1 Student Name
+    # 2 Department
+    # 3 Batch
+    # 4 Certificate
+    # 5 Category
+    # 6 Achievement
+    # 7 Certificate File
+    # 8 Upload Date
+    # --------------------------------------------------------
 
-    cursor.execute(
-        f"""
-        SELECT
-            students.student_name,
-            students.department,
-            students.year,
-            certificates.certificate_title,
-            certificate_categories.category_name,
-            certificates.achievement,
-            certificates.certificate_file,
-            certificates.upload_date
+    certificates = []
 
-        FROM certificates
+    for item in cert_records:
 
-        INNER JOIN students
-            ON certificates.student_id = students.student_id
+        s = item.get("student") or {}
+        c = item.get("certificate") or {}
 
-        LEFT JOIN certificate_categories
-            ON certificates.category_id =
-               certificate_categories.category_id
+        batch = str(s.get("batch") or "").strip()
 
-        WHERE {certificate_where}
+        if not batch:
+            batch = "Not Assigned"
 
-        ORDER BY certificates.upload_date DESC
-        """,
-        tuple(certificate_params)
+        certificates.append((
+
+            s.get("register_no", ""),
+
+            s.get("student_name", ""),
+
+            s.get("department", ""),
+
+            batch,
+
+            c.get("certificate_title", ""),
+
+            item.get("category", ""),
+
+            c.get("achievement", ""),
+
+            c.get("certificate_file", ""),
+
+            c.get("upload_date", "")
+
+        ))
+
+    # Recent uploads first
+    from datetime import datetime
+
+    def report_date_key(row):
+
+        value = row[8]
+
+        if hasattr(value, "timestamp"):
+            try:
+                return value.timestamp()
+            except Exception:
+                return 0
+
+        if value:
+            try:
+                parsed = datetime.fromisoformat(
+                    str(value).replace("Z", "+00:00")
+                )
+                return parsed.timestamp()
+            except Exception:
+                return 0
+
+        return 0
+
+    certificates.sort(
+        key=report_date_key,
+        reverse=True
     )
 
-    certificates = cursor.fetchall()
+    # TUTOR DETAILS
+    tutor = (
+        tutor_name,
+        department,
+        class_year,
+        section,
+        tutor_data.get("profile_photo", "")
+    )
 
-    # =========================================================
-    # DEBUG
-    # =========================================================
-
-    print("========================================")
+    print("====================================")
     print("TUTOR REPORT")
-    print("TUTOR       :", tutor_name)
-    print("DEPARTMENT  :", department)
-    print("CLASS YEAR  :", class_year)
-    print("SECTION     :", section)
-    print("ALL YEARS   :", all_years)
-    print("ALL SECTIONS:", all_sections)
-    print("STUDENTS    :", total_students)
-    print("CERTIFICATES:", total_certificates)
-    print("DEPARTMENTS :", len(department_report))
-    print("YEARS       :", len(year_report))
-    print("CERT COUNT  :", len(certificates))
-    print("========================================")
-
-    cursor.close()
-
-    # =========================================================
-    # SEND DATA TO TEMPLATE
-    # =========================================================
+    print("TUTOR NAME:", tutor_name)
+    print("TOTAL STUDENTS:", total_students)
+    print("TOTAL CERTIFICATES:", total_certificates)
+    print("BATCH REPORT:", batch_report)
+    print("====================================")
 
     return render_template(
         "tutor/report.html",
@@ -2412,716 +2238,378 @@ def tutor_reports():
         total_students=total_students,
         total_certificates=total_certificates,
         department_report=department_report,
-        year_report=year_report,
+        batch_report=batch_report,
         certificates=certificates
     )
-#-------------------- 
-@app.route("/view_certificate/<filename>") 
-def view_certificate(filename): 
- 
-    if session.get("role") != "tutor": 
-        return redirect("/") 
- 
-    cert_folder = os.path.join( 
-        app.root_path, 
-        "static", 
-        "uploads", 
-        "certificates" 
-    ) 
- 
-    file_path = os.path.join(cert_folder, filename) 
- 
-    if not os.path.isfile(file_path): 
-        return "Certificate file not found", 404 
- 
-    return send_file( 
-        file_path, 
-        as_attachment=False 
-    ) 
-#------------------------------------- 
- 
-@app.route("/tutor_export_excel") 
-def tutor_export_excel(): 
- 
-    if session.get("role") != "tutor": 
-        return redirect("/") 
- 
-    cursor = mysql.connection.cursor() 
- 
-    # ========================== 
-    # GET TUTOR DETAILS 
-    # ========================== 
- 
-    cursor.execute(""" 
-        SELECT 
-            tutor_name, 
-            department, 
-            class_year, 
-            section 
-        FROM tutors 
-        WHERE user_id=%s 
-    """, (session["user_id"],)) 
- 
-    tutor = cursor.fetchone() 
- 
-    if not tutor: 
-        cursor.close() 
-        flash("Tutor not assigned.") 
-        return redirect("/tutor") 
- 
-    tutor_name = tutor[0] 
-    department = tutor[1] 
-    class_year = tutor[2] 
-    section = tutor[3] 
- 
-    # ========================== 
-    # GET CERTIFICATE RECORDS 
-    # ========================== 
- 
-    if class_year is not None and section is not None: 
- 
-        cursor.execute(""" 
-            SELECT 
-                students.register_no, 
-                students.student_name, 
-                students.department, 
-                students.year, 
-                students.section, 
-                certificates.certificate_title, 
-                certificate_categories.category_name, 
-                certificates.achievement, 
-                certificates.upload_date 
- 
-            FROM certificates 
- 
-            INNER JOIN students 
-                ON certificates.student_id = students.student_id 
- 
-            LEFT JOIN certificate_categories 
-                ON certificates.category_id = certificate_categories.category_id 
- 
-            WHERE students.year=%s 
-            AND students.section=%s 
- 
-            ORDER BY students.student_name 
-        """, (class_year, section)) 
- 
-    else: 
- 
-        cursor.execute(""" 
-            SELECT 
-                students.register_no, 
-                students.student_name, 
-                students.department, 
-                students.year, 
-                students.section, 
-                certificates.certificate_title, 
-                certificate_categories.category_name, 
-                certificates.achievement, 
-                certificates.upload_date 
- 
-            FROM certificates 
- 
-            INNER JOIN students 
-                ON certificates.student_id = students.student_id 
- 
-            LEFT JOIN certificate_categories 
-                ON certificates.category_id = certificate_categories.category_id 
- 
-            WHERE students.department=%s 
- 
-            ORDER BY students.student_name 
-        """, (department,)) 
- 
-    records = cursor.fetchall() 
- 
-    print("Tutor:", tutor_name) 
-    print("Department:", department) 
-    print("Class Year:", class_year) 
-    print("Section:", section) 
-    print("Total Records:", len(records)) 
- 
-    cursor.close() 
- 
-    # ========================== 
-    # CREATE EXCEL 
-    # ========================== 
- 
-    workbook = Workbook() 
- 
-    sheet = workbook.active 
-    sheet.title = "Tutor Report" 
- 
-    headers = [ 
-        "Register No", 
-        "Student Name", 
-        "Department", 
-        "Year", 
-        "Section", 
-        "Certificate", 
-        "Category", 
-        "Achievement", 
-        "Upload Date" 
-    ] 
- 
-    sheet.append(headers) 
- 
-    for row in records: 
- 
-        upload_date = row[8] 
- 
-        if upload_date: 
-            upload_date = upload_date.strftime("%d-%m-%Y") 
- 
-        sheet.append([ 
-            row[0], 
-            row[1], 
-            row[2], 
-            row[3], 
-            row[4], 
-            row[5], 
-            row[6], 
-            row[7], 
-            upload_date 
-        ]) 
- 
-    output = BytesIO() 
- 
-    workbook.save(output) 
- 
-    output.seek(0) 
- 
-    return send_file( 
-        output, 
-        as_attachment=True, 
-        download_name="Tutor_Report.xlsx", 
-        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" 
-    ) 
- 
-#-------------------------- 
-@app.route("/tutor_export_pdf") 
-def tutor_export_pdf(): 
- 
-    # ============================== 
-    # TUTOR LOGIN CHECK 
-    # ============================== 
- 
-    if session.get("role") != "tutor": 
-        return redirect("/") 
- 
- 
-    cursor = mysql.connection.cursor() 
- 
- 
-    # ============================== 
-    # GET TUTOR DETAILS 
-    # ============================== 
- 
-    cursor.execute(""" 
-        SELECT 
-            tutor_name, 
-            department, 
-            class_year, 
-            section 
-        FROM tutors 
-        WHERE user_id = %s 
-    """, (session.get("user_id"),)) 
- 
-    tutor = cursor.fetchone() 
- 
- 
-    if not tutor: 
- 
-        cursor.close() 
- 
-        flash("Tutor details not found.") 
- 
-        return redirect("/tutor") 
- 
- 
-    tutor_name = tutor[0] 
-    department = tutor[1] 
-    class_year = tutor[2] 
-    section = tutor[3] 
- 
- 
-    # ============================== 
-    # GET CERTIFICATE RECORDS 
-    # ============================== 
- 
-    # IMPORTANT: 
-    # If class_year and section are available, 
-    # filter using year + section. 
-    # 
-    # If they are NULL, use department 
-    # temporarily so certificates are shown. 
- 
-    if class_year is not None and section is not None: 
- 
-        cursor.execute(""" 
-            SELECT 
-                students.register_no, 
-                students.student_name, 
-                students.department, 
-                students.year, 
-                certificates.certificate_title, 
-                certificate_categories.category_name, 
-                certificates.achievement, 
-                certificates.upload_date 
- 
-            FROM certificates 
- 
-            INNER JOIN students 
-                ON certificates.student_id = students.student_id 
- 
-            LEFT JOIN certificate_categories 
-                ON certificates.category_id = 
-                   certificate_categories.category_id 
- 
-            WHERE students.year = %s 
-              AND students.section = %s 
- 
-            ORDER BY certificates.upload_date DESC 
-        """, (class_year, section)) 
- 
-    else: 
- 
-        # ========================================== 
-        # FALLBACK 
-        # Tutor class_year / section is NULL 
-        # So use tutor department 
-        # ========================================== 
- 
-        cursor.execute(""" 
-            SELECT 
-                students.register_no, 
-                students.student_name, 
-                students.department, 
-                students.year, 
-                certificates.certificate_title, 
-                certificate_categories.category_name, 
-                certificates.achievement, 
-                certificates.upload_date 
- 
-            FROM certificates 
- 
-            INNER JOIN students 
-                ON certificates.student_id = students.student_id 
- 
-            LEFT JOIN certificate_categories 
-                ON certificates.category_id = 
-                   certificate_categories.category_id 
- 
-            WHERE students.department = %s 
- 
-            ORDER BY certificates.upload_date DESC 
-        """, (department,)) 
- 
- 
-    records = cursor.fetchall() 
- 
- 
-    cursor.close() 
- 
- 
-    # ============================== 
-    # CREATE PDF 
-    # ============================== 
- 
-    from io import BytesIO 
- 
-    from reportlab.pdfgen import canvas 
- 
-    from reportlab.lib.pagesizes import A4 
- 
-    from reportlab.lib import colors 
- 
- 
-    buffer = BytesIO() 
- 
- 
-    pdf = canvas.Canvas( 
-        buffer, 
-        pagesize=A4 
-    ) 
- 
- 
-    width, height = A4 
- 
- 
-    # ============================== 
-    # TITLE 
-    # ============================== 
- 
-    pdf.setTitle( 
-        "Tutor Certificate Report" 
-    ) 
- 
- 
-    pdf.setFont( 
-        "Helvetica-Bold", 
-        20 
-    ) 
- 
-    pdf.drawCentredString( 
-        width / 2, 
-        height - 50, 
-        "STUDENT CERTIFICATE MANAGEMENT SYSTEM" 
-    ) 
- 
- 
-    pdf.setFont( 
-        "Helvetica-Bold", 
-        16 
-    ) 
- 
-    pdf.drawCentredString( 
-        width / 2, 
-        height - 80, 
-        "Tutor Certificate Report" 
-    ) 
- 
- 
-    # ============================== 
-    # TUTOR INFORMATION 
-    # ============================== 
- 
-    y = height - 125 
- 
- 
-    pdf.setFont( 
-        "Helvetica", 
-        11 
-    ) 
- 
- 
-    pdf.drawString( 
-        50, 
-        y, 
-        f"Tutor Name : {tutor_name}" 
-    ) 
- 
-    y -= 22 
- 
- 
-    pdf.drawString( 
-        50, 
-        y, 
-        f"Department : {department}" 
-    ) 
- 
-    y -= 22 
- 
- 
-    pdf.drawString( 
-        50, 
-        y, 
-        f"Class Year : {class_year if class_year else 'All'}" 
-    ) 
- 
-    y -= 22 
- 
- 
-    pdf.drawString( 
-        50, 
-        y, 
-        f"Section : {section if section else 'All'}" 
-    ) 
- 
-    y -= 35 
- 
- 
-    # ============================== 
-    # TOTAL RECORDS 
-    # ============================== 
- 
-    pdf.setFont( 
-        "Helvetica-Bold", 
-        12 
-    ) 
- 
- 
-    pdf.drawString( 
-        50, 
-        y, 
-        f"Total Certificate Records : {len(records)}" 
-    ) 
- 
- 
-    y -= 30 
- 
- 
-    # ============================== 
-    # TABLE HEADER 
-    # ============================== 
- 
-    pdf.setFont( 
-        "Helvetica-Bold", 
-        8 
-    ) 
- 
- 
-    columns = [ 
-        ("Reg No", 50), 
-        ("Student", 110), 
-        ("Department", 190), 
-        ("Year", 275), 
-        ("Certificate", 320), 
-        ("Category", 405), 
-        ("Achievement", 480), 
-        ("Date", 555) 
-    ] 
- 
- 
-    for title, x in columns: 
- 
-        pdf.drawString( 
-            x, 
-            y, 
-            title 
-        ) 
- 
- 
-    y -= 8 
- 
- 
-    pdf.line( 
-        50, 
-        y, 
-        width - 40, 
-        y 
-    ) 
- 
- 
-    y -= 18 
- 
- 
-    # ============================== 
-    # CERTIFICATE RECORDS 
-    # ============================== 
- 
-    pdf.setFont( 
-        "Helvetica", 
-        7 
-    ) 
- 
- 
-    if records: 
- 
-        for record in records: 
- 
-            register_no = record[0] 
-            student_name = record[1] 
-            student_department = record[2] 
-            student_year = record[3] 
-            certificate_title = record[4] 
-            category_name = record[5] 
-            achievement = record[6] 
-            upload_date = record[7] 
- 
- 
-            # Format date 
- 
-            if upload_date: 
- 
-                try: 
- 
-                    date_text = upload_date.strftime( 
-                        "%d-%m-%Y" 
-                    ) 
- 
-                except: 
- 
-                    date_text = str(upload_date) 
- 
-            else: 
- 
-                date_text = "-" 
- 
- 
-            # Convert values safely 
- 
-            register_no = str( 
-                register_no or "-" 
-            ) 
- 
-            student_name = str( 
-                student_name or "-" 
-            ) 
- 
-            student_department = str( 
-                student_department or "-" 
-            ) 
- 
-            student_year = str( 
-                student_year or "-" 
-            ) 
- 
-            certificate_title = str( 
-                certificate_title or "-" 
-            ) 
- 
-            category_name = str( 
-                category_name or "-" 
-            ) 
- 
-            achievement = str( 
-                achievement or "-" 
-            ) 
- 
- 
-            # Draw row 
- 
-            pdf.drawString( 
-                50, 
-                y, 
-                register_no[:10] 
-            ) 
- 
- 
-            pdf.drawString( 
-                110, 
-                y, 
-                student_name[:14] 
-            ) 
- 
- 
-            pdf.drawString( 
-                190, 
-                y, 
-                student_department[:12] 
-            ) 
- 
- 
-            pdf.drawString( 
-                275, 
-                y, 
-                student_year[:8] 
-            ) 
- 
- 
-            pdf.drawString( 
-                320, 
-                y, 
-                certificate_title[:14] 
-            ) 
- 
- 
-            pdf.drawString( 
-                405, 
-                y, 
-                category_name[:12] 
-            ) 
- 
- 
-            pdf.drawString( 
-                480, 
-                y, 
-                achievement[:12] 
-            ) 
- 
- 
-            pdf.drawString( 
-                555, 
-                y, 
-                date_text 
-            ) 
- 
- 
-            y -= 20 
- 
- 
-            # ========================== 
-            # NEW PAGE 
-            # ========================== 
- 
-            if y < 50: 
- 
-                pdf.showPage() 
- 
- 
-                y = height - 50 
- 
- 
-                pdf.setFont( 
-                    "Helvetica-Bold", 
-                    12 
-                ) 
- 
- 
-                pdf.drawString( 
-                    50, 
-                    y, 
-                    "Tutor Certificate Report - Continued" 
-                ) 
- 
- 
-                y -= 30 
- 
- 
-                pdf.setFont( 
-                    "Helvetica", 
-                    7 
-                ) 
- 
- 
-    else: 
- 
-        pdf.setFont( 
-            "Helvetica-Bold", 
-            12 
-        ) 
- 
- 
-        pdf.drawCentredString( 
-            width / 2, 
-            y, 
-            "No certificate records found." 
-        ) 
- 
- 
-    # ============================== 
-    # FOOTER 
-    # ============================== 
- 
-    pdf.setFont( 
-        "Helvetica", 
-        8 
-    ) 
- 
- 
-    pdf.drawCentredString( 
-        width / 2, 
-        30, 
-        "© 2026 Student Certificate Management System | Designed By PRADEEP From AIDS" 
-    ) 
- 
- 
-    # ============================== 
-    # SAVE PDF 
-    # ============================== 
- 
-    pdf.save() 
- 
- 
-    buffer.seek(0) 
- 
- 
-    from flask import send_file 
- 
- 
-    return send_file( 
-    buffer, 
-    as_attachment=True, 
-    download_name="Tutor_Certificate_Report.pdf", 
-    mimetype="application/pdf" 
-) 
-#------------------------------ 
- 
 
-# ==========================
-# Manage Students
-# ==========================
+
+# ============================================================
+# TUTOR PDF EXPORT
+# ============================================================
+
+@app.route("/tutor_export_pdf")
+def tutor_export_pdf():
+
+    if session.get("role") != "tutor":
+        return redirect("/")
+
+    tutor_data = tutor_get_details()
+
+    if not tutor_data:
+        flash("Tutor details not found.")
+        return redirect("/tutor")
+
+    tutor_name = tutor_data.get("tutor_name", "")
+    department = tutor_data.get("department", "")
+
+    class_year = tutor_data.get("class_year") or ""
+    section = tutor_data.get("section") or ""
+
+    students_data = tutor_get_students(
+        tutor_data,
+        use_year=True,
+        use_section=True
+    )
+
+    cert_records = tutor_get_certificates(students_data)
+
+    records = []
+
+    for item in cert_records:
+
+        s = item.get("student") or {}
+        c = item.get("certificate") or {}
+
+        records.append((
+
+            s.get("register_no", ""),
+
+            s.get("student_name", ""),
+
+            s.get("department", ""),
+
+            s.get("batch") or "Not Assigned",
+
+            c.get("certificate_title", ""),
+
+            item.get("category", ""),
+
+            c.get("achievement", ""),
+
+            c.get("upload_date", "")
+
+        ))
+
+    # CREATE PDF
+    from reportlab.pdfgen import canvas
+    from reportlab.lib.pagesizes import A4
+    from io import BytesIO
+
+    buffer = BytesIO()
+
+    pdf = canvas.Canvas(buffer, pagesize=A4)
+
+    width, height = A4
+
+    pdf.setTitle("Tutor Certificate Report")
+
+    pdf.setFont("Helvetica-Bold", 15)
+
+    pdf.drawCentredString(
+        width / 2,
+        height - 45,
+        "STUDENT CERTIFICATE MANAGEMENT SYSTEM"
+    )
+
+    pdf.setFont("Helvetica-Bold", 14)
+
+    pdf.drawCentredString(
+        width / 2,
+        height - 70,
+        "Tutor Certificate Report"
+    )
+
+    y = height - 110
+
+    pdf.setFont("Helvetica", 10)
+
+    details = [
+        ("Tutor Name", tutor_name),
+        ("Department", department),
+        ("Class Year", class_year or "All"),
+        ("Section", section or "All"),
+        ("Total Certificate Records", len(records))
+    ]
+
+    for label, value in details:
+
+        pdf.drawString(
+            45,
+            y,
+            f"{label} : {value}"
+        )
+
+        y -= 20
+
+    y -= 10
+
+    headers = [
+        ("Reg No", 35),
+        ("Student", 105),
+        ("Dept", 190),
+        ("Batch", 245),
+        ("Certificate", 310),
+        ("Category", 405),
+        ("Achievement", 485),
+        ("Date", 555)
+    ]
+
+    def draw_header():
+
+        nonlocal y
+
+        pdf.setFont("Helvetica-Bold", 7)
+
+        for title, x in headers:
+            pdf.drawString(x, y, title)
+
+        y -= 12
+
+        pdf.line(35, y, width - 30, y)
+
+        y -= 15
+
+        pdf.setFont("Helvetica", 7)
+
+    draw_header()
+
+    # PDF RECORDS
+    if records:
+
+        for record in records:
+
+            if y < 55:
+
+                pdf.showPage()
+
+                y = height - 50
+
+                pdf.setFont("Helvetica-Bold", 12)
+
+                pdf.drawString(
+                    40,
+                    y,
+                    "Tutor Certificate Report - Continued"
+                )
+
+                y -= 30
+
+                draw_header()
+
+            date_value = record[7]
+
+            if hasattr(date_value, "strftime"):
+                date_value = date_value.strftime("%d-%m-%Y")
+            elif date_value:
+                date_value = str(date_value)
+
+            values = [
+                record[0],
+                record[1],
+                record[2],
+                record[3],
+                record[4],
+                record[5],
+                record[6],
+                date_value
+            ]
+
+            for value, (_, x) in zip(values, headers):
+
+                pdf.drawString(
+                    x,
+                    y,
+                    str(value or "-")[:17]
+                )
+
+            y -= 18
+
+    else:
+
+        pdf.drawString(
+            45,
+            y,
+            "No certificate records found."
+        )
+
+    pdf.setFont("Helvetica", 8)
+
+    pdf.drawCentredString(
+        width / 2,
+        25,
+        "© 2026 Student Certificate Management System"
+    )
+
+    pdf.save()
+
+    buffer.seek(0)
+
+    return send_file(
+        buffer,
+        as_attachment=True,
+        download_name="Tutor_Certificate_Report.pdf",
+        mimetype="application/pdf"
+    )
+
+
+# ============================================================
+# TUTOR EXCEL EXPORT
+# ============================================================
+
+@app.route("/tutor_export_excel")
+def tutor_export_excel():
+
+    if session.get("role") != "tutor":
+        return redirect("/")
+
+    tutor_data = tutor_get_details()
+
+    if not tutor_data:
+        flash("Tutor details not found.")
+        return redirect("/tutor")
+
+    students_data = tutor_get_students(
+        tutor_data,
+        use_year=True,
+        use_section=True
+    )
+
+    cert_records = tutor_get_certificates(students_data)
+
+    records = []
+
+    for item in cert_records:
+
+        s = item.get("student") or {}
+        c = item.get("certificate") or {}
+
+        records.append((
+
+            s.get("register_no", ""),
+
+            s.get("student_name", ""),
+
+            s.get("department", ""),
+
+            s.get("batch") or "Not Assigned",
+
+            s.get("section", ""),
+
+            c.get("certificate_title", ""),
+
+            item.get("category", ""),
+
+            c.get("achievement", ""),
+
+            c.get("upload_date", "")
+
+        ))
+
+    # CREATE EXCEL
+    from openpyxl import Workbook
+    from io import BytesIO
+    from datetime import datetime
+
+    workbook = Workbook()
+
+    sheet = workbook.active
+
+    sheet.title = "Tutor Report"
+
+    sheet.append([
+        "Register No",
+        "Student Name",
+        "Department",
+        "Batch",
+        "Section",
+        "Certificate",
+        "Category",
+        "Achievement",
+        "Upload Date"
+    ])
+
+    # INSERT RECORDS
+    for row in records:
+
+        excel_row = []
+
+        for value in row:
+
+            if isinstance(value, datetime):
+
+                if value.tzinfo is not None:
+                    value = value.replace(tzinfo=None)
+
+                value = value.strftime("%d-%m-%Y %H:%M:%S")
+
+            elif hasattr(value, "strftime"):
+
+                value = value.strftime("%d-%m-%Y")
+
+            elif value is None:
+
+                value = ""
+
+            else:
+
+                value = str(value)
+
+            excel_row.append(value)
+
+        sheet.append(excel_row)
+
+    # COLUMN WIDTH
+    column_widths = {
+        "A": 18,
+        "B": 25,
+        "C": 18,
+        "D": 18,
+        "E": 12,
+        "F": 30,
+        "G": 22,
+        "H": 30,
+        "I": 22
+    }
+
+    for column, width in column_widths.items():
+        sheet.column_dimensions[column].width = width
+
+    sheet.freeze_panes = "A2"
+
+    output = BytesIO()
+
+    workbook.save(output)
+
+    output.seek(0)
+
+    print("===================================")
+    print("TUTOR EXCEL EXPORT")
+    print("TOTAL STUDENTS:", len(students_data))
+    print("TOTAL CERTIFICATES:", len(records))
+    print("===================================")
+
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name="Tutor_Report.xlsx",
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+
+
+
+# ============================================================
+# MANAGE STUDENTS
+# ============================================================
 
 @app.route("/manage_student")
 def manage_student():
@@ -3129,87 +2617,66 @@ def manage_student():
     if session.get("role") != "tutor":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    tutor_data = tutor_get_details()
 
-    try:
-        # Tutor details
-        cursor.execute("""
-            SELECT department, class_year, section
-            FROM tutors
-            WHERE user_id=%s
-        """, (session["user_id"],))
-
-        tutor = cursor.fetchone()
-
-        if not tutor:
-            flash("Tutor not assigned.")
-            return redirect("/tutor")
-
-        department = tutor[0]
-        class_year = tutor[1]
-        tutor_section = tutor[2]
-
-        # Get students by department and, when configured,
-        # the tutor's assigned academic year and section.
-        query = """
-            SELECT
-                s.student_id,
-                s.student_name,
-                s.register_no,
-                s.department,
-                s.batch,
-                s.email,
-                s.phone,
-                u.username
-            FROM students s
-            JOIN users u ON s.user_id = u.id
-            WHERE s.department = %s
-        """
-
-        params = [department]
-
-        # Keep existing tutor assignment filtering.
-        # Convert batch (e.g. 2025-2029) to starting year
-        # for compatibility with the existing class_year field.
-        if class_year:
-            query += " AND s.year = %s"
-            params.append(class_year)
-
-        if class_year and tutor_section:
-            query += " AND s.section = %s"
-            params.append(tutor_section)
-
-        query += " ORDER BY s.student_name"
-
-        cursor.execute(query, tuple(params))
-        students = cursor.fetchall()
-
-        return render_template(
-            "tutor/manage_student.html",
-            students=students,
-            department=department,
-            class_year=class_year,
-            section=tutor_section
-        )
-
-    except Exception as e:
-        print("MANAGE STUDENT ERROR:", str(e))
-        flash("Unable to load students.")
+    if not tutor_data:
+        flash("Tutor not assigned.")
         return redirect("/tutor")
 
-    finally:
-        cursor.close()
+    students_data = tutor_get_students(
+        tutor_data,
+        use_year=True,
+        use_section=True
+    )
+
+    users = tutor_all("users")
+    user_map = {
+        str(u.get("id")): u.get("username", "")
+        for u in users
+    }
+
+    students_data.sort(
+        key=lambda x: str(x.get("student_name", "")).lower()
+    )
+
+    students = [
+        (
+            s.get("student_id"),
+            s.get("student_name", ""),
+            s.get("register_no", ""),
+            s.get("department", ""),
+            s.get("batch", ""),
+            s.get("email", ""),
+            s.get("phone", ""),
+            user_map.get(str(s.get("user_id")), "")
+        )
+        for s in students_data
+    ]
+
+    return render_template(
+        "tutor/manage_student.html",
+        students=students,
+        department=tutor_data.get("department"),
+        class_year=tutor_data.get("class_year"),
+        section=tutor_data.get("section")
+    )
 
 
-# ==========================
-# Add Student
-# ==========================
+# ============================================================
+# ADD STUDENT
+# ============================================================
 
 @app.route("/add_student", methods=["POST"])
 def add_student():
 
     if session.get("role") != "tutor":
         return redirect("/")
+
+    tutor_data = tutor_get_details()
+
+    if not tutor_data:
+        flash("Tutor not assigned.")
+        return redirect("/manage_student")
 
     student_name = request.form.get("student_name", "").strip()
     register_no = request.form.get("register_no", "").strip()
@@ -3220,17 +2687,13 @@ def add_student():
     username = request.form.get("username", "").strip()
     password = request.form.get("password", "")
 
-    # Validate batch: YYYY-YYYY
     try:
         start_year, end_year = map(int, batch.split("-"))
         if end_year - start_year != 4:
-            raise ValueError("Invalid batch duration")
+            raise ValueError
     except (ValueError, AttributeError):
         flash("Please select a valid batch.")
         return redirect("/manage_student")
-
-    # Keep legacy year column populated for existing routes.
-    year = start_year
 
     if not all([
         student_name, register_no, department,
@@ -3239,69 +2702,53 @@ def add_student():
         flash("Please fill in all required fields.")
         return redirect("/manage_student")
 
-    cursor = mysql.connection.cursor()
+    if not tutor_same(department, tutor_data.get("department")):
+        flash("You can add students only in your department.")
+        return redirect("/manage_student")
 
-    try:
-        # Verify that the username is unique.
-        cursor.execute(
-            "SELECT id FROM users WHERE username=%s",
-            (username,)
-        )
+    if tutor_find("users", "username", username):
+        flash("Username already exists.")
+        return redirect("/manage_student")
 
-        if cursor.fetchone():
-            flash("Username already exists.")
-            return redirect("/manage_student")
+    if tutor_find("students", "register_no", register_no):
+        flash("Register number already exists.")
+        return redirect("/manage_student")
 
-        # Create the student login.
-        cursor.execute("""
-            INSERT INTO users (username, password, role)
-            VALUES (%s, %s, 'student')
-        """, (username, password))
+    user_id = tutor_next_id("users", "id")
+    student_id = tutor_next_id("students", "student_id")
 
-        user_id = cursor.lastrowid
+    db.collection("users").document(str(user_id)).set({
+        "id": user_id,
+        "username": username,
+        "password": generate_password_hash(password),
+        "role": "student",
+        "full_name": student_name,
+        "profile_photo": "",
+        "email": email,
+        "phone": phone
+    })
 
-        # Save batch and preserve legacy year/section columns.
-        cursor.execute("""
-            INSERT INTO students (
-                user_id,
-                student_name,
-                register_no,
-                department,
-                year,
-                batch,
-                section,
-                email,
-                phone
-            )
-            VALUES (%s, %s, %s, %s, %s, %s, NULL, %s, %s)
-        """, (
-            user_id,
-            student_name,
-            register_no,
-            department,
-            year,
-            batch,
-            email,
-            phone
-        ))
+    db.collection("students").document(str(student_id)).set({
+        "student_id": student_id,
+        "user_id": user_id,
+        "student_name": student_name,
+        "register_no": register_no,
+        "department": department,
+        "year": start_year,
+        "batch": batch,
+        "section": None,
+        "email": email,
+        "phone": phone,
+        "profile_photo": ""
+    })
 
-        mysql.connection.commit()
-        flash("Student created successfully.")
-
-    except Exception as e:
-        mysql.connection.rollback()
-        print("ADD STUDENT ERROR:", str(e))
-        flash("Unable to create student. Check the entered details.")
-
-    finally:
-        cursor.close()
-
+    flash("Student created successfully.")
     return redirect("/manage_student")
 
 
-# ==========================
-# Delete Student
-# ==========================
+# ============================================================
+# DELETE STUDENT
+# ============================================================
 
 @app.route("/delete_student/<int:id>")
 def delete_student(id):
@@ -3309,50 +2756,37 @@ def delete_student(id):
     if session.get("role") != "tutor":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    tutor_data = tutor_get_details()
 
-    try:
-        cursor.execute("""
-            SELECT user_id
-            FROM students
-            WHERE student_id=%s
-        """, (id,))
+    student = tutor_find("students", "student_id", id)
 
-        row = cursor.fetchone()
+    if not student:
+        flash("Student not found.")
+        return redirect("/manage_student")
 
-        if not row:
-            flash("Student not found.")
-            return redirect("/manage_student")
+    if not tutor_same(
+        student.get("department"),
+        tutor_data.get("department")
+    ):
+        flash("You are not authorized to delete this student.")
+        return redirect("/manage_student")
 
-        user_id = row[0]
+    db.collection("students").document(
+        student["_doc_id"]
+    ).delete()
 
-        cursor.execute(
-            "DELETE FROM students WHERE student_id=%s",
-            (id,)
-        )
+    user = tutor_find("users", "id", student.get("user_id"))
 
-        cursor.execute(
-            "DELETE FROM users WHERE id=%s",
-            (user_id,)
-        )
+    if user:
+        tutor_ref("users", user).delete()
 
-        mysql.connection.commit()
-        flash("Student deleted successfully.")
-
-    except Exception as e:
-        mysql.connection.rollback()
-        print("DELETE STUDENT ERROR:", str(e))
-        flash("Unable to delete student.")
-
-    finally:
-        cursor.close()
-
+    flash("Student deleted successfully.")
     return redirect("/manage_student")
 
 
-# ==========================
-# Edit Student
-# ==========================
+# ============================================================
+# EDIT STUDENT
+# ============================================================
 
 @app.route("/edit_student/<int:id>")
 def edit_student(id):
@@ -3360,54 +2794,63 @@ def edit_student(id):
     if session.get("role") != "tutor":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
-
-    try:
-        cursor.execute("""
-            SELECT
-                students.student_id,
-                students.student_name,
-                students.register_no,
-                students.department,
-                students.batch,
-                students.email,
-                students.phone,
-                users.username
-            FROM students
-            INNER JOIN users
-                ON students.user_id = users.id
-            WHERE students.student_id=%s
-        """, (id,))
-
-        student = cursor.fetchone()
-
-    except Exception as e:
-        print("EDIT STUDENT ERROR:", str(e))
-        flash("Unable to load student details.")
-        return redirect("/manage_student")
-
-    finally:
-        cursor.close()
+    tutor_data = tutor_get_details()
+    student = tutor_find("students", "student_id", id)
 
     if not student:
         flash("Student not found.")
         return redirect("/manage_student")
 
+    if not tutor_same(
+        student.get("department"),
+        tutor_data.get("department")
+    ):
+        flash("Unauthorized access.")
+        return redirect("/manage_student")
+
+    user = tutor_find("users", "id", student.get("user_id"))
+
+    student_tuple = (
+        student.get("student_id"),
+        student.get("student_name", ""),
+        student.get("register_no", ""),
+        student.get("department", ""),
+        student.get("batch", ""),
+        student.get("email", ""),
+        student.get("phone", ""),
+        user.get("username", "") if user else ""
+    )
+
     return render_template(
         "tutor/edit_student.html",
-        student=student
+        student=student_tuple
     )
 
 
-# ==========================
-# Update Student
-# ==========================
+# ============================================================
+# UPDATE STUDENT
+# ============================================================
 
 @app.route("/update_student/<int:id>", methods=["POST"])
 def update_student(id):
 
     if session.get("role") != "tutor":
         return redirect("/")
+
+    tutor_data = tutor_get_details()
+
+    student = tutor_find("students", "student_id", id)
+
+    if not student:
+        flash("Student not found.")
+        return redirect("/manage_student")
+
+    if not tutor_same(
+        student.get("department"),
+        tutor_data.get("department")
+    ):
+        flash("Unauthorized access.")
+        return redirect("/manage_student")
 
     student_name = request.form.get("student_name", "").strip()
     register_no = request.form.get("register_no", "").strip()
@@ -3420,1532 +2863,1098 @@ def update_student(id):
     try:
         start_year, end_year = map(int, batch.split("-"))
         if end_year - start_year != 4:
-            raise ValueError("Invalid batch duration")
+            raise ValueError
     except (ValueError, AttributeError):
         flash("Please select a valid batch.")
         return redirect(f"/edit_student/{id}")
 
-    year = start_year
-    cursor = mysql.connection.cursor()
+    if not all([
+        student_name, register_no, department,
+        email, phone, username
+    ]):
+        flash("Please fill in all required fields.")
+        return redirect(f"/edit_student/{id}")
 
-    try:
-        # Find the student and linked user.
-        cursor.execute("""
-            SELECT user_id
-            FROM students
-            WHERE student_id=%s
-        """, (id,))
+    if not tutor_same(department, tutor_data.get("department")):
+        flash("You can update students only in your department.")
+        return redirect(f"/edit_student/{id}")
 
-        row = cursor.fetchone()
+    duplicate_reg = tutor_find("students", "register_no", register_no)
+    if duplicate_reg and str(duplicate_reg.get("student_id")) != str(id):
+        flash("Register number already exists.")
+        return redirect(f"/edit_student/{id}")
 
-        if not row:
-            flash("Student not found.")
-            return redirect("/manage_student")
+    user = tutor_find("users", "id", student.get("user_id"))
 
-        user_id = row[0]
+    duplicate_user = tutor_find("users", "username", username)
+    if duplicate_user and (
+        str(duplicate_user.get("id")) != str(student.get("user_id"))
+    ):
+        flash("Username already exists.")
+        return redirect(f"/edit_student/{id}")
 
-        # Check for a duplicate username belonging to another user.
-        cursor.execute("""
-            SELECT id
-            FROM users
-            WHERE username=%s AND id!=%s
-        """, (username, user_id))
+    tutor_ref("students", student).update({
+        "student_name": student_name,
+        "register_no": register_no,
+        "department": department,
+        "year": start_year,
+        "batch": batch,
+        "email": email,
+        "phone": phone
+    })
 
-        if cursor.fetchone():
-            flash("Username already exists.")
-            return redirect(f"/edit_student/{id}")
+    if user:
+        tutor_ref("users", user).update({
+            "username": username,
+            "full_name": student_name,
+            "email": email,
+            "phone": phone
+        })
 
-        # Update student details.
-        cursor.execute("""
-            UPDATE students
-            SET
-                student_name=%s,
-                register_no=%s,
-                department=%s,
-                year=%s,
-                batch=%s,
-                email=%s,
-                phone=%s
-            WHERE student_id=%s
-        """, (
-            student_name,
-            register_no,
-            department,
-            year,
-            batch,
-            email,
-            phone,
-            id
+    flash("Student updated successfully.")
+    return redirect("/manage_student")
+
+
+# ============================================================
+# DOWNLOAD ALL TUTOR CERTIFICATES - GOOGLE DRIVE ZIP
+# ============================================================
+
+@app.route("/download_all_tutor")
+def download_all_tutor():
+
+    if session.get("role") != "tutor":
+        return redirect("/")
+
+    search = request.args.get("student", "").strip()
+
+    tutor_data = tutor_get_details()
+
+    if not tutor_data:
+        flash("Tutor details not found.")
+        return redirect("/tutor")
+
+    students_data = tutor_get_students(
+        tutor_data,
+        use_year=True,
+        use_section=False
+    )
+
+    if search:
+        students_data = [
+            s for s in students_data
+            if search.lower() in str(
+                s.get("student_name", "")
+            ).lower()
+        ]
+
+    cert_records = tutor_get_certificates(students_data)
+
+    files = []
+
+    for item in cert_records:
+        c = item["certificate"]
+        s = item["student"]
+
+        certificate_url = c.get("certificate_file", "")
+
+        if certificate_url:
+            files.append((
+                s.get("student_name", "Student"),
+                s.get("register_no", ""),
+                c.get("certificate_title", "Certificate"),
+                certificate_url
+            ))
+
+    if not files:
+        flash("No certificates found.")
+        return redirect("/tutor")
+
+    from googleapiclient.http import MediaIoBaseDownload
+    from drive_service import get_drive_service
+
+    service = get_drive_service()
+
+    temp = tempfile.NamedTemporaryFile(
+        delete=False, suffix=".zip"
+    )
+    zip_path = temp.name
+    temp.close()
+
+    added_files = 0
+
+    with zipfile.ZipFile(
+        zip_path, "w", compression=zipfile.ZIP_DEFLATED
+    ) as zipf:
+
+        for student_name, register_no, title, url in files:
+
+            try:
+                match = re.search(r"/file/d/([^/]+)", url)
+
+                if not match:
+                    match = re.search(r"/d/([^/?]+)", url)
+
+                if not match:
+                    match = re.search(r"[?&]id=([^&]+)", url)
+
+                if not match:
+                    continue
+
+                file_id = match.group(1)
+
+                info = service.files().get(
+                    fileId=file_id,
+                    fields="id,name,mimeType"
+                ).execute()
+
+                original_name = info.get("name", "certificate.pdf")
+
+                request_drive = service.files().get_media(
+                    fileId=file_id
+                )
+
+                stream = BytesIO()
+                downloader = MediaIoBaseDownload(
+                    stream, request_drive
+                )
+
+                done = False
+                while not done:
+                    status, done = downloader.next_chunk()
+
+                stream.seek(0)
+
+                safe_student = re.sub(
+                    r'[<>:"/\\|?*]', "_", str(student_name)
+                ).strip() or "Student"
+
+                safe_register = re.sub(
+                    r'[<>:"/\\|?*]', "_", str(register_no)
+                ).strip()
+
+                safe_filename = re.sub(
+                    r'[<>:"/\\|?*]', "_", str(original_name)
+                ).strip() or "certificate.pdf"
+
+                folder = safe_student
+                if safe_register:
+                    folder += "_" + safe_register
+
+                zipf.writestr(
+                    folder + "/" + safe_filename,
+                    stream.read()
+                )
+
+                added_files += 1
+
+            except Exception as e:
+                print("SKIPPED DRIVE FILE:", str(e))
+                continue
+
+    if added_files == 0:
+        try:
+            os.remove(zip_path)
+        except Exception:
+            pass
+
+        flash("Google Drive certificates could not be downloaded.")
+        return redirect("/tutor")
+
+    download_name = (
+        re.sub(r'[<>:"/\\|?*]', "_", search).strip()
+        + "_Certificates.zip"
+        if search else "Tutor_Certificates.zip"
+    )
+
+    return send_file(
+        zip_path,
+        as_attachment=True,
+        download_name=download_name,
+        mimetype="application/zip"
+    )
+
+
+# ============================================================
+# TUTOR CERTIFICATE SEARCH
+# ============================================================
+
+@app.route("/search_certificate_tutor")
+def search_certificate_tutor():
+
+    if session.get("role") != "tutor":
+        return ""
+
+    search = request.args.get("search", "").strip()
+
+    tutor_data = tutor_get_details()
+
+    if not tutor_data:
+        return ""
+
+    # Original search uses year + section.
+    students_data = tutor_get_students(
+        tutor_data,
+        use_year=True,
+        use_section=True
+    )
+
+    cert_records = tutor_get_certificates(students_data)
+
+    html = ""
+
+    for item in cert_records:
+        s = item["student"]
+        c = item["certificate"]
+
+        student_name = str(s.get("student_name", ""))
+        certificate_title = str(c.get("certificate_title", ""))
+
+        if search.lower() not in student_name.lower() and (
+            search.lower() not in certificate_title.lower()
+        ):
+            continue
+
+        achievement = c.get("achievement", "")
+
+        if achievement == "Winner":
+            badge = '<span class="badge bg-success">🏆 Winner</span>'
+        elif achievement == "Runner":
+            badge = '<span class="badge bg-warning text-dark">🥈 Runner</span>'
+        elif achievement == "Participated":
+            badge = '<span class="badge bg-primary">🎖 Participated</span>'
+        else:
+            badge = '<span class="badge bg-secondary">📜 Others</span>'
+
+        upload_date = c.get("upload_date", "")
+
+        html += f"""
+        <tr>
+            <td>{student_name}</td>
+            <td>{s.get("department", "")}</td>
+            <td>{s.get("year", "")}</td>
+            <td>{certificate_title}</td>
+            <td>{item["category"]}</td>
+            <td>{badge}</td>
+            <td>{upload_date}</td>
+            <td>
+                <a href="/view/{c.get("certificate_file", "")}"
+                   class="btn btn-primary btn-sm">View</a>
+            </td>
+            <td>
+                <a href="/download/{c.get("certificate_file", "")}"
+                   class="btn btn-success btn-sm">Download</a>
+            </td>
+            <td>
+                <form method="POST"
+                      action="/delete_certificate/{c.get("certificate_file", "")}"
+                      onsubmit="return confirm('Delete this certificate?')">
+                    <button type="submit"
+                            class="btn btn-danger btn-sm">
+                        Delete
+                    </button>
+                </form>
+            </td>
+        </tr>
+        """
+
+    return html
+
+
+# ============================================================
+# UPLOAD TUTOR PROFILE PHOTO
+# ============================================================
+
+@app.route("/upload_tutor_photo", methods=["POST"])
+def upload_tutor_photo():
+
+    if session.get("role") != "tutor":
+        return redirect("/")
+
+    file = request.files.get("profile_photo")
+
+    if not file or file.filename == "":
+        flash("Please select a photo")
+        return redirect("/tutor_profile")
+
+    filename = secure_filename(file.filename)
+
+    file.save(
+        os.path.join(app.config["PROFILE_FOLDER"], filename)
+    )
+
+    tutor_data = tutor_get_details()
+
+    if tutor_data:
+        tutor_ref("tutors", tutor_data).update({
+            "profile_photo": filename
+        })
+
+    user = tutor_find("users", "id", session.get("user_id"))
+
+    if user:
+        tutor_ref("users", user).update({
+            "profile_photo": filename
+        })
+
+    flash("Profile Photo Updated Successfully")
+    return redirect("/tutor_profile")
+
+
+# ============================================================
+# CERTIFICATE CATEGORIES
+# ============================================================
+
+@app.route("/certificate_categories")
+def certificate_categories():
+
+    if session.get("role") != "tutor":
+        return redirect("/")
+
+    tutor_data = tutor_get_details()
+
+    if not tutor_data:
+        flash("Tutor not assigned.")
+        return redirect("/tutor")
+
+    students_data = tutor_get_students(
+        tutor_data,
+        use_year=True,
+        use_section=True
+    )
+
+    student_ids = {
+        str(s.get("student_id")) for s in students_data
+    }
+
+    counts = {}
+
+    for cert in tutor_all("certificates"):
+        sid = str(cert.get("student_id"))
+        if sid in student_ids:
+            cid = str(cert.get("category_id"))
+            counts[cid] = counts.get(cid, 0) + 1
+
+    categories = []
+
+    for category in tutor_all("certificate_categories"):
+        cid = str(category.get("category_id"))
+
+        categories.append((
+            category.get("category_id"),
+            category.get("category_name", ""),
+            counts.get(cid, 0)
         ))
 
-        # Update username.
-        cursor.execute("""
-            UPDATE users
-            SET username=%s
-            WHERE id=%s
-        """, (username, user_id))
+    categories.sort(key=lambda x: str(x[1]).lower())
 
-        mysql.connection.commit()
-        flash("Student updated successfully.")
+    return render_template(
+        "tutor/certificate_categories.html",
+        categories=categories
+    )
+
+
+# ============================================================
+# ADD CATEGORY
+# ============================================================
+
+@app.route("/add_category", methods=["POST"])
+def add_category():
+
+    if session.get("role") != "tutor":
+        return redirect("/")
+
+    category_name = request.form.get(
+        "category_name", ""
+    ).strip()
+
+    if not category_name:
+        flash("Please enter category name.")
+        return redirect("/certificate_categories")
+
+    existing = tutor_all("certificate_categories")
+
+    if any(
+        tutor_same(x.get("category_name"), category_name)
+        for x in existing
+    ):
+        flash("Category already exists.")
+        return redirect("/certificate_categories")
+
+    category_id = tutor_next_id(
+        "certificate_categories", "category_id"
+    )
+
+    db.collection("certificate_categories").document(
+        str(category_id)
+    ).set({
+        "category_id": category_id,
+        "category_name": category_name
+    })
+
+    flash("Category Added Successfully")
+    return redirect("/certificate_categories")
+
+
+# ============================================================
+# EDIT CATEGORY
+# ============================================================
+
+@app.route("/edit_category/<int:id>")
+def edit_category(id):
+
+    if session.get("role") != "tutor":
+        return redirect("/")
+
+    category = tutor_find(
+        "certificate_categories", "category_id", id
+    )
+
+    if not category:
+        flash("Category not found.")
+        return redirect("/certificate_categories")
+
+    category_tuple = (
+        category.get("category_id"),
+        category.get("category_name", "")
+    )
+
+    return render_template(
+        "tutor/edit_category.html",
+        category=category_tuple
+    )
+
+
+# ============================================================
+# UPDATE CATEGORY
+# ============================================================
+
+@app.route("/update_category/<int:id>", methods=["POST"])
+def update_category(id):
+
+    if session.get("role") != "tutor":
+        return redirect("/")
+
+    category = tutor_find(
+        "certificate_categories", "category_id", id
+    )
+
+    if not category:
+        flash("Category not found.")
+        return redirect("/certificate_categories")
+
+    category_name = request.form.get(
+        "category_name", ""
+    ).strip()
+
+    if not category_name:
+        flash("Please enter category name.")
+        return redirect(f"/edit_category/{id}")
+
+    tutor_ref("certificate_categories", category).update({
+        "category_name": category_name
+    })
+
+    flash("Category Updated Successfully")
+    return redirect("/certificate_categories")
+
+
+# ============================================================
+# DELETE CATEGORY
+# ============================================================
+
+@app.route("/delete_category/<int:id>")
+def delete_category(id):
+
+    if session.get("role") != "tutor":
+        return redirect("/")
+
+    category = tutor_find(
+        "certificate_categories", "category_id", id
+    )
+
+    if not category:
+        flash("Category not found.")
+        return redirect("/certificate_categories")
+
+    tutor_ref("certificate_categories", category).delete()
+
+    flash("Category Deleted Successfully")
+    return redirect("/certificate_categories")
+
+
+# ============================================================
+# IMPORT STUDENTS FROM EXCEL
+# ============================================================
+
+@app.route("/upload_students", methods=["POST"])
+def upload_students():
+
+    if session.get("role") != "tutor":
+        return redirect("/")
+
+    file = request.files.get("excel_file")
+
+    if not file or file.filename == "":
+        flash("Please select an Excel file")
+        return redirect("/manage_student")
+
+    if not file.filename.lower().endswith(".xlsx"):
+        flash("Please upload only .xlsx file")
+        return redirect("/manage_student")
+
+    tutor_data = tutor_get_details()
+
+    if not tutor_data:
+        flash("Tutor not assigned.")
+        return redirect("/manage_student")
+
+    filename = secure_filename(file.filename)
+    filepath = os.path.join(UPLOAD_FOLDER, filename)
+    file.save(filepath)
+
+    try:
+        df = pd.read_excel(
+            filepath,
+            sheet_name="studentss",
+            engine="openpyxl"
+        )
+
+        required_columns = [
+            "Username",
+            "Password",
+            "Register Number",
+            "Student Name",
+            "Department",
+            "Year",
+            "Section",
+            "Email Address",
+            "Phone Number"
+        ]
+
+        missing = [
+            col for col in required_columns
+            if col not in df.columns
+        ]
+
+        if missing:
+            flash("Excel columns missing: " + ", ".join(missing))
+            return redirect("/manage_student")
+
+        imported = 0
+
+        for _, row in df.iterrows():
+
+            username = str(row["Username"]).strip()
+            password = str(row["Password"]).strip()
+            register_no = str(row["Register Number"]).strip()
+            department = str(row["Department"]).strip()
+
+            if not username or not register_no:
+                continue
+
+            if not tutor_same(
+                department, tutor_data.get("department")
+            ):
+                continue
+
+            existing_student = tutor_find(
+                "students", "register_no", register_no
+            )
+
+            if existing_student:
+                continue
+
+            user = tutor_find("users", "username", username)
+
+            if user:
+                user_id = user.get("id")
+            else:
+                user_id = tutor_next_id("users", "id")
+
+                db.collection("users").document(
+                    str(user_id)
+                ).set({
+                    "id": user_id,
+                    "username": username,
+                    "password": generate_password_hash(password),
+                    "role": "student",
+                    "full_name": str(row["Student Name"]),
+                    "profile_photo": "",
+                    "email": str(row["Email Address"]),
+                    "phone": str(row["Phone Number"])
+                })
+
+            student_id = tutor_next_id("students", "student_id")
+
+            year_value = row["Year"]
+            try:
+                year_value = int(year_value)
+            except (ValueError, TypeError):
+                year_value = str(year_value).strip()
+
+            db.collection("students").document(
+                str(student_id)
+            ).set({
+                "student_id": student_id,
+                "user_id": user_id,
+                "register_no": register_no,
+                "student_name": str(row["Student Name"]).strip(),
+                "department": department,
+                "year": year_value,
+                "section": str(row["Section"]).strip(),
+                "batch": "",
+                "email": str(row["Email Address"]).strip(),
+                "phone": str(row["Phone Number"]).strip(),
+                "profile_photo": ""
+            })
+
+            imported += 1
+
+        flash(f"Students Imported Successfully. Total: {imported}")
 
     except Exception as e:
-        mysql.connection.rollback()
-        print("UPDATE STUDENT ERROR:", str(e))
-        flash("Unable to update student.")
-
-    finally:
-        cursor.close()
+        print("UPLOAD STUDENTS ERROR:", str(e))
+        flash("Unable to import students. Check Excel file format.")
 
     return redirect("/manage_student")
 
 
-#-- 
-@app.route("/download_all_tutor") 
-def download_all_tutor(): 
- 
-    if session.get("role") != "tutor": 
-        return redirect("/") 
- 
-    search = request.args.get("student", "").strip() 
- 
-    cursor = mysql.connection.cursor() 
- 
-    try: 
- 
-        # ===================================================== 
-        # GET TUTOR DEPARTMENT + YEAR 
-        # ===================================================== 
- 
-        cursor.execute(""" 
-            SELECT department, class_year 
-            FROM tutors 
-            WHERE user_id = %s 
-        """, (session["user_id"],)) 
- 
-        tutor = cursor.fetchone() 
- 
-        if not tutor: 
-            cursor.close() 
-            flash("Tutor details not found.") 
-            return redirect("/tutor") 
- 
-        department = str(tutor[0] or "").strip() 
-        class_year = str(tutor[1] or "").strip() 
- 
-        print("====================================") 
-        print("TUTOR ZIP EXPORT") 
-        print("Department:", department) 
-        print("Year:", class_year) 
-        print("Search:", search) 
-        print("====================================") 
- 
-        # ===================================================== 
-        # BUILD QUERY 
-        # Department + Year 
-        # SECTION NOT USED 
-        # ===================================================== 
- 
-        query = """ 
-            SELECT 
-                students.student_name, 
-                students.register_no, 
-                certificates.certificate_title, 
-                certificates.certificate_file 
- 
-            FROM certificates 
- 
-            INNER JOIN students 
-                ON certificates.student_id = students.student_id 
- 
-            WHERE 
-                TRIM(UPPER(students.department)) 
-                = 
-                TRIM(UPPER(%s)) 
- 
-            AND 
-                TRIM(UPPER(students.year)) 
-                = 
-                TRIM(UPPER(%s)) 
- 
-            AND 
-                certificates.certificate_file IS NOT NULL 
- 
-            AND 
-                certificates.certificate_file != '' 
-        """ 
- 
-        params = [ 
-            department, 
-            class_year 
-        ] 
- 
-        # ===================================================== 
-        # SEARCH EXISTS 
-        # ===================================================== 
- 
-        if search: 
- 
-            query += """ 
-                AND students.student_name LIKE %s 
-            """ 
- 
-            params.append("%" + search + "%") 
- 
-        # ===================================================== 
-        # ORDER 
-        # ===================================================== 
- 
-        query += """ 
-            ORDER BY 
-                students.student_name ASC, 
-                certificates.upload_date DESC 
-        """ 
- 
-        cursor.execute(query, tuple(params)) 
- 
-        files = cursor.fetchall() 
- 
-        cursor.close() 
- 
-        # ===================================================== 
-        # NO RECORDS 
-        # ===================================================== 
- 
-        if not files: 
- 
-            if search: 
-                flash( 
-                    "No certificates found for: " + search 
-                ) 
-            else: 
-                flash( 
-                    "No certificates found for your department and year." 
-                ) 
- 
-            return redirect("/tutor") 
- 
-        print("Certificates found:", len(files)) 
- 
-        # ===================================================== 
-        # GOOGLE DRIVE 
-        # ===================================================== 
- 
-        import re 
-        import os 
-        import tempfile 
-        import zipfile 
- 
-        from io import BytesIO 
- 
-        from googleapiclient.http import MediaIoBaseDownload 
-        from drive_service import get_drive_service 
- 
-        service = get_drive_service() 
- 
-        # ===================================================== 
-        # CREATE TEMP ZIP 
-        # ===================================================== 
- 
-        temp = tempfile.NamedTemporaryFile( 
-            delete=False, 
-            suffix=".zip" 
-        ) 
- 
-        zip_file_path = temp.name 
-        temp.close() 
- 
-        added_files = 0 
- 
-        # ===================================================== 
-        # CREATE ZIP 
-        # ===================================================== 
- 
-        with zipfile.ZipFile( 
-            zip_file_path, 
-            "w", 
-            compression=zipfile.ZIP_DEFLATED 
-        ) as zipf: 
- 
-            # ================================================= 
-            # LOOP THROUGH CERTIFICATES 
-            # ================================================= 
- 
-            for row in files: 
- 
-                student_name = row[0] or "Student" 
-                register_no = row[1] or "" 
-                certificate_title = row[2] or "Certificate" 
-                certificate_url = row[3] or "" 
- 
-                try: 
- 
-                    # ========================================= 
-                    # GET GOOGLE DRIVE FILE ID 
-                    # ========================================= 
- 
-                    file_id = None 
- 
-                    match = re.search( 
-                        r"/file/d/([^/]+)", 
-                        certificate_url 
-                    ) 
- 
-                    if match: 
-                        file_id = match.group(1) 
- 
-                    if not file_id: 
- 
-                        match = re.search( 
-                            r"/d/([^/?]+)", 
-                            certificate_url 
-                        ) 
- 
-                        if match: 
-                            file_id = match.group(1) 
- 
-                    if not file_id: 
- 
-                        match = re.search( 
-                            r"[?&]id=([^&]+)", 
-                            certificate_url 
-                        ) 
- 
-                        if match: 
-                            file_id = match.group(1) 
- 
-                    # ========================================= 
-                    # INVALID URL 
-                    # ========================================= 
- 
-                    if not file_id: 
- 
-                        print( 
-                            "SKIPPED - Invalid Drive URL:", 
-                            certificate_url 
-                        ) 
- 
-                        continue 
- 
-                    # ========================================= 
-                    # GET DRIVE FILE NAME 
-                    # ========================================= 
- 
-                    file_info = service.files().get( 
-                        fileId=file_id, 
-                        fields="id,name,mimeType" 
-                    ).execute() 
- 
-                    original_name = file_info.get( 
-                        "name", 
-                        "certificate.pdf" 
-                    ) 
- 
-                    # ========================================= 
-                    # DOWNLOAD FILE 
-                    # ========================================= 
- 
-                    drive_request = service.files().get_media( 
-                        fileId=file_id 
-                    ) 
- 
-                    file_stream = BytesIO() 
- 
-                    downloader = MediaIoBaseDownload( 
-                        file_stream, 
-                        drive_request 
-                    ) 
- 
-                    done = False 
- 
-                    while not done: 
- 
-                        status, done = downloader.next_chunk() 
- 
-                    file_stream.seek(0) 
- 
-                    # ========================================= 
-                    # SAFE STUDENT NAME 
-                    # ========================================= 
- 
-                    safe_student = re.sub( 
-                        r'[<>:"/\\|?*]', 
-                        "_", 
-                        str(student_name) 
-                    ).strip() 
- 
-                    if not safe_student: 
-                        safe_student = "Student" 
- 
-                    # ========================================= 
-                    # SAFE REGISTER NUMBER 
-                    # ========================================= 
- 
-                    safe_register = re.sub( 
-                        r'[<>:"/\\|?*]', 
-                        "_", 
-                        str(register_no) 
-                    ).strip() 
- 
-                    # ========================================= 
-                    # SAFE FILE NAME 
-                    # ========================================= 
- 
-                    safe_filename = re.sub( 
-                        r'[<>:"/\\|?*]', 
-                        "_", 
-                        str(original_name) 
-                    ).strip() 
- 
-                    if not safe_filename: 
-                        safe_filename = ( 
-                            str(certificate_title) 
-                            + ".pdf" 
-                        ) 
- 
-                    # ========================================= 
-                    # ZIP FOLDER 
-                    # ========================================= 
- 
-                    if safe_register: 
- 
-                        zip_entry = ( 
-                            safe_student 
-                            + "_" 
-                            + safe_register 
-                            + "/" 
-                            + safe_filename 
-                        ) 
- 
-                    else: 
- 
-                        zip_entry = ( 
-                            safe_student 
-                            + "/" 
-                            + safe_filename 
-                        ) 
- 
-                    # ========================================= 
-                    # WRITE TO ZIP 
-                    # ========================================= 
- 
-                    zipf.writestr( 
-                        zip_entry, 
-                        file_stream.read() 
-                    ) 
- 
-                    added_files += 1 
- 
-                    print( 
-                        "ADDED:", 
-                        student_name, 
-                        "->", 
-                        safe_filename 
-                    ) 
- 
-                except Exception as file_error: 
- 
-                    # One bad file should NOT stop ZIP 
-                    print( 
-                        "SKIPPED CERTIFICATE:" 
-                    ) 
- 
-                    print( 
-                        "Student:", 
-                        student_name 
-                    ) 
- 
-                    print( 
-                        "Error:", 
-                        str(file_error) 
-                    ) 
- 
-                    continue 
- 
-        # ===================================================== 
-        # NOTHING ADDED 
-        # ===================================================== 
- 
-        if added_files == 0: 
- 
-            try: 
-                os.remove(zip_file_path) 
-            except Exception: 
-                pass 
- 
-            flash( 
-                "Google Drive certificates could not be downloaded." 
-            ) 
- 
-            return redirect("/tutor") 
- 
-        # ===================================================== 
-        # ZIP NAME 
-        # ===================================================== 
- 
-        if search: 
- 
-            safe_search = re.sub( 
-                r'[<>:"/\\|?*]', 
-                "_", 
-                search 
-            ).strip() 
- 
-            download_name = ( 
-                safe_search 
-                + "_Certificates.zip" 
-            ) 
- 
-        else: 
- 
-            download_name = ( 
-                "Tutor_Certificates.zip" 
-            ) 
- 
-        print("====================================") 
-        print("ZIP CREATED") 
-        print("Files added:", added_files) 
-        print("ZIP:", zip_file_path) 
-        print("====================================") 
- 
-        # ===================================================== 
-        # SEND ZIP 
-        # ===================================================== 
- 
-        return send_file( 
-            zip_file_path, 
-            as_attachment=True, 
-            download_name=download_name, 
-            mimetype="application/zip" 
-        ) 
- 
-    except Exception as e: 
- 
-        print("====================================") 
-        print("TUTOR ZIP ERROR") 
-        print("ERROR:", str(e)) 
-        print("====================================") 
- 
-        try: 
-            cursor.close() 
-        except Exception: 
-            pass 
- 
-        flash( 
-            "Unable to create ZIP. Please try again." 
-        ) 
- 
-        return redirect("/tutor") 
-#sreach 
- 
-@app.route("/search_certificate_tutor") 
-def search_certificate_tutor(): 
- 
-    if session.get("role") != "tutor": 
-        return "" 
- 
-    search = request.args.get("search", "").strip() 
- 
-    cursor = mysql.connection.cursor() 
- 
-    # Tutor Details 
-    cursor.execute(""" 
-        SELECT 
-            class_year, 
-            section 
-        FROM tutors 
-        WHERE user_id=%s 
-    """, (session["user_id"],)) 
- 
-    tutor = cursor.fetchone() 
- 
-    if not tutor: 
-        cursor.close() 
-        return "" 
- 
-    class_year = tutor[0] 
-    section = tutor[1] 
- 
-    cursor.execute(""" 
-        SELECT 
-            students.student_name, 
-            students.department, 
-            students.year, 
-            certificates.certificate_title, 
-            certificate_categories.category_name, 
-            certificates.achievement, 
-            certificates.certificate_file, 
-            certificates.upload_date, 
-            certificates.certificate_id 
- 
-        FROM certificates 
- 
-        INNER JOIN students 
-            ON certificates.student_id = students.student_id 
- 
-        INNER JOIN certificate_categories 
-            ON certificates.category_id = certificate_categories.category_id 
- 
-        WHERE 
-            students.year=%s 
-            AND students.section=%s 
-            AND ( 
-                students.student_name LIKE %s 
-                OR certificates.certificate_title LIKE %s 
-            ) 
- 
-        ORDER BY certificates.upload_date DESC 
-    """, ( 
-        class_year, 
-        section, 
-        "%" + search + "%", 
-        "%" + search + "%" 
-    )) 
- 
-    data = cursor.fetchall() 
- 
-    cursor.close() 
- 
-    html = "" 
- 
-    for row in data: 
- 
-        html += f""" 
-        <tr> 
- 
-            <td>{row[0]}</td> 
- 
-            <td>{row[1]}</td> 
- 
-            <td>{row[2]}</td> 
- 
-            <td>{row[3]}</td> 
- 
-            <td>{row[4]}</td> 
- 
-            <td> 
-        """ 
- 
-        if row[5] == "Winner": 
-            html += '<span class="badge bg-success">🏆 Winner</span>' 
- 
-        elif row[5] == "Runner": 
-            html += '<span class="badge bg-warning text-dark">🥈 Runner</span>' 
- 
-        elif row[5] == "Participated": 
-            html += '<span class="badge bg-primary">🎖 Participated</span>' 
- 
-        else: 
-            html += '<span class="badge bg-secondary">📜 Others</span>' 
- 
-        html += f""" 
-            </td> 
- 
-            <td>{row[7]}</td> 
- 
-            <td> 
-                <a href="/view/{row[6]}" class="btn btn-primary btn-sm"> 
-                    View 
-                </a> 
-            </td> 
- 
-            <td> 
-                <a href="/download/{row[6]}" class="btn btn-success btn-sm"> 
-                    Download 
-                </a> 
-            </td> 
- 
-            <td> 
-                <a href="/delete_certificate/{row[8]}" 
-                   class="btn btn-danger btn-sm" 
-                   onclick="return confirm('Delete this certificate?')"> 
-                    Delete 
-                </a> 
-            </td> 
- 
-        </tr> 
-        """ 
- 
-    return html 
-#--------------------------- 
-#upload profile 
-#--------------------------- 
- 
-@app.route("/upload_tutor_photo", methods=["POST"]) 
-def upload_tutor_photo(): 
- 
-    if session.get("role") != "tutor": 
-        return redirect("/") 
- 
-    file = request.files["profile_photo"] 
- 
-    if not file or file.filename == "": 
-        flash("Please select a photo") 
-        return redirect("/tutor_profile") 
- 
-    filename = secure_filename(file.filename) 
-    file.save(os.path.join(app.config["PROFILE_FOLDER"], filename)) 
- 
-    cursor = mysql.connection.cursor() 
- 
-    # tutors table 
-    cursor.execute(""" 
-        UPDATE tutors 
-        SET profile_photo=%s 
-        WHERE user_id=%s 
-    """, (filename, session["user_id"])) 
- 
-    # users table 
-    cursor.execute(""" 
-        UPDATE users 
-        SET profile_photo=%s 
-        WHERE id=%s 
-    """, (filename, session["user_id"])) 
- 
-    mysql.connection.commit() 
-    cursor.close() 
- 
-    flash("Profile Photo Updated Successfully") 
- 
-    return redirect("/tutor_profile") 
- 
-# ========================== 
-# Certificate Categories 
-# ========================== 
- 
-@app.route("/certificate_categories") 
-def certificate_categories(): 
- 
-    if session.get("role") != "tutor": 
-        return redirect("/") 
- 
-    cursor = mysql.connection.cursor() 
- 
-    # Tutor Details 
-    cursor.execute(""" 
-        SELECT 
-            class_year, 
-            section 
-        FROM tutors 
-        WHERE user_id=%s 
-    """, (session["user_id"],)) 
- 
-    tutor = cursor.fetchone() 
- 
-    if not tutor: 
-        cursor.close() 
-        flash("Tutor not assigned.") 
-        return redirect("/tutor") 
- 
-    class_year = tutor[0] 
-    section = tutor[1] 
- 
-    # Category-wise Certificate Count 
-    cursor.execute(""" 
-        SELECT 
-            cc.category_id, 
-            cc.category_name, 
-            COUNT(c.certificate_id) AS total_count 
- 
-        FROM certificate_categories cc 
- 
-        LEFT JOIN certificates c 
-            ON cc.category_id = c.category_id 
- 
-        LEFT JOIN students s 
-            ON c.student_id = s.student_id 
- 
-        WHERE 
-            ( 
-                s.year=%s 
-                AND s.section=%s 
-            ) 
-            OR s.student_id IS NULL 
- 
-        GROUP BY 
-            cc.category_id, 
-            cc.category_name 
- 
-        ORDER BY 
-            cc.category_name 
-    """, ( 
-        class_year, 
-        section 
-    )) 
- 
-    categories = cursor.fetchall() 
- 
-    cursor.close() 
- 
-    return render_template( 
-        "tutor/certificate_categories.html", 
-        categories=categories 
-    ) 
-# ========================== 
-# Add Category 
-# ========================== 
- 
-@app.route("/add_category", methods=["POST"]) 
-def add_category(): 
- 
-    if session.get("role") != "tutor": 
-        return redirect("/") 
- 
-    category_name = request.form["category_name"] 
- 
-    cursor = mysql.connection.cursor() 
- 
-    cursor.execute(""" 
-        INSERT INTO certificate_categories 
-        (category_name) 
-        VALUES (%s) 
-    """, (category_name,)) 
- 
-    mysql.connection.commit() 
- 
-    cursor.close() 
- 
-    flash("Category Added Successfully") 
- 
-    return redirect("/certificate_categories") 
- 
- 
-# ========================== 
-# Edit Category 
-# ========================== 
-@app.route("/edit_category/<int:id>") 
-def edit_category(): 
- 
-    if session.get("role") != "tutor": 
-        return redirect("/") 
- 
-    cursor = mysql.connection.cursor() 
- 
-    cursor.execute(""" 
-        SELECT 
-            category_id, 
-            category_name 
-        FROM certificate_categories 
-        WHERE category_id=%s 
-    """, (id,)) 
- 
-    category = cursor.fetchone() 
- 
-    cursor.close() 
- 
-    return render_template( 
-        "tutor/edit_category.html", 
-        category=category 
-    ) 
- 
-# ========================== 
-# Update Category 
-# ========================== 
- 
- 
-@app.route("/update_category/<int:id>", methods=["POST"]) 
-def update_category(id): 
- 
-    if session.get("role") != "tutor": 
-        return redirect("/") 
- 
-    category_name = request.form["category_name"] 
- 
-    cursor = mysql.connection.cursor() 
- 
-    cursor.execute(""" 
-        UPDATE certificate_categories 
-        SET category_name=%s 
-        WHERE category_id=%s 
-    """, ( 
-        category_name, 
-        id 
-    )) 
- 
-    mysql.connection.commit() 
- 
-    cursor.close() 
- 
-    flash("Category Updated Successfully") 
- 
-    return redirect("/certificate_categories") 
- 
-# ========================== 
-# Delete Category 
-# ========================== 
- 
-@app.route("/delete_category/<int:id>") 
-def delete_category(id): 
- 
-    if session.get("role") != "tutor": 
-        return redirect("/") 
- 
-    cursor = mysql.connection.cursor() 
- 
-    cursor.execute(""" 
-        DELETE FROM certificate_categories 
-        WHERE category_id=%s 
-    """, (id,)) 
- 
-    mysql.connection.commit() 
- 
-    cursor.close() 
- 
-    flash("Category Deleted Successfully") 
- 
-    return redirect("/certificate_categories") 
-#--------------------------- 
- 
-@app.route("/upload_students", methods=["POST"]) 
-def upload_students(): 
- 
-    if session.get("role") != "tutor": 
-        return redirect("/") 
- 
-    file = request.files["excel_file"] 
- 
-    if file.filename == "": 
-        flash("Please select an Excel file") 
-        return redirect("/manage_student") 
- 
-    if not file.filename.lower().endswith(".xlsx"): 
-        flash("Please upload only .xlsx file") 
-        return redirect("/manage_student") 
- 
-    filename = secure_filename(file.filename) 
-    filepath = os.path.join(UPLOAD_FOLDER, filename) 
-    file.save(filepath) 
- 
-    # Read Excel Sheet 
-    df = pd.read_excel( 
-        filepath, 
-        sheet_name="studentss", 
-        engine="openpyxl" 
-    ) 
- 
-    print(df.columns.tolist()) 
- 
-    cursor = mysql.connection.cursor() 
- 
-    for _, row in df.iterrows(): 
- 
-        username = row["Username"] 
-        password = row["Password"] 
- 
-        # Check Username 
-        cursor.execute( 
-            "SELECT id FROM users WHERE username=%s", 
-            (username,) 
-        ) 
- 
-        existing = cursor.fetchone() 
- 
-        if existing: 
- 
-            user_id = existing[0] 
- 
-        else: 
- 
-            cursor.execute(""" 
-                INSERT INTO users 
-                ( 
-                    username, 
-                    password, 
-                    role 
-                ) 
-                VALUES 
-                ( 
-                    %s, 
-                    %s, 
-                    'student' 
-                ) 
-            """, ( 
-                username, 
-                password 
-            )) 
- 
-            mysql.connection.commit() 
- 
-            user_id = cursor.lastrowid 
- 
-        # Check Register Number 
-        cursor.execute( 
-            """ 
-            SELECT student_id 
-            FROM students 
-            WHERE register_no=%s 
-            """, 
-            (row["Register Number"],) 
-        ) 
- 
-        if cursor.fetchone(): 
-            continue 
- 
-        # Insert Student 
-        cursor.execute(""" 
-            INSERT INTO students 
-            ( 
-                user_id, 
-                register_no, 
-                student_name, 
-                department, 
-                year, 
-                section, 
-                email, 
-                phone 
-            ) 
-            VALUES 
-            ( 
-                %s, 
-                %s, 
-                %s, 
-                %s, 
-                %s, 
-                %s, 
-                %s, 
-                %s 
-            ) 
-        """, ( 
-            user_id, 
-            row["Register Number"], 
-            row["Student Name"], 
-            row["Department"], 
-            row["Year"], 
-            row["Section"], 
-            row["Email Address"], 
-            row["Phone Number"] 
-        )) 
- 
-    mysql.connection.commit() 
- 
-    cursor.close() 
- 
-    flash("Students Imported Successfully") 
- 
-    return redirect("/manage_student") 
- 
-#---------------------------- 
- 
-@app.route("/download_sample_excel") 
-def download_sample_excel(): 
- 
-    sample_path = os.path.join(app.root_path, "static", "sample") 
- 
-    return send_from_directory( 
-        sample_path, 
-        "sample_certificate.xlsx", 
-        as_attachment=True 
-    ) 
- 
-#----------------------------- 
- 
- 
-@app.route("/export_zip") 
-def export_zip(): 
- 
-    if session.get("role") != "tutor": 
-        return redirect("/") 
- 
-    # Search box value 
-    student_name = request.args.get("student_name", "").strip() 
- 
-    cursor = mysql.connection.cursor() 
- 
-    # ========================================================= 
-    # Get Tutor Details 
-    # ========================================================= 
- 
-    cursor.execute(""" 
-        SELECT 
-            department, 
-            class_year, 
-            section 
-        FROM tutors 
-        WHERE user_id=%s 
-    """, (session["user_id"],)) 
- 
-    tutor = cursor.fetchone() 
- 
-    if not tutor: 
-        cursor.close() 
-        flash("Tutor not assigned.") 
-        return redirect("/tutor") 
- 
-    department = tutor[0] 
-    class_year = tutor[1] 
-    section = tutor[2] 
- 
-    # ========================================================= 
-    # Get Certificate Files 
-    # ========================================================= 
- 
-    if class_year is None or section is None: 
- 
-        # ----------------------------------------------------- 
-        # No year / section 
-        # Department-wise certificates 
-        # ----------------------------------------------------- 
- 
-        if student_name: 
- 
-            cursor.execute(""" 
-                SELECT 
-                    certificates.certificate_file 
-                FROM certificates 
- 
-                INNER JOIN students 
-                    ON certificates.student_id = 
-                       students.student_id 
- 
-                WHERE students.department=%s 
-                AND students.student_name LIKE %s 
-            """, ( 
-                department, 
-                "%" + student_name + "%" 
-            )) 
- 
-        else: 
- 
-            # Empty search = ALL department certificates 
- 
-            cursor.execute(""" 
-                SELECT 
-                    certificates.certificate_file 
-                FROM certificates 
- 
-                INNER JOIN students 
-                    ON certificates.student_id = 
-                       students.student_id 
- 
-                WHERE students.department=%s 
-            """, (department,)) 
- 
-    else: 
- 
-        # ----------------------------------------------------- 
-        # Year + Section assigned 
-        # ----------------------------------------------------- 
- 
-        if student_name: 
- 
-            cursor.execute(""" 
-                SELECT 
-                    certificates.certificate_file 
-                FROM certificates 
- 
-                INNER JOIN students 
-                    ON certificates.student_id = 
-                       students.student_id 
- 
-                WHERE students.department=%s 
-                AND students.year=%s 
-                AND students.section=%s 
-                AND students.student_name LIKE %s 
-            """, ( 
-                department, 
-                class_year, 
-                section, 
-                "%" + student_name + "%" 
-            )) 
- 
-        else: 
- 
-            # Empty search = ALL certificates 
-            # from tutor's assigned class 
- 
-            cursor.execute(""" 
-                SELECT 
-                    certificates.certificate_file 
-                FROM certificates 
- 
-                INNER JOIN students 
-                    ON certificates.student_id = 
-                       students.student_id 
- 
-                WHERE students.department=%s 
-                AND students.year=%s 
-                AND students.section=%s 
-            """, ( 
-                department, 
-                class_year, 
-                section 
-            )) 
- 
-    certificates = cursor.fetchall() 
- 
-    cursor.close() 
- 
-    # ========================================================= 
-    # No Certificates 
-    # ========================================================= 
- 
-    if not certificates: 
-        flash("No certificates found.") 
-        return redirect("/tutor") 
- 
-    # ========================================================= 
-    # Certificate Folder 
-    # ========================================================= 
- 
-    cert_folder = os.path.join( 
-        app.root_path, 
-        "static", 
-        "uploads", 
-        "certificates" 
-    ) 
- 
-    # ========================================================= 
-    # Create Temporary ZIP 
-    # ========================================================= 
- 
-    temp_zip = tempfile.NamedTemporaryFile( 
-        delete=False, 
-        suffix=".zip" 
-    ) 
- 
-    zip_path = temp_zip.name 
-    temp_zip.close() 
- 
-    # ========================================================= 
-    # Add Only Selected Certificate Files 
-    # ========================================================= 
- 
-    added_files = 0 
- 
-    with zipfile.ZipFile( 
-        zip_path, 
-        "w", 
-        zipfile.ZIP_DEFLATED 
-    ) as zipf: 
- 
-        for certificate in certificates: 
- 
-            certificate_file = certificate[0] 
- 
-            if not certificate_file: 
-                continue 
- 
-            file_path = os.path.join( 
-                cert_folder, 
-                certificate_file 
-            ) 
- 
-            if os.path.isfile(file_path): 
- 
-                zipf.write( 
-                    file_path, 
-                    arcname=os.path.basename(file_path) 
-                ) 
- 
-                added_files += 1 
- 
-    # ========================================================= 
-    # No Physical Files Found 
-    # ========================================================= 
- 
-    if added_files == 0: 
- 
-        try: 
-            os.remove(zip_path) 
-        except: 
-            pass 
- 
-        flash("Certificate files not found.") 
-        return redirect("/tutor") 
- 
-    # ========================================================= 
-    # ZIP File Name 
-    # ========================================================= 
- 
-    if student_name: 
- 
-        safe_name = student_name.replace(" ", "_") 
- 
-        zip_name = safe_name + "_Certificates.zip" 
- 
-    else: 
- 
-        zip_name = "Certificates.zip" 
- 
-    # ========================================================= 
-    # Download ZIP 
-    # ========================================================= 
- 
-    return send_file( 
-        zip_path, 
-        as_attachment=True, 
-        download_name=zip_name, 
-        mimetype="application/zip" 
-    ) 
- 
-#=========================== 
-# ============================================================ 
-# DELETE CERTIFICATE - TUTOR 
-# ============================================================ 
- 
- 
-# ---------------------------------------------------- 
-        # DELETE FROM DATABASE 
-        # ---------------------------------------------------- 
- 
-@app.route("/delete_certificate/<path:filename>", methods=["POST"]) 
-def delete_certificate(filename): 
- 
-    role = session.get("role") 
- 
-    # Student or Tutor only 
-    if role not in ["student", "tutor"]: 
-        flash("Unauthorized access.") 
-        return redirect("/") 
- 
-    cursor = mysql.connection.cursor() 
- 
-    try: 
- 
-        # ==================================================== 
-        # STUDENT DELETE 
-        # ==================================================== 
- 
-        if role == "student": 
- 
-            cursor.execute(""" 
-                DELETE FROM certificates 
-                WHERE certificate_file = %s 
-                AND student_id = ( 
-                    SELECT student_id 
-                    FROM students 
-                    WHERE user_id = %s 
-                ) 
-            """, ( 
-                filename, 
-                session["user_id"] 
-            )) 
- 
-            mysql.connection.commit() 
- 
-            if cursor.rowcount > 0: 
-                flash("Certificate deleted successfully.") 
-            else: 
-                flash("Certificate not found.") 
- 
-            return redirect("/student") 
- 
- 
-        # ==================================================== 
-        # TUTOR DELETE 
-        # ==================================================== 
- 
-        if role == "tutor": 
- 
-            # ------------------------------------------------ 
-            # GET TUTOR DETAILS 
-            # ------------------------------------------------ 
- 
-            cursor.execute(""" 
-                SELECT 
-                    department, 
-                    class_year, 
-                    section 
-                FROM tutors 
-                WHERE user_id = %s 
-            """, (session["user_id"],)) 
- 
-            tutor = cursor.fetchone() 
- 
-            if not tutor: 
-                flash("Tutor not found.") 
-                return redirect("/tutor") 
- 
-            tutor_department = tutor[0] 
-            tutor_year = tutor[1] 
-            tutor_section = tutor[2] 
- 
- 
-            # ------------------------------------------------ 
-            # FIND CERTIFICATE + STUDENT DETAILS 
-            # ------------------------------------------------ 
- 
-            cursor.execute(""" 
-                SELECT 
-                    certificates.certificate_id, 
-                    certificates.certificate_file, 
-                    students.department, 
-                    students.year, 
-                    students.section 
-                FROM certificates 
- 
-                INNER JOIN students 
-                    ON certificates.student_id = 
-                       students.student_id 
- 
-                WHERE certificates.certificate_file = %s 
-            """, (filename,)) 
- 
-            certificate = cursor.fetchone() 
- 
-            if not certificate: 
-                flash("Certificate not found.") 
-                return redirect("/tutor") 
- 
-            certificate_id = certificate[0] 
-            certificate_file = certificate[1] 
-            student_department = certificate[2] 
-            student_year = certificate[3] 
-            student_section = certificate[4] 
- 
- 
-            # ------------------------------------------------ 
-            # CHECK TUTOR ACCESS 
-            # ------------------------------------------------ 
- 
-            # Department check 
-            if ( 
-                tutor_department 
-                and student_department 
-                and str(tutor_department).strip().lower() 
-                != str(student_department).strip().lower() 
-            ): 
-                flash("You are not authorized to delete this certificate.") 
-                return redirect("/tutor") 
- 
- 
-            # Year check 
-            if ( 
-                tutor_year 
-                and student_year 
-                and str(tutor_year).strip().lower() 
-                != str(student_year).strip().lower() 
-            ): 
-                flash("You are not authorized to delete this certificate.") 
-                return redirect("/tutor") 
- 
- 
-            # Section check 
-            if ( 
-                tutor_section 
-                and student_section 
-                and str(tutor_section).strip().lower() 
-                != str(student_section).strip().lower() 
-            ): 
-                flash("You are not authorized to delete this certificate.") 
-                return redirect("/tutor") 
- 
- 
-            # ------------------------------------------------ 
-            # DELETE FROM GOOGLE DRIVE 
-            # ------------------------------------------------ 
- 
-            if ( 
-                certificate_file.startswith("http://") 
-                or certificate_file.startswith("https://") 
-            ): 
- 
-                if ( 
-                    "drive.google.com" in certificate_file 
-                    or "drive.usercontent.google.com" 
-                    in certificate_file 
-                ): 
- 
-                    import re 
- 
-                    file_id = None 
- 
-                    # /file/d/FILE_ID/view 
-                    match = re.search( 
-                        r"/file/d/([^/]+)", 
-                        certificate_file 
-                    ) 
- 
-                    if match: 
-                        file_id = match.group(1) 
- 
- 
-                    # ?id=FILE_ID 
-                    if not file_id: 
- 
-                        match = re.search( 
-                            r"[?&]id=([^&]+)", 
-                            certificate_file 
-                        ) 
- 
-                        if match: 
-                            file_id = match.group(1) 
- 
- 
-                    if file_id: 
- 
-                        try: 
- 
-                            from drive_service import get_drive_service 
- 
-                            service = get_drive_service() 
- 
-                            service.files().delete( 
-                                fileId=file_id 
-                            ).execute() 
- 
-                            print( 
-                                "GOOGLE DRIVE FILE DELETED:", 
-                                file_id 
-                            ) 
- 
-                        except Exception as e: 
- 
-                            print( 
-                                "GOOGLE DRIVE DELETE ERROR:", 
-                                str(e) 
-                            ) 
- 
-                            flash( 
-                                "Unable to delete certificate from Google Drive." 
-                            ) 
- 
-                            return redirect("/tutor") 
- 
- 
-            # ------------------------------------------------ 
-            # DELETE FROM DATABASE 
-            # ------------------------------------------------ 
- 
-            cursor.execute(""" 
-                DELETE FROM certificates 
-                WHERE certificate_id = %s 
-            """, (certificate_id,)) 
- 
-            mysql.connection.commit() 
- 
-            print( 
-                "CERTIFICATE DELETED:", 
-                certificate_id 
-            ) 
- 
-            flash("Certificate deleted successfully.") 
- 
-            return redirect("/tutor") 
- 
- 
-    except Exception as e: 
- 
-        mysql.connection.rollback() 
- 
-        print("================================") 
-        print("DELETE CERTIFICATE ERROR") 
-        print("Filename :", filename) 
-        print("Error    :", str(e)) 
-        print("================================") 
- 
-        flash("Unable to delete certificate.") 
- 
-        if role == "student": 
-            return redirect("/student") 
-        else: 
-            return redirect("/tutor") 
- 
- 
-    finally: 
-        cursor.close() 
+# ============================================================
+# DOWNLOAD SAMPLE EXCEL - NO DATABASE
+# ============================================================
+
+@app.route("/download_sample_excel")
+def download_sample_excel():
+
+    sample_path = os.path.join(
+        app.root_path, "static", "sample"
+    )
+
+    return send_from_directory(
+        sample_path,
+        "sample_certificate.xlsx",
+        as_attachment=True
+    )
+
+
+# ============================================================
+# EXPORT ZIP - LOCAL CERTIFICATE FILES
+# ============================================================
+
+@app.route("/export_zip")
+def export_zip():
+
+    if session.get("role") != "tutor":
+        return redirect("/")
+
+    student_name = request.args.get(
+        "student_name", ""
+    ).strip()
+
+    tutor_data = tutor_get_details()
+
+    if not tutor_data:
+        flash("Tutor not assigned.")
+        return redirect("/tutor")
+
+    students_data = tutor_get_students(
+        tutor_data,
+        use_year=True,
+        use_section=True
+    )
+
+    if student_name:
+        students_data = [
+            s for s in students_data
+            if student_name.lower() in str(
+                s.get("student_name", "")
+            ).lower()
+        ]
+
+    cert_records = tutor_get_certificates(students_data)
+
+    cert_folder = os.path.join(
+        app.root_path,
+        "static",
+        "uploads",
+        "certificates"
+    )
+
+    temp_zip = tempfile.NamedTemporaryFile(
+        delete=False, suffix=".zip"
+    )
+
+    zip_path = temp_zip.name
+    temp_zip.close()
+
+    added_files = 0
+
+    with zipfile.ZipFile(
+        zip_path, "w", zipfile.ZIP_DEFLATED
+    ) as zipf:
+
+        for item in cert_records:
+            certificate_file = item["certificate"].get(
+                "certificate_file"
+            )
+
+            if not certificate_file:
+                continue
+
+            # This ZIP route handles local files only.
+            if certificate_file.startswith("http://") or (
+                certificate_file.startswith("https://")
+            ):
+                continue
+
+            safe_file = os.path.basename(certificate_file)
+            file_path = os.path.join(cert_folder, safe_file)
+
+            if os.path.isfile(file_path):
+                zipf.write(
+                    file_path,
+                    arcname=safe_file
+                )
+                added_files += 1
+
+    if added_files == 0:
+        try:
+            os.remove(zip_path)
+        except Exception:
+            pass
+
+        flash("Certificate files not found.")
+        return redirect("/tutor")
+
+    zip_name = (
+        student_name.replace(" ", "_") + "_Certificates.zip"
+        if student_name else "Certificates.zip"
+    )
+
+    return send_file(
+        zip_path,
+        as_attachment=True,
+        download_name=zip_name,
+        mimetype="application/zip"
+    )
+
+
+# ============================================================
+# DELETE CERTIFICATE - STUDENT / TUTOR
+# ============================================================
+
+@app.route(
+    "/delete_certificate/<path:filename>",
+    methods=["POST"]
+)
+def delete_certificate(filename):
+
+    role = session.get("role")
+
+    if role not in ["student", "tutor"]:
+        flash("Unauthorized access.")
+        return redirect("/")
+
+    try:
+        certificate = None
+
+        for cert in tutor_all("certificates"):
+            if str(cert.get("certificate_file", "")) == str(filename):
+                certificate = cert
+                break
+
+        if not certificate:
+            flash("Certificate not found.")
+            return redirect(
+                "/student" if role == "student" else "/tutor"
+            )
+
+        student = tutor_find(
+            "students",
+            "student_id",
+            certificate.get("student_id")
+        )
+
+        if not student:
+            flash("Student record not found.")
+            return redirect("/tutor")
+
+        # Student can delete only their own certificate.
+        if role == "student":
+            if str(student.get("user_id")) != str(
+                session.get("user_id")
+            ):
+                flash("Unauthorized access.")
+                return redirect("/student")
+
+        # Tutor must belong to the student's department/year/section.
+        if role == "tutor":
+            tutor_data = tutor_get_details()
+
+            if not tutor_data:
+                flash("Tutor not found.")
+                return redirect("/tutor")
+
+            if not tutor_same(
+                tutor_data.get("department"),
+                student.get("department")
+            ):
+                flash("You are not authorized to delete this certificate.")
+                return redirect("/tutor")
+
+            tutor_year = tutor_data.get("class_year")
+            student_year = student.get("year")
+
+            if tutor_year and str(tutor_year).lower() != "all":
+                if not tutor_same(tutor_year, student_year):
+                    flash("You are not authorized to delete this certificate.")
+                    return redirect("/tutor")
+
+            tutor_section = tutor_data.get("section")
+
+            if tutor_section and str(tutor_section).lower() != "all":
+                if not tutor_same(
+                    tutor_section, student.get("section")
+                ):
+                    flash("You are not authorized to delete this certificate.")
+                    return redirect("/tutor")
+
+        # Delete Google Drive file when the certificate URL is a Drive link.
+        certificate_file = certificate.get("certificate_file", "")
+
+        if certificate_file.startswith("http://") or (
+            certificate_file.startswith("https://")
+        ):
+            if "drive.google.com" in certificate_file or (
+                "drive.usercontent.google.com" in certificate_file
+            ):
+                match = re.search(
+                    r"/file/d/([^/]+)", certificate_file
+                )
+
+                if not match:
+                    match = re.search(
+                        r"[?&]id=([^&]+)", certificate_file
+                    )
+
+                if match:
+                    file_id = match.group(1)
+
+                    try:
+                        from drive_service import get_drive_service
+                        service = get_drive_service()
+
+                        service.files().delete(
+                            fileId=file_id
+                        ).execute()
+
+                    except Exception as e:
+                        print("GOOGLE DRIVE DELETE ERROR:", str(e))
+                        flash(
+                            "Unable to delete certificate from Google Drive."
+                        )
+                        return redirect(
+                            "/student" if role == "student" else "/tutor"
+                        )
+
+        tutor_ref("certificates", certificate).delete()
+
+        flash("Certificate deleted successfully.")
+
+        return redirect(
+            "/student" if role == "student" else "/tutor"
+        )
+
+    except Exception as e:
+        print("DELETE CERTIFICATE ERROR:", str(e))
+        flash("Unable to delete certificate.")
+
+        return redirect(
+            "/student" if role == "student" else "/tutor"
+        )
+
+
 # ==========================
 # HOD Dashboard
 # ==========================
+
+
+# ============================================================
+# HOD SECTION - FIRESTORE VERSION
+# ============================================================
+
+from werkzeug.security import generate_password_hash
+from datetime import datetime
+from io import BytesIO
+import os
+import tempfile
+import zipfile
+import re
+
+
+# ============================================================
+# FIRESTORE HELPER FUNCTIONS
+# ============================================================
+
+def fs_rows(collection_name):
+    return [
+        doc.to_dict()
+        for doc in db.collection(collection_name).stream()
+    ]
+
+
+def fs_same(value1, value2):
+    return str(value1) == str(value2)
+
+
+def fs_find_by_field(collection_name, field, value):
+    docs = db.collection(collection_name).stream()
+
+    for doc in docs:
+        data = doc.to_dict()
+
+        if fs_same(data.get(field), value):
+            return doc
+
+    return None
+
+
+def fs_find_user(user_id):
+    docs = db.collection("users").stream()
+
+    for doc in docs:
+        data = doc.to_dict()
+
+        if fs_same(data.get("id"), user_id) or fs_same(doc.id, user_id):
+            return doc
+
+    return None
+
+
+def fs_find_hod(user_id):
+    docs = db.collection("hods").stream()
+
+    for doc in docs:
+        data = doc.to_dict()
+
+        if fs_same(data.get("user_id"), user_id):
+            return doc
+
+    return None
+
+
+def fs_find_hod_department(user_id):
+    hod_doc = fs_find_hod(user_id)
+
+    if not hod_doc:
+        return None
+
+    return hod_doc.to_dict().get("department")
+
+
+def fs_next_id(collection_name, field_name):
+    highest_id = 0
+
+    for doc in db.collection(collection_name).stream():
+        value = doc.to_dict().get(field_name, 0)
+
+        try:
+            highest_id = max(highest_id, int(value))
+        except (ValueError, TypeError):
+            continue
+
+    return highest_id + 1
+
+
+def fs_date_sort(value):
+    if isinstance(value, datetime):
+        return value.timestamp()
+
+    if hasattr(value, "timestamp"):
+        try:
+            return value.timestamp()
+        except Exception:
+            pass
+
+    if value is None:
+        return 0
+
+    try:
+        return datetime.fromisoformat(str(value)).timestamp()
+    except Exception:
+        return str(value)
+
+
+def fs_get_category_name(category_id):
+    category_doc = fs_find_by_field(
+        "certificate_categories",
+        "category_id",
+        category_id
+    )
+
+    if not category_doc:
+        return ""
+
+    return category_doc.to_dict().get("category_name", "")
+
+
+def fs_get_student(student_id):
+    student_doc = fs_find_by_field(
+        "students",
+        "student_id",
+        student_id
+    )
+
+    if not student_doc:
+        return None
+
+    return student_doc.to_dict()
+
+
+def fs_get_hod_profile_data(user_id):
+    hod_doc = fs_find_hod(user_id)
+    user_doc = fs_find_user(user_id)
+
+    if not hod_doc or not user_doc:
+        return None, None, None
+
+    return (
+        hod_doc,
+        hod_doc.to_dict(),
+        user_doc.to_dict()
+    )
+
+
+def fs_department_certificates(department):
+    result = []
+
+    for certificate in fs_rows("certificates"):
+
+        student = fs_get_student(
+            certificate.get("student_id")
+        )
+
+        if not student:
+            continue
+
+        if not fs_same(
+            student.get("department"),
+            department
+        ):
+            continue
+
+        category_name = fs_get_category_name(
+            certificate.get("category_id")
+        )
+
+        result.append((certificate, student, category_name))
+
+    return result
+
+
+# ============================================================
+# HOD DASHBOARD
+# ============================================================
 
 @app.route("/hod")
 def hod():
@@ -4953,146 +3962,84 @@ def hod():
     if session.get("role") != "hod":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    user_id = session.get("user_id")
 
-    # HOD Details
-    cursor.execute("""
-    SELECT
-        hods.hod_name,
-        hods.department,
-        users.profile_photo
+    hod_doc, hod_data, user_data = fs_get_hod_profile_data(user_id)
 
-    FROM hods
-
-    INNER JOIN users
-        ON hods.user_id = users.id
-
-    WHERE hods.user_id=%s
-    """, (session["user_id"],))
-
-    hod = cursor.fetchone()
-
-    if not hod:
-        cursor.close()
+    if not hod_data:
         flash("HOD not found")
         return redirect("/")
 
-    department = hod[1]
+    department = hod_data.get("department")
 
-    # ===============================
-    # Total Students
-    # ===============================
+    hod = (
+        hod_data.get("hod_name"),
+        department,
+        user_data.get("profile_photo", "")
+    )
 
-    cursor.execute("""
-        SELECT COUNT(*)
-        FROM students
-        WHERE department=%s
-    """, (department,))
-    total_students = cursor.fetchone()[0]
+    students_data = [
+        student for student in fs_rows("students")
+        if fs_same(student.get("department"), department)
+    ]
 
-    # ===============================
-    # Total Tutors
-    # ===============================
+    tutors_data = [
+        tutor for tutor in fs_rows("tutors")
+        if fs_same(tutor.get("department"), department)
+    ]
 
-    cursor.execute("""
-        SELECT COUNT(*)
-        FROM tutors
-        WHERE department=%s
-    """, (department,))
-    total_tutors = cursor.fetchone()[0]
+    certificate_data = fs_department_certificates(department)
 
-    # ===============================
-    # Total Certificates
-    # ===============================
+    total_students = len(students_data)
+    total_tutors = len(tutors_data)
+    total_certificates = len(certificate_data)
 
-    cursor.execute("""
-        SELECT COUNT(*)
+    students = [
+        (
+            student.get("student_id"),
+            student.get("register_no"),
+            student.get("student_name"),
+            student.get("department"),
+            student.get("year"),
+            student.get("email"),
+            student.get("profile_photo")
+        )
+        for student in students_data
+    ]
 
-        FROM certificates
+    students.sort(key=lambda x: str(x[2] or "").lower())
 
-        INNER JOIN students
-        ON certificates.student_id = students.student_id
+    tutors = [
+        (
+            tutor.get("tutor_name"),
+            tutor.get("department"),
+            tutor.get("class_year"),
+            tutor.get("section"),
+            tutor.get("email"),
+            tutor.get("profile_photo")
+        )
+        for tutor in tutors_data
+    ]
 
-        WHERE students.department=%s
-    """, (department,))
+    tutors.sort(key=lambda x: str(x[0] or "").lower())
 
-    total_certificates = cursor.fetchone()[0]
+    certificates = [
+        (
+            student.get("student_name"),
+            student.get("department"),
+            student.get("year"),
+            certificate.get("certificate_title"),
+            category_name,
+            certificate.get("certificate_file"),
+            certificate.get("upload_date")
+        )
+        for certificate, student, category_name in certificate_data
+    ]
 
-    # ===============================
-    # Student List
-    # ===============================
-
-    cursor.execute("""
-        SELECT
-            student_id,
-            register_no,
-            student_name,
-            department,
-            year,
-            email,
-            profile_photo
-
-        FROM students
-
-        WHERE department=%s
-
-        ORDER BY student_name
-    """, (department,))
-
-    students = cursor.fetchall()
-
-    # ===============================
-    # Tutor List
-    # ===============================
-
-    cursor.execute("""
-        SELECT
-            tutor_name,
-            department,
-            class_year,
-            section,
-            email,
-            profile_photo
-
-        FROM tutors
-
-        WHERE department=%s
-
-        ORDER BY tutor_name
-    """, (department,))
-
-    tutors = cursor.fetchall()
-
-    # ===============================
-    # Certificate List
-    # ===============================
-
-    cursor.execute("""
-        SELECT
-            students.student_name,
-            students.department,
-            students.year,
-            certificates.certificate_title,
-            certificate_categories.category_name,
-            certificates.certificate_file,
-            certificates.upload_date
-
-        FROM certificates
-
-        INNER JOIN students
-            ON certificates.student_id = students.student_id
-
-        INNER JOIN certificate_categories
-            ON certificates.category_id = certificate_categories.category_id
-
-        WHERE students.department=%s
-
-        ORDER BY certificates.upload_date DESC
-    """, (department,))
-
-    certificates = cursor.fetchall()
-
-    cursor.close()
+    certificates.sort(
+        key=lambda x: fs_date_sort(x[6]),
+        reverse=True
+    )
 
     return render_template(
         "hod/dashboard.html",
@@ -5104,36 +4051,34 @@ def hod():
         tutors=tutors,
         certificates=certificates
     )
-#-----------------------------------------
+
+
+# ============================================================
+# HOD PROFILE
+# ============================================================
+
 @app.route("/hod_profile")
 def hod_profile():
 
     if session.get("role") != "hod":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    hod_doc, hod_data, user_data = fs_get_hod_profile_data(
+        session.get("user_id")
+    )
 
-    cursor.execute("""
-        SELECT
-            hods.hod_id,
-            hods.hod_name,
-            hods.department,
-            hods.email,
-            hods.phone,
-            users.username,
-            users.profile_photo
+    hod = None
 
-        FROM hods
-
-        INNER JOIN users
-            ON hods.user_id = users.id
-
-        WHERE users.id=%s
-    """, (session["user_id"],))
-
-    hod = cursor.fetchone()
-
-    cursor.close()
+    if hod_data and user_data:
+        hod = (
+            hod_data.get("hod_id"),
+            hod_data.get("hod_name"),
+            hod_data.get("department"),
+            hod_data.get("email"),
+            hod_data.get("phone"),
+            user_data.get("username"),
+            user_data.get("profile_photo")
+        )
 
     return render_template(
         "hod/profile.html",
@@ -5141,11 +4086,17 @@ def hod_profile():
     )
 
 
+# ============================================================
+# UPDATE HOD PROFILE
+# ============================================================
+
 @app.route("/update_hod_profile", methods=["POST"])
 def update_hod_profile():
 
     if session.get("role") != "hod":
         return redirect("/")
+
+    user_id = session.get("user_id")
 
     name = request.form["name"]
     email = request.form["email"]
@@ -5153,7 +4104,11 @@ def update_hod_profile():
 
     profile_photo = None
 
-    upload_folder = os.path.join("static", "uploads", "profile")
+    upload_folder = os.path.join(
+        "static",
+        "uploads",
+        "profile"
+    )
 
     os.makedirs(upload_folder, exist_ok=True)
 
@@ -5162,55 +4117,55 @@ def update_hod_profile():
         file = request.files["profile_photo"]
 
         if file.filename != "":
-
             filename = secure_filename(file.filename)
 
-            file.save(os.path.join(upload_folder, filename))
+            file.save(
+                os.path.join(upload_folder, filename)
+            )
 
             profile_photo = filename
 
-    cursor = mysql.connection.cursor()
+    hod_doc = fs_find_hod(user_id)
 
-    cursor.execute("""
-        UPDATE hods
-        SET
-            hod_name=%s,
-            email=%s,
-            phone=%s
-        WHERE user_id=%s
-    """, (
-        name,
-        email,
-        phone,
-        session["user_id"]
-    ))
+    if hod_doc:
+        hod_doc.reference.update({
+            "hod_name": name,
+            "email": email,
+            "phone": phone
+        })
 
     if profile_photo:
 
-        cursor.execute("""
-            UPDATE users
-            SET profile_photo=%s
-            WHERE id=%s
-        """, (
-            profile_photo,
-            session["user_id"]
-        ))
+        user_doc = fs_find_user(user_id)
 
-    mysql.connection.commit()
+        if user_doc:
+            user_doc.reference.update({
+                "profile_photo": profile_photo
+            })
 
-    cursor.close()
+        if hod_doc:
+            hod_doc.reference.update({
+                "profile_photo": profile_photo
+            })
 
     flash("Profile Updated Successfully")
 
     return redirect("/hod_profile")
 
-#--------------------------
-# HOD Reports
-# ==========================
 
-# ==========================
-# HOD Reports
-# ==========================
+# ============================================================
+# HOD REPORTS
+# ============================================================
+
+
+# ============================================================
+# HOD REPORTS
+# ============================================================
+
+
+# ============================================================
+# HOD REPORTS - FIRESTORE (BATCH WISE)
+# ============================================================
 
 @app.route("/hod_reports")
 def hod_reports():
@@ -5218,167 +4173,161 @@ def hod_reports():
     if session.get("role") != "hod":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    user_id = session.get("user_id")
 
-    # ==============================
-    # HOD DETAILS
-    # ==============================
+    hod_doc, hod_data, user_data = fs_get_hod_profile_data(user_id)
 
-    cursor.execute("""
-        SELECT
-            hods.hod_name,
-            hods.department,
-            users.profile_photo
-
-        FROM hods
-
-        INNER JOIN users
-            ON hods.user_id = users.id
-
-        WHERE hods.user_id = %s
-    """, (session["user_id"],))
-
-    hod = cursor.fetchone()
-
-    if not hod:
-        cursor.close()
+    if not hod_data:
         flash("HOD not assigned.")
         return redirect("/hod")
 
-    department = hod[1]
+    department = hod_data.get("department")
 
-    # ==============================
-    # TOTAL STUDENTS
-    # ==============================
+    hod = (
+        hod_data.get("hod_name"),
+        department,
+        user_data.get("profile_photo", "")
+    )
 
-    cursor.execute("""
-        SELECT COUNT(*)
-        FROM students
-        WHERE department = %s
-    """, (department,))
+    # =========================================
+    # GET STUDENTS FROM FIRESTORE
+    # =========================================
 
-    total_students = cursor.fetchone()[0]
+    students_data = [
+        student for student in fs_rows("students")
+        if fs_same(student.get("department"), department)
+    ]
 
-    # ==============================
-    # TOTAL CERTIFICATES
-    # ==============================
+    # =========================================
+    # GET CERTIFICATES
+    # =========================================
 
-    cursor.execute("""
-        SELECT COUNT(*)
-        FROM certificates
+    certificate_data = fs_department_certificates(department)
 
-        INNER JOIN students
-            ON certificates.student_id = students.student_id
+    total_students = len(students_data)
+    total_certificates = len(certificate_data)
 
-        WHERE students.department = %s
-    """, (department,))
-
-    total_certificates = cursor.fetchone()[0]
-
-    # ==============================
+    # =========================================
     # DEPARTMENT REPORT
-    # ==============================
+    # =========================================
 
-    cursor.execute("""
-        SELECT
+    department_report = []
+
+    if students_data:
+        department_report.append((
             department,
-            COUNT(*)
+            total_students
+        ))
 
-        FROM students
+    # =========================================
+    # BATCH REPORT
+    # =========================================
 
-        WHERE department = %s
+    batch_counts = {}
 
-        GROUP BY department
-    """, (department,))
+    for student in students_data:
 
-    department_report = cursor.fetchall()
+        batch = str(student.get("batch") or "").strip()
 
-    # ==============================
-    # YEAR REPORT
-    # ==============================
+        if not batch:
+            batch = "Not Assigned"
 
-    cursor.execute("""
-        SELECT
-            year,
-            COUNT(*)
+        batch_counts[batch] = (
+            batch_counts.get(batch, 0) + 1
+        )
 
-        FROM students
+    batch_report = [
+        (batch, count)
+        for batch, count in batch_counts.items()
+    ]
 
-        WHERE department = %s
+    batch_report.sort(
+        key=lambda x: (
+            x[0] == "Not Assigned",
+            str(x[0]).lower()
+        )
+    )
 
-        GROUP BY year
-
-        ORDER BY year
-    """, (department,))
-
-    year_report = cursor.fetchall()
-
-    # ==============================
+    # =========================================
     # CATEGORY REPORT
-    # ==============================
+    # =========================================
 
-    cursor.execute("""
-        SELECT
-            certificate_categories.category_name,
-            COUNT(certificates.certificate_id)
+    category_counts = {}
 
-        FROM certificate_categories
+    for certificate, student, category_name in certificate_data:
 
-        INNER JOIN certificates
-            ON certificate_categories.category_id =
-               certificates.category_id
+        category_name = category_name or "Unknown"
 
-        INNER JOIN students
-            ON certificates.student_id =
-               students.student_id
+        category_counts[category_name] = (
+            category_counts.get(category_name, 0) + 1
+        )
 
-        WHERE students.department = %s
+    category_report = [
+        (category, count)
+        for category, count in category_counts.items()
+    ]
 
-        GROUP BY certificate_categories.category_name
+    category_report.sort(
+        key=lambda x: str(x[0]).lower()
+    )
 
-        ORDER BY certificate_categories.category_name
-    """, (department,))
-
-    category_report = cursor.fetchall()
-
-    # ==============================
+    # =========================================
     # CERTIFICATE REPORT
-    # ==============================
+    #
+    # 0 Register No
+    # 1 Student Name
+    # 2 Department
+    # 3 Batch
+    # 4 Certificate
+    # 5 Category
+    # 6 Achievement
+    # 7 Certificate File
+    # 8 Upload Date
+    # =========================================
 
-    cursor.execute("""
-        SELECT
-            students.register_no,
-            students.student_name,
-            students.department,
-            students.year,
-            certificates.certificate_title,
-            certificate_categories.category_name,
-            certificates.achievement,
-            certificates.certificate_file,
-            certificates.upload_date
+    certificates = []
 
-        FROM certificates
+    for certificate, student, category_name in certificate_data:
 
-        INNER JOIN students
-            ON certificates.student_id =
-               students.student_id
+        batch = str(student.get("batch") or "").strip()
 
-        INNER JOIN certificate_categories
-            ON certificates.category_id =
-               certificate_categories.category_id
+        if not batch:
+            batch = "Not Assigned"
 
-        WHERE students.department = %s
+        certificates.append((
 
-        ORDER BY certificates.upload_date DESC
-    """, (department,))
+            student.get("register_no", ""),
 
-    certificates = cursor.fetchall()
+            student.get("student_name", ""),
 
-    cursor.close()
+            student.get("department", ""),
 
-    # ==============================
-    # RENDER HOD REPORT
-    # ==============================
+            batch,
+
+            certificate.get("certificate_title", ""),
+
+            category_name,
+
+            certificate.get("achievement", ""),
+
+            certificate.get("certificate_file", ""),
+
+            certificate.get("upload_date", "")
+
+        ))
+
+    certificates.sort(
+        key=lambda x: fs_date_sort(x[8]),
+        reverse=True
+    )
+
+    print("====================================")
+    print("HOD REPORT")
+    print("DEPARTMENT:", department)
+    print("TOTAL STUDENTS:", total_students)
+    print("TOTAL CERTIFICATES:", total_certificates)
+    print("BATCH REPORT:", batch_report)
+    print("====================================")
 
     return render_template(
         "hod/report.html",
@@ -5387,15 +4336,15 @@ def hod_reports():
         total_students=total_students,
         total_certificates=total_certificates,
         department_report=department_report,
-        year_report=year_report,
+        batch_report=batch_report,
         category_report=category_report,
         certificates=certificates
     )
 
 
-# ==========================
-# HOD Export PDF
-# ==========================
+# ============================================================
+# HOD EXPORT PDF - BATCH WISE
+# ============================================================
 
 @app.route("/hod_export_pdf")
 def hod_export_pdf():
@@ -5403,63 +4352,43 @@ def hod_export_pdf():
     if session.get("role") != "hod":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    department = fs_find_hod_department(
+        session.get("user_id")
+    )
 
-    # ==============================
-    # GET HOD DEPARTMENT
-    # ==============================
-
-    cursor.execute("""
-        SELECT department
-        FROM hods
-        WHERE user_id = %s
-    """, (session["user_id"],))
-
-    hod = cursor.fetchone()
-
-    if not hod:
-        cursor.close()
+    if not department:
         flash("HOD not assigned.")
         return redirect("/hod")
 
-    department = hod[0]
+    certificate_data = fs_department_certificates(department)
 
-    # ==============================
-    # FETCH CERTIFICATE RECORDS
-    # ==============================
+    records = []
 
-    cursor.execute("""
-        SELECT
-            students.register_no,
-            students.student_name,
-            students.department,
-            students.year,
-            certificates.certificate_title,
-            certificate_categories.category_name,
-            certificates.upload_date
+    for certificate, student, category_name in certificate_data:
 
-        FROM certificates
+        records.append((
 
-        INNER JOIN students
-            ON certificates.student_id =
-               students.student_id
+            student.get("register_no", ""),
 
-        INNER JOIN certificate_categories
-            ON certificates.category_id =
-               certificate_categories.category_id
+            student.get("student_name", ""),
 
-        WHERE students.department = %s
+            student.get("department", ""),
 
-        ORDER BY students.student_name
-    """, (department,))
+            student.get("batch") or "Not Assigned",
 
-    records = cursor.fetchall()
+            certificate.get("certificate_title", ""),
 
-    cursor.close()
+            category_name,
 
-    # ==============================
-    # CREATE PDF
-    # ==============================
+            certificate.get("achievement", ""),
+
+            certificate.get("upload_date", "")
+
+        ))
+
+    records.sort(
+        key=lambda x: str(x[1] or "").lower()
+    )
 
     buffer = BytesIO()
 
@@ -5474,122 +4403,88 @@ def hod_export_pdf():
 
     pdf.setTitle("HOD Certificate Report")
 
-    # ==============================
-    # TITLE
-    # ==============================
+    pdf.setFont("Helvetica-Bold", 16)
 
-    pdf.setFont(
-        "Helvetica-Bold",
-        16
-    )
-
-    pdf.drawString(
-        180,
+    pdf.drawCentredString(
+        width / 2,
         y,
         "HOD Certificate Report"
     )
 
     y -= 30
 
-    # ==============================
-    # TABLE HEADER
-    # ==============================
+    pdf.setFont("Helvetica", 10)
 
-    pdf.setFont(
-        "Helvetica-Bold",
-        10
+    pdf.drawString(
+        30,
+        y,
+        f"Department: {department}"
     )
 
-    pdf.drawString(20, y, "Reg No")
-    pdf.drawString(85, y, "Student")
-    pdf.drawString(180, y, "Dept")
-    pdf.drawString(240, y, "Year")
-    pdf.drawString(290, y, "Certificate")
-    pdf.drawString(430, y, "Category")
-    pdf.drawString(510, y, "Date")
+    y -= 25
 
-    y -= 20
+    # =========================================
+    # PDF TABLE HEADER
+    # =========================================
 
-    pdf.setFont(
-        "Helvetica",
-        9
-    )
+    def draw_hod_pdf_header():
 
-    # ==============================
-    # RECORDS
-    # ==============================
+        nonlocal y
+
+        pdf.setFont("Helvetica-Bold", 8)
+
+        pdf.drawString(20, y, "Reg No")
+        pdf.drawString(90, y, "Student")
+        pdf.drawString(175, y, "Dept")
+        pdf.drawString(225, y, "Batch")
+        pdf.drawString(290, y, "Certificate")
+        pdf.drawString(430, y, "Category")
+        pdf.drawString(515, y, "Date")
+
+        y -= 18
+
+        pdf.line(20, y, width - 20, y)
+
+        y -= 15
+
+        pdf.setFont("Helvetica", 8)
+
+    draw_hod_pdf_header()
+
+    # =========================================
+    # PDF RECORDS
+    # =========================================
 
     for row in records:
 
-        if y < 40:
+        if y < 45:
 
             pdf.showPage()
 
             y = height - 40
 
-            pdf.setFont(
-                "Helvetica-Bold",
-                10
-            )
+            draw_hod_pdf_header()
 
-            pdf.drawString(20, y, "Reg No")
-            pdf.drawString(85, y, "Student")
-            pdf.drawString(180, y, "Dept")
-            pdf.drawString(240, y, "Year")
-            pdf.drawString(290, y, "Certificate")
-            pdf.drawString(430, y, "Category")
-            pdf.drawString(510, y, "Date")
+        date_value = row[7]
 
-            y -= 20
+        if hasattr(date_value, "strftime"):
+            date_value = date_value.strftime("%d-%m-%Y")
 
-            pdf.setFont(
-                "Helvetica",
-                9
-            )
+        else:
+            date_value = str(date_value or "")
 
-        pdf.drawString(
-            20,
-            y,
-            str(row[0])
-        )
-
-        pdf.drawString(
-            85,
-            y,
-            str(row[1])[:14]
-        )
-
-        pdf.drawString(
-            180,
-            y,
-            str(row[2])
-        )
-
-        pdf.drawString(
-            240,
-            y,
-            str(row[3])
-        )
-
-        pdf.drawString(
-            290,
-            y,
-            str(row[4])[:20]
-        )
-
-        pdf.drawString(
-            430,
-            y,
-            str(row[5])[:12]
-        )
-
-        pdf.drawString(
-            510,
-            y,
-            str(row[6])
-        )
+        pdf.drawString(20, y, str(row[0] or "")[:12])
+        pdf.drawString(90, y, str(row[1] or "")[:15])
+        pdf.drawString(175, y, str(row[2] or "")[:8])
+        pdf.drawString(225, y, str(row[3] or "")[:12])
+        pdf.drawString(290, y, str(row[4] or "")[:22])
+        pdf.drawString(430, y, str(row[5] or "")[:12])
+        pdf.drawString(515, y, date_value[:12])
 
         y -= 18
+
+    if not records:
+        pdf.drawString(30, y, "No certificate records found.")
 
     pdf.save()
 
@@ -5603,9 +4498,9 @@ def hod_export_pdf():
     )
 
 
-# ==========================
-# HOD Export Excel
-# ==========================
+# ============================================================
+# HOD EXPORT EXCEL - BATCH WISE
+# ============================================================
 
 @app.route("/hod_export_excel")
 def hod_export_excel():
@@ -5613,63 +4508,51 @@ def hod_export_excel():
     if session.get("role") != "hod":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    department = fs_find_hod_department(
+        session.get("user_id")
+    )
 
-    # ==============================
-    # HOD DEPARTMENT
-    # ==============================
-
-    cursor.execute("""
-        SELECT department
-        FROM hods
-        WHERE user_id = %s
-    """, (session["user_id"],))
-
-    hod = cursor.fetchone()
-
-    if not hod:
-        cursor.close()
-        flash("HOD Not Found")
+    if not department:
+        flash("HOD not assigned.")
         return redirect("/hod")
 
-    department = hod[0]
+    # =========================================
+    # GET CERTIFICATES
+    # =========================================
 
-    # ==============================
-    # CERTIFICATE RECORDS
-    # ==============================
+    certificate_data = fs_department_certificates(department)
 
-    cursor.execute("""
-        SELECT
-            students.register_no,
-            students.student_name,
-            students.department,
-            students.year,
-            certificates.certificate_title,
-            certificate_categories.category_name,
-            certificates.upload_date
+    records = []
 
-        FROM certificates
+    for certificate, student, category_name in certificate_data:
 
-        INNER JOIN students
-            ON certificates.student_id =
-               students.student_id
+        records.append((
 
-        INNER JOIN certificate_categories
-            ON certificates.category_id =
-               certificate_categories.category_id
+            student.get("register_no", ""),
 
-        WHERE students.department = %s
+            student.get("student_name", ""),
 
-        ORDER BY students.student_name
-    """, (department,))
+            student.get("department", ""),
 
-    records = cursor.fetchall()
+            student.get("batch") or "Not Assigned",
 
-    cursor.close()
+            certificate.get("certificate_title", ""),
 
-    # ==============================
+            category_name,
+
+            certificate.get("achievement", ""),
+
+            certificate.get("upload_date", "")
+
+        ))
+
+    records.sort(
+        key=lambda x: str(x[1] or "").lower()
+    )
+
+    # =========================================
     # CREATE EXCEL
-    # ==============================
+    # =========================================
 
     workbook = Workbook()
 
@@ -5681,14 +4564,69 @@ def hod_export_excel():
         "Register No",
         "Student Name",
         "Department",
-        "Year",
+        "Batch",
         "Certificate",
         "Category",
+        "Achievement",
         "Upload Date"
     ])
 
+    # =========================================
+    # INSERT DATA - TIMEZONE SAFE
+    # =========================================
+
     for row in records:
-        sheet.append(row)
+
+        clean_row = []
+
+        for value in row:
+
+            if hasattr(value, "tzinfo") and hasattr(value, "strftime"):
+
+                if value.tzinfo is not None:
+                    value = value.replace(tzinfo=None)
+
+                value = value.strftime("%d-%m-%Y %H:%M:%S")
+
+            elif hasattr(value, "strftime"):
+
+                value = value.strftime("%d-%m-%Y")
+
+            elif value is None:
+
+                value = ""
+
+            else:
+
+                value = str(value)
+
+            clean_row.append(value)
+
+        sheet.append(clean_row)
+
+    # =========================================
+    # COLUMN WIDTH
+    # =========================================
+
+    column_widths = {
+        "A": 18,
+        "B": 25,
+        "C": 18,
+        "D": 18,
+        "E": 30,
+        "F": 22,
+        "G": 22,
+        "H": 22
+    }
+
+    for column, width in column_widths.items():
+        sheet.column_dimensions[column].width = width
+
+    sheet.freeze_panes = "A2"
+
+    # =========================================
+    # GENERATE EXCEL
+    # =========================================
 
     output = BytesIO()
 
@@ -5696,15 +4634,24 @@ def hod_export_excel():
 
     output.seek(0)
 
+    print("===================================")
+    print("HOD EXCEL EXPORT")
+    print("DEPARTMENT:", department)
+    print("TOTAL RECORDS:", len(records))
+    print("===================================")
+
     return send_file(
         output,
         as_attachment=True,
         download_name="HOD_Report.xlsx",
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
-# ==========================
-# Manage Tutors
-# ==========================
+
+
+
+# ============================================================
+# MANAGE TUTORS
+# ============================================================
 
 @app.route("/manage_tutor")
 def manage_tutor():
@@ -5712,48 +4659,41 @@ def manage_tutor():
     if session.get("role") != "hod":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    department = fs_find_hod_department(
+        session.get("user_id")
+    )
 
-    # Get HOD Department
-    cursor.execute("""
-        SELECT department
-        FROM hods
-        WHERE user_id=%s
-    """, (session["user_id"],))
-
-    hod = cursor.fetchone()
-
-    if not hod:
-        cursor.close()
+    if not department:
         flash("HOD not found")
         return redirect("/logout")
 
-    department = hod[0]
+    tutors = []
 
-    # Tutor List
-    cursor.execute("""
-        SELECT
-            tutors.tutor_id,
-            tutors.tutor_name,
-            tutors.department,
-            tutors.class_year,
-            tutors.section,
-            tutors.email,
-            users.username
+    for tutor in fs_rows("tutors"):
 
-        FROM tutors
+        if not fs_same(tutor.get("department"), department):
+            continue
 
-        INNER JOIN users
-            ON tutors.user_id = users.id
+        user_doc = fs_find_user(
+            tutor.get("user_id")
+        )
 
-        WHERE tutors.department=%s
+        if not user_doc:
+            continue
 
-        ORDER BY tutors.tutor_name
-    """, (department,))
+        user = user_doc.to_dict()
 
-    tutors = cursor.fetchall()
+        tutors.append((
+            tutor.get("tutor_id"),
+            tutor.get("tutor_name"),
+            tutor.get("department"),
+            tutor.get("class_year"),
+            tutor.get("section"),
+            tutor.get("email"),
+            user.get("username")
+        ))
 
-    cursor.close()
+    tutors.sort(key=lambda x: str(x[1] or "").lower())
 
     return render_template(
         "hod/manage_tutor.html",
@@ -5761,9 +4701,10 @@ def manage_tutor():
         department=department
     )
 
-# ==========================
-# Add Tutor
-# ==========================
+
+# ============================================================
+# ADD TUTOR
+# ============================================================
 
 @app.route("/add_tutor", methods=["POST"])
 def add_tutor():
@@ -5779,87 +4720,110 @@ def add_tutor():
     username = request.form["username"]
     password = request.form["password"]
 
-    cursor = mysql.connection.cursor()
-
-    # Check Username
-    cursor.execute(
-        "SELECT id FROM users WHERE username=%s",
-        (username,)
+    hod_department = fs_find_hod_department(
+        session.get("user_id")
     )
 
-    if cursor.fetchone():
-        cursor.close()
+    if not hod_department:
+        flash("HOD not found")
+        return redirect("/")
+
+    if not fs_same(department, hod_department):
+        flash("You can only add tutors in your department.")
+        return redirect("/manage_tutor")
+
+    existing_user = fs_find_by_field(
+        "users",
+        "username",
+        username
+    )
+
+    if existing_user:
         flash("Username already exists")
         return redirect("/manage_tutor")
 
-    # Insert into users
-    cursor.execute("""
-        INSERT INTO users
-        (
-            username,
-            password,
-            role
-        )
-        VALUES
-        (
-            %s,
-            %s,
-            'tutor'
-        )
-    """, (
-        username,
-        password
-    ))
+    user_id = fs_next_id("users", "id")
+    tutor_id = fs_next_id("tutors", "tutor_id")
 
-    mysql.connection.commit()
+    user_data = {
+        "id": user_id,
+        "username": username,
+        "password": generate_password_hash(password),
+        "role": "tutor",
+        "profile_photo": "",
+        "full_name": tutor_name,
+        "email": email,
+        "phone": ""
+    }
 
-    user_id = cursor.lastrowid
+    tutor_data = {
+        "tutor_id": tutor_id,
+        "user_id": user_id,
+        "tutor_name": tutor_name,
+        "department": department,
+        "class_year": class_year,
+        "section": section,
+        "email": email,
+        "profile_photo": ""
+    }
 
-    # Insert into tutors
-    cursor.execute("""
-        INSERT INTO tutors
-        (
-            user_id,
-            tutor_name,
-            department,
-            class_year,
-            section,
-            email
-        )
-        VALUES
-        (
-            %s,
-            %s,
-            %s,
-            %s,
-            %s,
-            %s
-        )
-    """, (
-        user_id,
-        tutor_name,
-        department,
-        class_year,
-        section,
-        email
-    ))
+    batch = db.batch()
 
-    mysql.connection.commit()
+    user_ref = db.collection("users").document(str(user_id))
+    tutor_ref = db.collection("tutors").document(str(tutor_id))
 
-    cursor.close()
+    batch.set(user_ref, user_data)
+    batch.set(tutor_ref, tutor_data)
+
+    batch.commit()
 
     flash("Tutor Created Successfully")
 
     return redirect("/manage_tutor")
-#-------------------------------
-#---------------------------------------------------------------------------
+
+
+# ============================================================
+# EDIT TUTOR
+# ============================================================
+
 @app.route("/edit_tutor/<int:tutor_id>", methods=["GET", "POST"])
 def edit_tutor(tutor_id):
 
     if session.get("role") != "hod":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    tutor_doc = fs_find_by_field(
+        "tutors",
+        "tutor_id",
+        tutor_id
+    )
+
+    if not tutor_doc:
+        flash("Tutor not found")
+        return redirect("/manage_tutor")
+
+    tutor_data = tutor_doc.to_dict()
+
+    hod_department = fs_find_hod_department(
+        session.get("user_id")
+    )
+
+    if not fs_same(
+        tutor_data.get("department"),
+        hod_department
+    ):
+        flash("Tutor not found")
+        return redirect("/manage_tutor")
+
+    user_doc = fs_find_user(
+        tutor_data.get("user_id")
+    )
+
+    if not user_doc:
+        flash("Tutor login account not found")
+        return redirect("/manage_tutor")
+
+    user_data = user_doc.to_dict()
 
     if request.method == "POST":
 
@@ -5869,95 +4833,64 @@ def edit_tutor(tutor_id):
         section = request.form["section"]
         email = request.form["email"]
         username = request.form["username"]
-        password = request.form["password"]
+        password = request.form.get("password", "")
 
-        # Update tutors table
-        cursor.execute("""
-            UPDATE tutors
-            SET
-                tutor_name=%s,
-                department=%s,
-                class_year=%s,
-                section=%s,
-                email=%s
-            WHERE tutor_id=%s
-        """, (
-            tutor_name,
-            department,
-            class_year,
-            section,
-            email,
-            tutor_id
-        ))
+        if not fs_same(department, hod_department):
+            flash("You can only manage tutors in your department.")
+            return redirect("/manage_tutor")
 
-        # Update username
-        cursor.execute("""
-            UPDATE users
-            SET username=%s
-            WHERE id=(
-                SELECT user_id
-                FROM tutors
-                WHERE tutor_id=%s
-            )
-        """, (
-            username,
-            tutor_id
-        ))
+        existing_username = fs_find_by_field(
+            "users",
+            "username",
+            username
+        )
 
-        # Update password (only if entered)
-        if password.strip() != "":
-            cursor.execute("""
-                UPDATE users
-                SET password=%s
-                WHERE id=(
-                    SELECT user_id
-                    FROM tutors
-                    WHERE tutor_id=%s
-                )
-            """, (
-                password,
-                tutor_id
-            ))
+        if existing_username and existing_username.id != user_doc.id:
+            flash("Username already exists")
+            return redirect("/edit_tutor/" + str(tutor_id))
 
-        mysql.connection.commit()
+        tutor_doc.reference.update({
+            "tutor_name": tutor_name,
+            "department": department,
+            "class_year": class_year,
+            "section": section,
+            "email": email
+        })
 
-        cursor.close()
+        user_updates = {
+            "username": username,
+            "full_name": tutor_name,
+            "email": email
+        }
+
+        if password.strip():
+            user_updates["password"] = generate_password_hash(password)
+
+        user_doc.reference.update(user_updates)
 
         flash("Tutor Updated Successfully")
 
         return redirect("/manage_tutor")
 
-    # GET
-    cursor.execute("""
-        SELECT
-            t.tutor_name,
-            t.department,
-            t.class_year,
-            t.section,
-            t.email,
-            u.username
-
-        FROM tutors t
-
-        INNER JOIN users u
-            ON t.user_id = u.id
-
-        WHERE t.tutor_id=%s
-    """, (tutor_id,))
-
-    tutor = cursor.fetchone()
-
-    cursor.close()
+    tutor = (
+        tutor_data.get("tutor_name"),
+        tutor_data.get("department"),
+        tutor_data.get("class_year"),
+        tutor_data.get("section"),
+        tutor_data.get("email"),
+        user_data.get("username")
+    )
 
     return render_template(
         "hod/edit_tutor.html",
         tutor=tutor,
         tutor_id=tutor_id
     )
-#-------------------------------------------
-# ==========================
-# Delete Tutor - HOD
-# ==========================
+
+
+# ============================================================
+# DELETE TUTOR
+# ============================================================
 
 @app.route("/delete_tutor/<int:tutor_id>")
 def delete_tutor(tutor_id):
@@ -5965,68 +4898,56 @@ def delete_tutor(tutor_id):
     if session.get("role") != "hod":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
-
     try:
 
-        # Get HOD department
-        cursor.execute("""
-            SELECT department
-            FROM hods
-            WHERE user_id=%s
-        """, (session.get("user_id"),))
+        hod_department = fs_find_hod_department(
+            session.get("user_id")
+        )
 
-        hod = cursor.fetchone()
-
-        if not hod:
-            cursor.close()
+        if not hod_department:
             flash("HOD not found")
             return redirect("/logout")
 
-        hod_department = hod[0]
+        tutor_doc = fs_find_by_field(
+            "tutors",
+            "tutor_id",
+            tutor_id
+        )
 
-        # Check tutor belongs to HOD department
-        cursor.execute("""
-            SELECT user_id
-            FROM tutors
-            WHERE tutor_id=%s
-            AND department=%s
-        """, (tutor_id, hod_department))
-
-        tutor = cursor.fetchone()
-
-        if not tutor:
-            cursor.close()
+        if not tutor_doc:
             flash("Tutor not found.")
             return redirect("/manage_tutor")
 
-        tutor_user_id = tutor[0]
+        tutor_data = tutor_doc.to_dict()
 
-        # Delete tutor
-        cursor.execute("""
-            DELETE FROM tutors
-            WHERE tutor_id=%s
-        """, (tutor_id,))
+        if not fs_same(
+            tutor_data.get("department"),
+            hod_department
+        ):
+            flash("Tutor not found.")
+            return redirect("/manage_tutor")
 
-        # Delete login account
-        cursor.execute("""
-            DELETE FROM users
-            WHERE id=%s
-            AND role='tutor'
-        """, (tutor_user_id,))
+        user_doc = fs_find_user(
+            tutor_data.get("user_id")
+        )
 
-        mysql.connection.commit()
+        batch = db.batch()
 
-        cursor.close()
+        batch.delete(tutor_doc.reference)
+
+        if user_doc:
+            user_data = user_doc.to_dict()
+
+            if user_data.get("role") == "tutor":
+                batch.delete(user_doc.reference)
+
+        batch.commit()
 
         flash("Tutor deleted successfully.")
 
         return redirect("/manage_tutor")
 
     except Exception as e:
-
-        mysql.connection.rollback()
-        cursor.close()
 
         print("===================================")
         print("DELETE TUTOR ERROR")
@@ -6037,67 +4958,70 @@ def delete_tutor(tutor_id):
         flash("Unable to delete tutor.")
 
         return redirect("/manage_tutor")
-#--------------------
-#sreach box
-#---------------------
+
+
+# ============================================================
+# SEARCH CERTIFICATE
+# ============================================================
 
 @app.route("/search_certificate")
 def search_certificate():
+
     if session.get("role") != "hod":
         return ""
 
-    search = request.args.get("search", "")
+    search = request.args.get("search", "").strip().lower()
 
-    cursor = mysql.connection.cursor()
+    department = fs_find_hod_department(
+        session.get("user_id")
+    )
 
-    cursor.execute("""
-        SELECT
-            students.register_no,
-            students.student_name,
-            certificates.certificate_title,
-            certificate_categories.category_name,
-            certificates.upload_date,
-            certificates.certificate_file
+    if not department:
+        return ""
 
-        FROM certificates
+    certificate_data = fs_department_certificates(department)
 
-        INNER JOIN students
-            ON certificates.student_id = students.student_id
+    data = []
 
-        INNER JOIN certificate_categories
-            ON certificates.category_id = certificate_categories.category_id
+    for certificate, student, category_name in certificate_data:
 
-        INNER JOIN hods
-            ON hods.department = students.department
+        student_name = str(
+            student.get("student_name") or ""
+        ).lower()
 
-        WHERE hods.user_id=%s
-AND (
-    students.student_name LIKE %s
-    OR certificates.certificate_title LIKE %s
-)
+        certificate_title = str(
+            certificate.get("certificate_title") or ""
+        ).lower()
 
-        ORDER BY students.student_name
-    """,  (
-    session["user_id"],
-    "%" + search + "%",
-    "%" + search + "%"
-))
-    data = cursor.fetchall()
+        if search and (
+            search not in student_name
+            and search not in certificate_title
+        ):
+            continue
 
-    cursor.close()
+        data.append((
+            student.get("register_no"),
+            student.get("student_name"),
+            certificate.get("certificate_title"),
+            category_name,
+            certificate.get("upload_date"),
+            certificate.get("certificate_file")
+        ))
+
+    data.sort(key=lambda x: str(x[1] or "").lower())
 
     html = ""
 
     for row in data:
         html += f"""
         <tr>
-            <td>{row[0]}</td>
-            <td>{row[1]}</td>
-            <td>{row[2]}</td>
-            <td>{row[3]}</td>
-            <td>{row[4]}</td>
+            <td>{row[0] or ''}</td>
+            <td>{row[1] or ''}</td>
+            <td>{row[2] or ''}</td>
+            <td>{row[3] or ''}</td>
+            <td>{row[4] or ''}</td>
             <td>
-                <a href="/view/{row[5]}" class="btn btn-success">
+                <a href="/view/{row[5] or ''}" class="btn btn-success">
                     View
                 </a>
             </td>
@@ -6106,16 +5030,17 @@ AND (
 
     return html
 
-#---------------------------
+
+# ============================================================
+# GOOGLE DRIVE VIEW ROUTE
+# KEEP THIS ROUTE AS IN YOUR ORIGINAL CODE
+# ============================================================
+
 @app.route("/view/<path:filename>")
 def view(filename):
 
     if "role" not in session:
         return redirect("/")
-
-    # =====================================================
-    # GOOGLE DRIVE FILE
-    # =====================================================
 
     if (
         filename.startswith("http://")
@@ -6133,7 +5058,6 @@ def view(filename):
 
             file_id = None
 
-            # /file/d/FILE_ID/view
             match = re.search(
                 r"/file/d/([^/]+)",
                 filename
@@ -6142,7 +5066,6 @@ def view(filename):
             if match:
                 file_id = match.group(1)
 
-            # ?id=FILE_ID
             if not file_id:
 
                 match = re.search(
@@ -6167,7 +5090,6 @@ def view(filename):
                     print("URL     :", filename)
                     print("================================")
 
-                    # Get file information
                     file_info = service.files().get(
                         fileId=file_id,
                         fields="id,name,mimeType"
@@ -6183,7 +5105,6 @@ def view(filename):
                         "application/octet-stream"
                     )
 
-                    # Get file from Google Drive
                     request = service.files().get_media(
                         fileId=file_id
                     )
@@ -6198,12 +5119,10 @@ def view(filename):
                     done = False
 
                     while not done:
-
                         status, done = downloader.next_chunk()
 
                     file_stream.seek(0)
 
-                    # OPEN IN BROWSER
                     return send_file(
                         file_stream,
                         as_attachment=False,
@@ -6221,43 +5140,27 @@ def view(filename):
 
                     return f"Unable to view certificate: {str(e)}", 500
 
-    # =====================================================
-    # OLD / LOCAL FILE
-    # =====================================================
-
     return send_from_directory(
         "static/uploads/certificates",
         filename
     )
-#-------------------------------
 
+
+# ============================================================
+# GOOGLE DRIVE DOWNLOAD ROUTE
+# KEEP THIS ROUTE AS IN YOUR ORIGINAL CODE
+# ============================================================
 
 @app.route("/download/<path:filename>")
 def download(filename):
 
-    # =====================================================
-    # LOGIN CHECK
-    # =====================================================
-
     if "role" not in session:
         return redirect("/")
-
-
-    # =====================================================
-    # GOOGLE DRIVE FILE
-    # =====================================================
 
     if (
         filename.startswith("http://")
         or filename.startswith("https://")
     ):
-
-        # =================================================
-        # GOOGLE DRIVE URL CHECK
-        # Supports:
-        # drive.google.com
-        # drive.usercontent.google.com
-        # =================================================
 
         if (
             "drive.google.com" in filename
@@ -6268,10 +5171,6 @@ def download(filename):
 
             file_id = None
 
-            # ---------------------------------------------
-            # /file/d/FILE_ID/view
-            # ---------------------------------------------
-
             match = re.search(
                 r"/file/d/([^/]+)",
                 filename
@@ -6279,10 +5178,6 @@ def download(filename):
 
             if match:
                 file_id = match.group(1)
-
-            # ---------------------------------------------
-            # ?id=FILE_ID
-            # ---------------------------------------------
 
             if not file_id:
 
@@ -6294,27 +5189,16 @@ def download(filename):
                 if match:
                     file_id = match.group(1)
 
-            # ---------------------------------------------
-            # DOWNLOAD FROM GOOGLE DRIVE
-            # ---------------------------------------------
-
             if file_id:
 
                 try:
 
                     from drive_service import get_drive_service
 
-                    from googleapiclient.http import (
-                        MediaIoBaseDownload
-                    )
+                    from googleapiclient.http import MediaIoBaseDownload
 
                     from io import BytesIO
-
                     from flask import send_file
-
-                    # -------------------------------------
-                    # Get Google Drive service
-                    # -------------------------------------
 
                     service = get_drive_service()
 
@@ -6323,10 +5207,6 @@ def download(filename):
                     print("File ID :", file_id)
                     print("URL     :", filename)
                     print("================================")
-
-                    # -------------------------------------
-                    # Get file information
-                    # -------------------------------------
 
                     file_info = service.files().get(
                         fileId=file_id,
@@ -6345,10 +5225,6 @@ def download(filename):
 
                     print("File Name :", original_name)
                     print("MIME Type :", mime_type)
-
-                    # -------------------------------------
-                    # Download file from Google Drive
-                    # -------------------------------------
 
                     request = service.files().get_media(
                         fileId=file_id
@@ -6376,10 +5252,6 @@ def download(filename):
 
                     file_stream.seek(0)
 
-                    # -------------------------------------
-                    # FORCE DOWNLOAD
-                    # -------------------------------------
-
                     return send_file(
                         file_stream,
                         as_attachment=True,
@@ -6401,21 +5273,10 @@ def download(filename):
                     <head>
                         <title>Download Error</title>
                     </head>
-
                     <body>
-
-                        <h2>
-                            Google Drive Download Failed
-                        </h2>
-
-                        <p>
-                            <b>File ID:</b> {file_id}
-                        </p>
-
-                        <p>
-                            <b>Error:</b> {str(e)}
-                        </p>
-
+                        <h2>Google Drive Download Failed</h2>
+                        <p><b>File ID:</b> {file_id}</p>
+                        <p><b>Error:</b> {str(e)}</p>
                     </body>
                     </html>
                     """, 500
@@ -6430,17 +5291,7 @@ def download(filename):
                 </p>
                 """, 400
 
-
-        # =================================================
-        # OTHER EXTERNAL URL
-        # =================================================
-
         return redirect(filename)
-
-
-    # =====================================================
-    # OLD LOCAL FILE SUPPORT
-    # =====================================================
 
     folder = os.path.join(
         app.root_path,
@@ -6464,38 +5315,24 @@ def download(filename):
     print("Exists   :", os.path.isfile(filepath))
     print("================================")
 
-
-    # =====================================================
-    # FILE NOT FOUND
-    # =====================================================
-
     if not os.path.isfile(filepath):
 
         return f"""
         <h3>Certificate File Not Found</h3>
-
-        <p>
-            Filename: {filename}
-        </p>
-
-        <p>
-            Path: {filepath}
-        </p>
+        <p>Filename: {filename}</p>
+        <p>Path: {filepath}</p>
         """, 404
-
-
-    # =====================================================
-    # LOCAL DOWNLOAD
-    # =====================================================
 
     return send_from_directory(
         folder,
         filename,
         as_attachment=True
     )
-#----------------------------
-#profile
-#-----------------------------
+
+
+# ============================================================
+# UPLOAD HOD PROFILE PHOTO
+# ============================================================
 
 @app.route("/upload_hod_photo", methods=["POST"])
 def upload_hod_photo():
@@ -6514,150 +5351,102 @@ def upload_hod_photo():
             filename
         )
 
+        os.makedirs(
+            app.config["UPLOAD_FOLDER_PROFILE"],
+            exist_ok=True
+        )
+
         file.save(path)
 
-        cursor = mysql.connection.cursor()
+        user_doc = fs_find_user(
+            session.get("user_id")
+        )
 
-        cursor.execute("""
-            UPDATE hods
-            SET profile_photo=%s
-            WHERE user_id=%s
-        """, (filename, session["user_id"]))
+        hod_doc = fs_find_hod(
+            session.get("user_id")
+        )
 
-        mysql.connection.commit()
+        if user_doc:
+            user_doc.reference.update({
+                "profile_photo": filename
+            })
 
-        cursor.close()
+        if hod_doc:
+            hod_doc.reference.update({
+                "profile_photo": filename
+            })
 
         flash("Profile photo uploaded successfully!")
 
     return redirect("/hod_profile")
-#---------------------------
+
+
+# ============================================================
+# HOD EXPORT ZIP
+# ============================================================
+
 @app.route("/hod_export_zip")
 def hod_export_zip():
 
     if session.get("role") != "hod":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    department = fs_find_hod_department(
+        session.get("user_id")
+    )
 
-    # ==========================================
-    # GET LOGGED-IN HOD DEPARTMENT
-    # ==========================================
-
-    cursor.execute("""
-        SELECT department
-        FROM hods
-        WHERE user_id=%s
-    """, (session["user_id"],))
-
-    hod_data = cursor.fetchone()
-
-    if not hod_data:
-
-        cursor.close()
-
+    if not department:
         flash("HOD not found")
-
         return redirect("/")
 
+    search_text = request.args.get(
+        "search",
+        ""
+    ).strip().lower()
 
-    department = hod_data[0]
+    certificate_data = fs_department_certificates(department)
 
+    certificates = []
 
-    # ==========================================
-    # SEARCH TEXT
-    # ==========================================
+    for certificate, student, category_name in certificate_data:
 
-    search_text = request.args.get("search", "").strip()
+        if search_text:
 
+            searchable_values = [
+                student.get("student_name"),
+                student.get("register_no"),
+                student.get("department"),
+                certificate.get("certificate_title"),
+                category_name
+            ]
 
-    # ==========================================
-    # EXACT SAME CERTIFICATE SOURCE AS /hod
-    # ==========================================
-
-    query = """
-        SELECT
-            students.student_name,
-            students.register_no,
-            students.department,
-            students.year,
-            certificates.certificate_title,
-            certificate_categories.category_name,
-            certificates.certificate_file,
-            certificates.upload_date
-
-        FROM certificates
-
-        INNER JOIN students
-            ON certificates.student_id = students.student_id
-
-        INNER JOIN certificate_categories
-            ON certificates.category_id =
-               certificate_categories.category_id
-
-        WHERE students.department=%s
-    """
-
-    params = [department]
-
-
-    # ==========================================
-    # SEARCH FILTER
-    # ==========================================
-
-    if search_text:
-
-        query += """
-            AND (
-                students.student_name LIKE %s
-                OR students.register_no LIKE %s
-                OR students.department LIKE %s
-                OR certificates.certificate_title LIKE %s
-                OR certificate_categories.category_name LIKE %s
+            searchable_text = " ".join(
+                str(value or "").lower()
+                for value in searchable_values
             )
-        """
 
-        search_pattern = "%" + search_text + "%"
+            if search_text not in searchable_text:
+                continue
 
-        params.extend([
-            search_pattern,
-            search_pattern,
-            search_pattern,
-            search_pattern,
-            search_pattern
-        ])
+        certificates.append((
+            student.get("student_name"),
+            student.get("register_no"),
+            student.get("department"),
+            student.get("year"),
+            certificate.get("certificate_title"),
+            category_name,
+            certificate.get("certificate_file"),
+            certificate.get("upload_date")
+        ))
 
-
-    # ==========================================
-    # ORDER
-    # ==========================================
-
-    query += """
-        ORDER BY certificates.upload_date DESC
-    """
-
-
-    cursor.execute(query, tuple(params))
-
-    certificates = cursor.fetchall()
-
-    cursor.close()
-
-
-    # ==========================================
-    # NO MATCHING RECORD
-    # ==========================================
+    certificates.sort(
+        key=lambda x: fs_date_sort(x[7]),
+        reverse=True
+    )
 
     if not certificates:
-
         flash("No certificates found.")
-
         return redirect("/hod_reports")
-
-
-    # ==========================================
-    # CERTIFICATE FOLDER
-    # ==========================================
 
     cert_folder = os.path.join(
         app.root_path,
@@ -6666,29 +5455,16 @@ def hod_export_zip():
         "certificates"
     )
 
-
-    # ==========================================
-    # CREATE ZIP
-    # ==========================================
-
     temp_zip = tempfile.NamedTemporaryFile(
         delete=False,
         suffix=".zip"
     )
 
     zip_path = temp_zip.name
-
     temp_zip.close()
 
-
     added_files = 0
-
     used_names = set()
-
-
-    # ==========================================
-    # ADD ONLY MATCHING DATABASE FILES
-    # ==========================================
 
     with zipfile.ZipFile(
         zip_path,
@@ -6698,41 +5474,28 @@ def hod_export_zip():
 
         for certificate in certificates:
 
-            # certificate[6] = certificate_file
             filename = certificate[6]
 
             if not filename:
                 continue
 
-
-            # Prevent unsafe paths
-            filename = os.path.basename(filename)
-
+            # This ZIP route preserves the original local-file
+            # behavior. Google Drive files are not downloaded here.
+            filename = os.path.basename(str(filename))
 
             file_path = os.path.join(
                 cert_folder,
                 filename
             )
 
-
-            # ======================================
-            # CHECK FILE EXISTS
-            # ======================================
-
             if not os.path.isfile(file_path):
                 continue
-
-
-            # ======================================
-            # PREVENT DUPLICATE ZIP NAMES
-            # ======================================
 
             zip_filename = filename
 
             if zip_filename in used_names:
 
                 name, extension = os.path.splitext(filename)
-
                 counter = 2
 
                 while zip_filename in used_names:
@@ -6743,13 +5506,7 @@ def hod_export_zip():
 
                     counter += 1
 
-
             used_names.add(zip_filename)
-
-
-            # ======================================
-            # ADD FILE
-            # ======================================
 
             zipf.write(
                 file_path,
@@ -6758,24 +5515,13 @@ def hod_export_zip():
 
             added_files += 1
 
-
-    # ==========================================
-    # NO FILES FOUND
-    # ==========================================
-
     if added_files == 0:
 
         if os.path.exists(zip_path):
             os.remove(zip_path)
 
         flash("Certificate files not found.")
-
         return redirect("/hod_reports")
-
-
-    # ==========================================
-    # ZIP NAME
-    # ==========================================
 
     if search_text:
 
@@ -6787,23 +5533,20 @@ def hod_export_zip():
         if not safe_search:
             safe_search = "Search"
 
-        download_name = (
-            safe_search +
-            "_Certificates.zip"
-        )
+        download_name = safe_search + "_Certificates.zip"
 
     else:
 
+        safe_department = "".join(
+            c for c in str(department)
+            if c.isalnum() or c in (" ", "_", "-")
+        ).strip()
+
         download_name = (
             "HOD_" +
-            department +
+            safe_department +
             "_Certificates.zip"
         )
-
-
-    # ==========================================
-    # SEND ZIP
-    # ==========================================
 
     return send_file(
         zip_path,
@@ -6811,9 +5554,158 @@ def hod_export_zip():
         download_name=download_name,
         mimetype="application/zip"
     )
+
+# ============================================================
+# END OF HOD SECTION
+# ============================================================
+
 # ==========================
 # Student Dashboard
 # ==========================
+
+
+# =========================================================
+# FIRESTORE HELPER FUNCTIONS
+# =========================================================
+
+def st_docs(collection):
+    return [
+        (doc.id, doc.reference, doc.to_dict())
+        for doc in db.collection(collection).stream()
+    ]
+
+
+def st_same(a, b):
+    return str(a).strip() == str(b).strip()
+
+
+def st_find(collection, field, value):
+    for doc_id, ref, data in st_docs(collection):
+        if st_same(data.get(field), value):
+            return doc_id, ref, data
+    return None
+
+
+def st_next_id(collection, field):
+    values = []
+
+    for _, _, data in st_docs(collection):
+        try:
+            values.append(int(data.get(field, 0)))
+        except (TypeError, ValueError):
+            pass
+
+    return max(values, default=0) + 1
+
+
+def st_date_key(value):
+    if isinstance(value, datetime):
+        return value.timestamp()
+    if isinstance(value, date):
+        return datetime.combine(value, datetime.min.time()).timestamp()
+    if isinstance(value, str):
+        try:
+            return datetime.fromisoformat(value).timestamp()
+        except ValueError:
+            return 0
+    return 0
+
+
+def st_get_student(student_id):
+    return st_find("students", "student_id", student_id)
+
+
+def st_get_category(category_id):
+    result = st_find("certificate_categories", "category_id", category_id)
+    return result[2].get("category_name", "") if result else ""
+
+
+def st_get_user(user_id):
+    return st_find("users", "id", user_id)
+
+
+def st_get_tutor(user_id):
+    return st_find("tutors", "user_id", user_id)
+
+
+def st_get_hod(user_id):
+    return st_find("hods", "user_id", user_id)
+
+
+def st_certificate_student(cert_data):
+    return st_get_student(cert_data.get("student_id"))
+
+
+def st_all_certificates():
+    result = []
+
+    for doc_id, ref, data in st_docs("certificates"):
+        student_result = st_certificate_student(data)
+
+        if not student_result:
+            continue
+
+        student = student_result[2]
+        category_name = st_get_category(data.get("category_id"))
+
+        result.append({
+            "doc_id": doc_id,
+            "ref": ref,
+            "certificate": data,
+            "student": student,
+            "category_name": category_name
+        })
+
+    return result
+
+
+def st_make_leaderboard(students):
+    result = []
+
+    for student in students:
+        student_id = student.get("student_id")
+
+        count = sum(
+            1 for _, _, cert in st_docs("certificates")
+            if st_same(cert.get("student_id"), student_id)
+        )
+
+        result.append({
+            "student_id": student_id,
+            "student_name": student.get("student_name", ""),
+            "register_no": student.get("register_no", ""),
+            "department": student.get("department", ""),
+            "year": student.get("year", ""),
+            "total_certificates": count
+        })
+
+    result.sort(
+        key=lambda x: (
+            -x["total_certificates"],
+            str(x["student_name"]).lower()
+        )
+    )
+
+    leaderboard_data = []
+
+    for rank, student in enumerate(result, start=1):
+        leaderboard_data.append({
+            "rank": rank,
+            "student_id": student["student_id"],
+            "student_name": student["student_name"],
+            "register_no": student["register_no"],
+            "department": student["department"],
+            "year": student["year"],
+            "total_certificates": student["total_certificates"],
+            "total_points": student["total_certificates"] * 10
+        })
+
+    return leaderboard_data
+
+
+# =========================================================
+# STUDENT DASHBOARD
+# =========================================================
 
 @app.route("/student")
 def student():
@@ -6821,84 +5713,66 @@ def student():
     if session.get("role") != "student":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    result = st_find("students", "user_id", session["user_id"])
 
-    # =========================================
-    # STUDENT DETAILS
-    # =========================================
+    student_data = None
 
-    cursor.execute("""
-        SELECT
-            student_id,
-            user_id,
-            register_no,
-            student_name,
-            department,
-            year,
-            email,
-            phone,
-            profile_photo
-        FROM students
-        WHERE user_id=%s
-    """, (session["user_id"],))
+    if result:
+        s = result[2]
 
-    student = cursor.fetchone()
+        student_data = (
+            s.get("student_id"),
+            s.get("user_id"),
+            s.get("register_no"),
+            s.get("student_name"),
+            s.get("department"),
+            s.get("year"),
+            s.get("email"),
+            s.get("phone"),
+            s.get("profile_photo")
+        )
 
-    # =========================================
-    # CERTIFICATE CATEGORIES
-    # =========================================
+    categories = []
 
-    cursor.execute("""
-        SELECT
-            category_id,
-            category_name
-        FROM certificate_categories
-        ORDER BY category_name
-    """)
+    for _, _, data in st_docs("certificate_categories"):
+        categories.append((
+            data.get("category_id"),
+            data.get("category_name")
+        ))
 
-    categories = cursor.fetchall()
-
-    # =========================================
-    # STUDENT CERTIFICATES
-    # =========================================
+    categories.sort(key=lambda x: str(x[1]).lower())
 
     certificates = []
 
-    if student:
+    if student_data:
 
-        cursor.execute("""
-            SELECT
-                certificates.certificate_title,
-                certificate_categories.category_name,
-                certificates.upload_date,
-                certificates.achievement,
-                certificates.certificate_file
+        student_id = student_data[0]
 
-            FROM certificates
+        for _, _, cert in st_docs("certificates"):
 
-            LEFT JOIN certificate_categories
-            ON certificates.category_id =
-               certificate_categories.category_id
+            if not st_same(cert.get("student_id"), student_id):
+                continue
 
-            WHERE certificates.student_id=%s
+            certificates.append((
+                cert.get("certificate_title"),
+                st_get_category(cert.get("category_id")),
+                cert.get("upload_date"),
+                cert.get("achievement"),
+                cert.get("certificate_file")
+            ))
 
-            ORDER BY certificates.upload_date DESC
-        """, (student[0],))
-
-        certificates = cursor.fetchall()
-
-    cursor.close()
-    return render_template(
-            "student/dashboard.html",
-            student=student,
-            certificates=certificates,
-            categories=categories
+        certificates.sort(
+            key=lambda x: st_date_key(x[2]),
+            reverse=True
         )
-#======================================
 
-# =========================================
-# LEADERBOARD
-# =========================================
+    return render_template(
+        "student/dashboard.html",
+        student=student_data,
+        certificates=certificates,
+        categories=categories
+    )
+
 
 # =========================================================
 # LEADERBOARD
@@ -6909,386 +5783,137 @@ def leaderboard():
 
     role = session.get("role")
 
-    # Only Admin, HOD and Tutor
     if role not in ["admin", "hod", "tutor"]:
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    all_students = [
+        data for _, _, data in st_docs("students")
+    ]
 
-    try:
+    departments = []
+    selected_students = []
 
-        # =====================================================
-        # ADMIN
-        # ALL STUDENTS
-        # =====================================================
+    if role == "admin":
 
-        if role == "admin":
+        selected_students = all_students
 
-            cursor.execute("""
-                SELECT
-                    s.student_id,
-                    s.student_name,
-                    s.register_no,
-                    s.department,
-                    s.year,
-                    COUNT(c.certificate_id) AS total_certificates
+        departments = sorted(set(
+            s.get("department")
+            for s in all_students
+            if s.get("department")
+        ))
 
-                FROM students s
+    elif role == "hod":
 
-                LEFT JOIN certificates c
-                    ON c.student_id = s.student_id
+        hod_result = st_get_hod(session["user_id"])
 
-                GROUP BY
-                    s.student_id,
-                    s.student_name,
-                    s.register_no,
-                    s.department,
-                    s.year
+        if not hod_result:
+            flash("HOD details not found.")
+            return redirect("/")
 
-                ORDER BY
-                    total_certificates DESC,
-                    s.student_name ASC
-            """)
+        department = hod_result[2].get("department")
 
-            rows = cursor.fetchall()
+        selected_students = [
+            s for s in all_students
+            if st_same(s.get("department"), department)
+        ]
 
-            cursor.execute("""
-                SELECT DISTINCT department
-                FROM students
-                WHERE department IS NOT NULL
-                AND department != ''
-                ORDER BY department
-            """)
+        departments = [department] if department else []
 
-            departments = [
-                row[0]
-                for row in cursor.fetchall()
-            ]
+    else:
 
-        # =====================================================
-        # HOD
-        # ALL STUDENTS FROM HOD DEPARTMENT
-        # =====================================================
+        tutor_result = st_get_tutor(session["user_id"])
 
-        elif role == "hod":
+        if not tutor_result:
+            flash("Tutor not assigned.")
+            return redirect("/tutor")
 
-            cursor.execute("""
-                SELECT department
-                FROM hods
-                WHERE user_id=%s
-            """, (session["user_id"],))
+        tutor = tutor_result[2]
 
-            hod = cursor.fetchone()
-
-            if not hod:
-                cursor.close()
-                flash("HOD details not found.")
-                return redirect("/")
-
-            department = hod[0]
-
-            cursor.execute("""
-                SELECT
-                    s.student_id,
-                    s.student_name,
-                    s.register_no,
-                    s.department,
-                    s.year,
-                    COUNT(c.certificate_id) AS total_certificates
-
-                FROM students s
-
-                LEFT JOIN certificates c
-                    ON c.student_id = s.student_id
-
-                WHERE s.department=%s
-
-                GROUP BY
-                    s.student_id,
-                    s.student_name,
-                    s.register_no,
-                    s.department,
-                    s.year
-
-                ORDER BY
-                    total_certificates DESC,
-                    s.student_name ASC
-            """, (department,))
-
-            rows = cursor.fetchall()
-
-            departments = [department]
-
-        # =====================================================
-        # TUTOR
-        # =====================================================
-
-        else:
-
-            # Get Tutor details
-            cursor.execute("""
-                SELECT
-                    tutor_name,
-                    department,
-                    class_year,
-                    section
-                FROM tutors
-                WHERE user_id=%s
-            """, (session["user_id"],))
-
-            tutor = cursor.fetchone()
-
-            if not tutor:
-                cursor.close()
-                flash("Tutor not assigned.")
-                return redirect("/tutor")
-
-            tutor_name = tutor[0]
-            department = tutor[1]
-            class_year = tutor[2]
-            section = tutor[3]
-
-            print("========================================")
-            print("TUTOR LEADERBOARD")
-            print("USER ID      :", session["user_id"])
-            print("TUTOR NAME   :", tutor_name)
-            print("DEPARTMENT   :", department)
-            print("CLASS YEAR   :", class_year)
-            print("SECTION      :", section)
-            print("========================================")
-
-            # =================================================
-            # CASE 1
-            # YEAR + SECTION NOT ASSIGNED
-            #
-            # Show ALL students from department
-            # =================================================
-
-            if not class_year and not section:
-
-                cursor.execute("""
-                    SELECT
-                        s.student_id,
-                        s.student_name,
-                        s.register_no,
-                        s.department,
-                        s.year,
-                        COUNT(c.certificate_id) AS total_certificates
-
-                    FROM students s
-
-                    LEFT JOIN certificates c
-                        ON c.student_id = s.student_id
-
-                    WHERE s.department=%s
-
-                    GROUP BY
-                        s.student_id,
-                        s.student_name,
-                        s.register_no,
-                        s.department,
-                        s.year
-
-                    ORDER BY
-                        total_certificates DESC,
-                        s.student_name ASC
-                """, (department,))
-
-            # =================================================
-            # CASE 2
-            # YEAR ASSIGNED BUT SECTION NOT ASSIGNED
-            #
-            # Show all students from that year
-            # =================================================
-
-            elif class_year and not section:
-
-                cursor.execute("""
-                    SELECT
-                        s.student_id,
-                        s.student_name,
-                        s.register_no,
-                        s.department,
-                        s.year,
-                        COUNT(c.certificate_id) AS total_certificates
-
-                    FROM students s
-
-                    LEFT JOIN certificates c
-                        ON c.student_id = s.student_id
-
-                    WHERE
-                        s.department=%s
-                        AND s.year=%s
-
-                    GROUP BY
-                        s.student_id,
-                        s.student_name,
-                        s.register_no,
-                        s.department,
-                        s.year
-
-                    ORDER BY
-                        total_certificates DESC,
-                        s.student_name ASC
-                """, (
-                    department,
-                    class_year
-                ))
-
-            # =================================================
-            # CASE 3
-            # YEAR + SECTION ASSIGNED
-            #
-            # Show ONLY that class
-            # =================================================
-
-            else:
-
-                cursor.execute("""
-                    SELECT
-                        s.student_id,
-                        s.student_name,
-                        s.register_no,
-                        s.department,
-                        s.year,
-                        COUNT(c.certificate_id) AS total_certificates
-
-                    FROM students s
-
-                    LEFT JOIN certificates c
-                        ON c.student_id = s.student_id
-
-                    WHERE
-                        s.department=%s
-                        AND s.year=%s
-                        AND s.section=%s
-
-                    GROUP BY
-                        s.student_id,
-                        s.student_name,
-                        s.register_no,
-                        s.department,
-                        s.year
-
-                    ORDER BY
-                        total_certificates DESC,
-                        s.student_name ASC
-                """, (
-                    department,
-                    class_year,
-                    section
-                ))
-
-            rows = cursor.fetchall()
-
-            departments = [department]
-
-            print("LEADERBOARD STUDENT COUNT:", len(rows))
-
-        # =====================================================
-        # CREATE LEADERBOARD DATA
-        # =====================================================
-
-        leaderboard_data = []
-
-        for rank, student in enumerate(rows, start=1):
-
-            total_certificates = student[5] or 0
-
-            leaderboard_data.append({
-                "rank": rank,
-                "student_id": student[0],
-                "student_name": student[1],
-                "register_no": student[2],
-                "department": student[3],
-                "year": student[4],
-                "total_certificates": total_certificates,
-                "total_points": total_certificates * 10
-            })
-
-        cursor.close()
-
-        # =====================================================
-        # TEMPLATE
-        # =====================================================
-
-        if role == "admin":
-
-            template = "admin/leaderboard.html"
-
-        elif role == "hod":
-
-            template = "hod/leaderboard.html"
-
-        else:
-
-            template = "tutor/leaderboard.html"
-
-        return render_template(
-            template,
-            students=leaderboard_data,
-            departments=departments
-        )
-
-    except Exception as e:
-
-        mysql.connection.rollback()
-
-        try:
-            cursor.close()
-        except:
-            pass
+        tutor_name = tutor.get("tutor_name")
+        department = tutor.get("department")
+        class_year = tutor.get("class_year")
+        section = tutor.get("section")
 
         print("========================================")
-        print("LEADERBOARD ERROR")
-        print("ERROR:", str(e))
+        print("TUTOR LEADERBOARD")
+        print("USER ID:", session["user_id"])
+        print("TUTOR NAME:", tutor_name)
+        print("DEPARTMENT:", department)
+        print("CLASS YEAR:", class_year)
+        print("SECTION:", section)
         print("========================================")
 
-        flash("Unable to load leaderboard.")
-        return redirect("/")
-    # =========================================
-    # STUDENT DASHBOARD
-    # =========================================
+        for s in all_students:
+
+            if not st_same(s.get("department"), department):
+                continue
+
+            if class_year and not st_same(s.get("year"), class_year):
+                continue
+
+            if section and not st_same(s.get("section"), section):
+                continue
+
+            selected_students.append(s)
+
+        departments = [department] if department else []
+
+        print("LEADERBOARD STUDENT COUNT:", len(selected_students))
+
+    leaderboard_data = st_make_leaderboard(selected_students)
+
+    if role == "admin":
+        template = "admin/leaderboard.html"
+    elif role == "hod":
+        template = "hod/leaderboard.html"
+    else:
+        template = "tutor/leaderboard.html"
 
     return render_template(
-        "student/dashboard.html",
-        student=student,
-        certificates=certificates,
-        categories=categories
+        template,
+        students=leaderboard_data,
+        departments=departments
     )
-#-----------------------------------
+
+
+# =========================================================
+# STUDENT PROFILE
+# =========================================================
+
 @app.route("/student_profile")
 def student_profile():
 
     if session.get("role") != "student":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    result = st_find("students", "user_id", session["user_id"])
 
-    cursor.execute("""
-        SELECT
-            student_id,
-            register_no,
-            student_name,
-            department,
-            year,
-            email,
-            phone,
-            profile_photo
-        FROM students
-        WHERE user_id=%s
-    """, (session["user_id"],))
+    student_data = None
 
-    student = cursor.fetchone()
+    if result:
+        s = result[2]
 
-    cursor.close()
+        student_data = (
+            s.get("student_id"),
+            s.get("register_no"),
+            s.get("student_name"),
+            s.get("department"),
+            s.get("year"),
+            s.get("email"),
+            s.get("phone"),
+            s.get("profile_photo")
+        )
 
     return render_template(
         "student/profile.html",
-        student=student
+        student=student_data
     )
-#------------------------------------
+
+
+# =========================================================
+# UPDATE STUDENT PROFILE
+# =========================================================
 
 @app.route("/update_student_profile", methods=["POST"])
 def update_student_profile():
@@ -7296,35 +5921,32 @@ def update_student_profile():
     if session.get("role") != "student":
         return redirect("/")
 
-    student_name = request.form["student_name"]
-    email = request.form["email"]
-    phone = request.form["phone"]
+    result = st_find("students", "user_id", session["user_id"])
 
-    cursor = mysql.connection.cursor()
+    if not result:
+        flash("Student not found.")
+        return redirect("/student_profile")
 
-    cursor.execute("""
-        UPDATE students
-        SET
-            student_name=%s,
-            email=%s,
-            phone=%s
-        WHERE user_id=%s
-    """, (
-        student_name,
-        email,
-        phone,
-        session["user_id"]
-    ))
+    _, ref, data = result
 
-    mysql.connection.commit()
+    student_name = request.form.get("student_name", "").strip()
+    email = request.form.get("email", "").strip()
+    phone = request.form.get("phone", "").strip()
 
-    cursor.close()
+    ref.update({
+        "student_name": student_name,
+        "email": email,
+        "phone": phone
+    })
 
     flash("Profile Updated Successfully")
 
     return redirect("/student_profile")
 
-#--------------------------------
+
+# =========================================================
+# UPLOAD CERTIFICATE
+# =========================================================
 
 
 @app.route("/upload_certificate", methods=["POST"])
@@ -7333,31 +5955,21 @@ def upload_certificate():
     if session.get("role") != "student":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    filepath = None
 
     try:
 
-        # =========================================
-        # GET STUDENT
-        # =========================================
+        student_result = st_find(
+            "students",
+            "user_id",
+            session["user_id"]
+        )
 
-        cursor.execute("""
-            SELECT student_id
-            FROM students
-            WHERE user_id=%s
-        """, (session["user_id"],))
-
-        student = cursor.fetchone()
-
-        if not student:
+        if not student_result:
             flash("Student not found")
             return redirect("/student")
 
-        student_id = student[0]
-
-        # =========================================
-        # GET FORM DATA
-        # =========================================
+        student_id = student_result[2].get("student_id")
 
         category_id = request.form.get("category_id")
         certificate_title = request.form.get("certificate_title")
@@ -7369,9 +5981,27 @@ def upload_certificate():
             flash("Please select a certificate")
             return redirect("/student")
 
-        # =========================================
-        # FILE NAME
-        # =========================================
+        # ==================================
+        # MAXIMUM FILE SIZE: 50 MB
+        # ==================================
+
+        MAX_FILE_SIZE = 50 * 1024 * 1024
+
+        file.stream.seek(0, os.SEEK_END)
+        file_size = file.stream.tell()
+        file.stream.seek(0)
+
+        if file_size > MAX_FILE_SIZE:
+            flash("Certificate file size must not exceed 50 MB")
+            return redirect("/student")
+
+        if file_size == 0:
+            flash("The selected certificate file is empty")
+            return redirect("/student")
+
+        # ==================================
+        # FILE VALIDATION
+        # ==================================
 
         filename = secure_filename(file.filename)
 
@@ -7379,28 +6009,39 @@ def upload_certificate():
             flash("Invalid certificate filename")
             return redirect("/student")
 
-        # =========================================
-        # TEMPORARY LOCAL FOLDER
-        # =========================================
+        allowed_extensions = {".pdf", ".jpg", ".jpeg", ".png"}
 
-        upload_folder = os.path.join(
-            "uploads",
-            "certificates"
+        extension = os.path.splitext(filename)[1].lower()
+
+        if extension not in allowed_extensions:
+            flash("Only PDF, JPG, JPEG and PNG files are allowed")
+            return redirect("/student")
+
+        # ==================================
+        # CATEGORY VALIDATION
+        # ==================================
+
+        category_result = st_find(
+            "certificate_categories",
+            "category_id",
+            category_id
         )
 
-        os.makedirs(
-            upload_folder,
-            exist_ok=True
-        )
+        if not category_result:
+            flash("Invalid certificate category")
+            return redirect("/student")
 
-        filepath = os.path.join(
-            upload_folder,
-            filename
-        )
+        # ==================================
+        # SAVE TEMPORARILY
+        # ==================================
 
-        # =========================================
-        # SAVE FILE TEMPORARILY
-        # =========================================
+        upload_folder = os.path.join("uploads", "certificates")
+        os.makedirs(upload_folder, exist_ok=True)
+
+        import uuid
+
+        temp_name = str(uuid.uuid4()) + "_" + filename
+        filepath = os.path.join(upload_folder, temp_name)
 
         file.save(filepath)
 
@@ -7409,94 +6050,49 @@ def upload_certificate():
             filepath
         )
 
-        # =========================================
+        # ==================================
         # GOOGLE DRIVE UPLOAD
-        # =========================================
+        # ==================================
 
-        drive_result = upload_to_drive(
-            filepath,
-            filename
-        )
+        drive_result = upload_to_drive(filepath, filename)
 
         app.logger.info(
             "Google Drive upload result: %s",
             drive_result
         )
 
-        # =========================================
-        # GET DRIVE URL
-        # =========================================
-
         certificate_file = drive_result.get("url")
 
         if not certificate_file:
-            raise Exception(
-                "Google Drive URL was not returned."
-            )
+            raise Exception("Google Drive URL was not returned.")
 
-        app.logger.info(
-            "Certificate Drive URL: %s",
-            certificate_file
+        # ==================================
+        # FIRESTORE SAVE
+        # ==================================
+
+        certificate_id = st_next_id(
+            "certificates",
+            "certificate_id"
         )
 
-        # =========================================
-        # INSERT INTO MYSQL
-        # =========================================
+        certificate_data = {
+            "certificate_id": certificate_id,
+            "student_id": student_id,
+            "category_id": int(category_id),
+            "certificate_title": certificate_title,
+            "achievement": achievement,
+            "certificate_file": certificate_file,
+            "upload_date": datetime.now()
+        }
 
-        cursor.execute("""
-            INSERT INTO certificates
-            (
-                student_id,
-                category_id,
-                certificate_title,
-                achievement,
-                certificate_file,
-                upload_date
-            )
-            VALUES
-            (%s, %s, %s, %s, %s, NOW())
-        """, (
-            student_id,
-            category_id,
-            certificate_title,
-            achievement,
-            certificate_file
-        ))
-
-        # =========================================
-        # CHECK INSERT
-        # =========================================
+        db.collection("certificates").document(
+            str(certificate_id)
+        ).set(certificate_data)
 
         app.logger.info(
-            "Certificate INSERT successful. Row ID: %s",
-            cursor.lastrowid
+            "Certificate saved successfully. ID: %s",
+            certificate_id
         )
-
-        # =========================================
-        # COMMIT
-        # =========================================
-
-        mysql.connection.commit()
-
-        app.logger.info(
-            "Certificate database commit successful."
-        )
-
-        # =========================================
-        # DELETE TEMP FILE
-        # =========================================
-
-        try:
-
-            if os.path.exists(filepath):
-                os.remove(filepath)
-
-        except Exception as e:
-
-            app.logger.warning(
-                "Temporary file delete failed: %s",
-                e
-            )
 
         flash("Certificate Uploaded Successfully")
 
@@ -7504,28 +6100,27 @@ def upload_certificate():
 
     except Exception as e:
 
-        try:
-            mysql.connection.rollback()
-        except Exception:
-            pass
+        app.logger.exception("CERTIFICATE UPLOAD FAILED")
 
-        app.logger.exception(
-            "CERTIFICATE UPLOAD FAILED"
-        )
-
-        flash(
-            "Certificate upload failed. Please try again."
-        )
+        flash("Certificate upload failed. Please try again.")
 
         return redirect("/student")
 
     finally:
 
-        cursor.close()
-# ==========================
-# Download All Certificates
-# ==========================
+        if filepath and os.path.exists(filepath):
+            try:
+                os.remove(filepath)
+            except Exception as e:
+                app.logger.warning(
+                    "Temporary file delete failed: %s",
+                    e
+                )
 
+
+# =========================================================
+# HOD DOWNLOAD ALL CERTIFICATES
+# =========================================================
 
 @app.route("/download_all")
 def download_all():
@@ -7535,86 +6130,73 @@ def download_all():
 
     search = request.args.get("student", "").strip()
 
-    cursor = mysql.connection.cursor()
+    hod_result = st_get_hod(session["user_id"])
 
-    # Get HOD Department
-    cursor.execute("""
-        SELECT department
-        FROM hods
-        WHERE user_id=%s
-    """, (session["user_id"],))
-
-    hod = cursor.fetchone()
-
-    if not hod:
-        cursor.close()
+    if not hod_result:
         flash("HOD not found")
         return redirect("/hod")
 
-    department = hod[0]
+    department = hod_result[2].get("department")
 
-    # Search student certificates
-    if search:
+    files = []
 
-        cursor.execute("""
-            SELECT certificates.certificate_file
+    for item in st_all_certificates():
 
-            FROM certificates
+        student_data = item["student"]
+        cert = item["certificate"]
 
-            INNER JOIN students
-                ON certificates.student_id = students.student_id
+        if not st_same(student_data.get("department"), department):
+            continue
 
-            WHERE students.department=%s
-            AND students.student_name LIKE %s
-        """, (
-            department,
-            "%" + search + "%"
-        ))
+        if search and search.lower() not in str(
+            student_data.get("student_name", "")
+        ).lower():
+            continue
 
-    else:
+        certificate_file = cert.get("certificate_file")
 
-        cursor.execute("""
-            SELECT certificates.certificate_file
+        if certificate_file:
+            files.append(certificate_file)
 
-            FROM certificates
-
-            INNER JOIN students
-                ON certificates.student_id = students.student_id
-
-            WHERE students.department=%s
-        """, (department,))
-
-    files = cursor.fetchall()
-
-    cursor.close()
-
-    temp = tempfile.NamedTemporaryFile(delete=False, suffix=".zip")
-
-    with zipfile.ZipFile(temp.name, "w") as zipf:
-
-        for row in files:
-
-            filename = row[0]
-
-            filepath = os.path.join(
-                app.config["UPLOAD_FOLDER"],
-                filename
-            )
-
-            if os.path.isfile(filepath):
-                zipf.write(filepath, arcname=filename)
-
-    return send_file(
-        temp.name,
-        as_attachment=True,
-        download_name="Certificates.zip",
-        
+    temp = tempfile.NamedTemporaryFile(
+        delete=False,
+        suffix=".zip"
     )
-#============================
+    temp.close()
 
-# ==========================
-# Export Excel
-# ==========================
+    try:
+
+        with zipfile.ZipFile(temp.name, "w") as zipf:
+
+            for certificate_file in files:
+
+                # Original route uses local files.
+                filepath = os.path.join(
+                    app.config["UPLOAD_FOLDER"],
+                    certificate_file
+                )
+
+                if os.path.isfile(filepath):
+                    zipf.write(
+                        filepath,
+                        arcname=os.path.basename(filepath)
+                    )
+
+        return send_file(
+            temp.name,
+            as_attachment=True,
+            download_name="Certificates.zip"
+        )
+
+    except Exception:
+        if os.path.exists(temp.name):
+            os.remove(temp.name)
+        raise
+
+
+# =========================================================
+# ADMIN EXPORT EXCEL
+# =========================================================
 
 @app.route("/export_excel")
 def export_excel():
@@ -7622,37 +6204,29 @@ def export_excel():
     if session.get("role") != "admin":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    records = []
 
-    cursor.execute("""
-        SELECT
-            students.register_no,
-            students.student_name,
-            students.department,
-            students.year,
-            certificates.certificate_title,
-            certificate_categories.category_name,
-            certificates.upload_date
+    for item in st_all_certificates():
 
-        FROM certificates
+        s = item["student"]
+        c = item["certificate"]
 
-        INNER JOIN students
-            ON certificates.student_id = students.student_id
+        records.append((
+            s.get("register_no"),
+            s.get("student_name"),
+            s.get("department"),
+            s.get("year"),
+            c.get("certificate_title"),
+            item["category_name"],
+            c.get("upload_date")
+        ))
 
-        INNER JOIN certificate_categories
-            ON certificates.category_id = certificate_categories.category_id
-
-        ORDER BY students.student_name
-    """)
-
-    records = cursor.fetchall()
-
-    cursor.close()
+    records.sort(
+        key=lambda x: str(x[1] or "").lower()
+    )
 
     workbook = Workbook()
-
     sheet = workbook.active
-
     sheet.title = "Certificate Report"
 
     sheet.append([
@@ -7669,9 +6243,7 @@ def export_excel():
         sheet.append(row)
 
     output = BytesIO()
-
     workbook.save(output)
-
     output.seek(0)
 
     return send_file(
@@ -7680,9 +6252,11 @@ def export_excel():
         download_name="Certificate_Report.xlsx",
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
-# ==========================
-# Export PDF
-# ==========================
+
+
+# =========================================================
+# ADMIN EXPORT PDF
+# =========================================================
 
 @app.route("/export_pdf")
 def export_pdf():
@@ -7690,43 +6264,34 @@ def export_pdf():
     if session.get("role") != "admin":
         return redirect("/")
 
-    cursor = mysql.connection.cursor()
+    records = []
 
-    cursor.execute("""
-        SELECT
-            students.register_no,
-            students.student_name,
-            students.department,
-            students.year,
-            certificates.certificate_title,
-            certificate_categories.category_name,
-            certificates.upload_date
+    for item in st_all_certificates():
 
-        FROM certificates
+        s = item["student"]
+        c = item["certificate"]
 
-        INNER JOIN students
-            ON certificates.student_id = students.student_id
+        records.append((
+            s.get("register_no"),
+            s.get("student_name"),
+            s.get("department"),
+            s.get("year"),
+            c.get("certificate_title"),
+            item["category_name"],
+            c.get("upload_date")
+        ))
 
-        INNER JOIN certificate_categories
-            ON certificates.category_id = certificate_categories.category_id
-
-        ORDER BY students.student_name
-    """)
-
-    records = cursor.fetchall()
-
-    cursor.close()
+    records.sort(
+        key=lambda x: str(x[1] or "").lower()
+    )
 
     buffer = BytesIO()
-
     pdf = canvas.Canvas(buffer, pagesize=letter)
 
     width, height = letter
-
     y = height - 40
 
     pdf.setTitle("Certificate Report")
-
     pdf.setFont("Helvetica-Bold", 16)
     pdf.drawString(190, y, "Certificate Report")
 
@@ -7743,7 +6308,6 @@ def export_pdf():
     pdf.drawString(510, y, "Date")
 
     y -= 20
-
     pdf.setFont("Helvetica", 9)
 
     for row in records:
@@ -7753,18 +6317,22 @@ def export_pdf():
             y = height - 40
             pdf.setFont("Helvetica", 9)
 
-        pdf.drawString(20, y, str(row[0]))
-        pdf.drawString(85, y, str(row[1])[:14])
-        pdf.drawString(180, y, str(row[2]))
-        pdf.drawString(240, y, str(row[3]))
-        pdf.drawString(290, y, str(row[4])[:20])
-        pdf.drawString(430, y, str(row[5])[:12])
-        pdf.drawString(510, y, str(row[6]))
+        upload_date = row[6]
+
+        if hasattr(upload_date, "strftime"):
+            upload_date = upload_date.strftime("%Y-%m-%d")
+
+        pdf.drawString(20, y, str(row[0] or "")[:10])
+        pdf.drawString(85, y, str(row[1] or "")[:14])
+        pdf.drawString(180, y, str(row[2] or "")[:8])
+        pdf.drawString(240, y, str(row[3] or "")[:6])
+        pdf.drawString(290, y, str(row[4] or "")[:20])
+        pdf.drawString(430, y, str(row[5] or "")[:12])
+        pdf.drawString(510, y, str(upload_date or "")[:12])
 
         y -= 18
 
     pdf.save()
-
     buffer.seek(0)
 
     return send_file(
@@ -7774,9 +6342,10 @@ def export_pdf():
         mimetype="application/pdf"
     )
 
-#-------------------------------
-#upload profile
-#-------------------------------
+
+# =========================================================
+# UPLOAD STUDENT PROFILE PHOTO
+# =========================================================
 
 @app.route("/upload_student_photo", methods=["POST"])
 def upload_student_photo():
@@ -7784,39 +6353,65 @@ def upload_student_photo():
     if session.get("role") != "student":
         return redirect("/")
 
-    file = request.files["profile_photo"]
+    file = request.files.get("profile_photo")
 
-    if file.filename == "":
+    if not file or file.filename == "":
         flash("Please select a photo")
         return redirect("/student")
 
     filename = secure_filename(file.filename)
 
-    file.save(
-        os.path.join(
+    if not filename:
+        flash("Invalid photo filename")
+        return redirect("/student")
+
+    result = st_find(
+        "students",
+        "user_id",
+        session["user_id"]
+    )
+
+    if not result:
+        flash("Student not found")
+        return redirect("/student")
+
+    try:
+
+        os.makedirs(
+            app.config["PROFILE_FOLDER"],
+            exist_ok=True
+        )
+
+        filepath = os.path.join(
             app.config["PROFILE_FOLDER"],
             filename
         )
-    )
 
-    cursor = mysql.connection.cursor()
+        file.save(filepath)
 
-    cursor.execute("""
-        UPDATE students
-        SET profile_photo=%s
-        WHERE user_id=%s
-    """, (
-        filename,
-        session["user_id"]
-    ))
+        _, student_ref, student_data = result
 
-    mysql.connection.commit()
+        student_ref.update({
+            "profile_photo": filename
+        })
 
-    cursor.close()
+        # Also update user profile photo.
+        user_result = st_get_user(session["user_id"])
 
-    flash("Profile Photo Updated Successfully")
+        if user_result:
+            user_result[1].update({
+                "profile_photo": filename
+            })
+
+        flash("Profile Photo Updated Successfully")
+
+    except Exception as e:
+
+        app.logger.exception("STUDENT PHOTO UPLOAD FAILED")
+        flash("Unable to update profile photo.")
 
     return redirect("/student")
+
 
 # ==========================
 # Logout

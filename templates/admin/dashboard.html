@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -31,7 +32,6 @@
 
     <ul>
 
-        <!-- DASHBOARD -->
         <li class="active">
             <a href="/admin">
                 <i class="bi bi-grid-fill"></i>
@@ -39,7 +39,6 @@
             </a>
         </li>
 
-        <!-- STUDENTS -->
         <li>
             <a href="#students">
                 <i class="bi bi-people-fill"></i>
@@ -47,7 +46,6 @@
             </a>
         </li>
 
-        <!-- MANAGE HOD -->
         <li>
             <a href="{{ url_for('manage_hod') }}">
                 <i class="bi bi-person-badge-fill"></i>
@@ -55,20 +53,20 @@
             </a>
         </li>
 
-        <!-- CERTIFICATES -->
         <li>
             <a href="#certificates">
                 <i class="bi bi-award-fill"></i>
                 Certificates
             </a>
         </li>
-         <li>
-    <a href="/leaderboard">
-        <i class="bi bi-trophy-fill"></i>
-        Leaderboard
-    </a>
-</li>
-        <!-- REPORTS -->
+
+        <li>
+            <a href="/leaderboard">
+                <i class="bi bi-trophy-fill"></i>
+                Leaderboard
+            </a>
+        </li>
+
         <li>
             <a href="/reports">
                 <i class="bi bi-bar-chart-fill"></i>
@@ -76,9 +74,6 @@
             </a>
         </li>
 
-        
-
-        <!-- LOGOUT -->
         <li>
             <a href="/logout">
                 <i class="bi bi-box-arrow-right"></i>
@@ -97,6 +92,7 @@
 <div class="main">
 
     <!-- TOPBAR -->
+
     <div class="topbar">
 
         <h2>Admin Dashboard</h2>
@@ -143,50 +139,35 @@
 
         <div class="stats">
 
-            <!-- TOTAL STUDENTS -->
             <div class="stat-card">
 
                 <i class="bi bi-people-fill"></i>
 
-                <h2>
-                    {{ total_students }}
-                </h2>
+                <h2>{{ total_students }}</h2>
 
-                <p>
-                    Total Students
-                </p>
+                <p>Total Students</p>
 
             </div>
 
 
-            <!-- TOTAL CERTIFICATES -->
             <div class="stat-card">
 
                 <i class="bi bi-award-fill"></i>
 
-                <h2>
-                    {{ total_certificates }}
-                </h2>
+                <h2>{{ total_certificates }}</h2>
 
-                <p>
-                    Total Certificates
-                </p>
+                <p>Total Certificates</p>
 
             </div>
 
 
-            <!-- REPORTS -->
             <div class="stat-card">
 
                 <i class="bi bi-bar-chart-fill"></i>
 
-                <h2>
-                    Reports
-                </h2>
+                <h2>Reports</h2>
 
-                <p>
-                    Certificate Reports
-                </p>
+                <p>Certificate Reports</p>
 
             </div>
 
@@ -215,25 +196,15 @@
 
                     <tr>
 
-                        <th>
-                            Register No
-                        </th>
+                        <th>Register No</th>
 
-                        <th>
-                            Student Name
-                        </th>
+                        <th>Student Name</th>
 
-                        <th>
-                            Department
-                        </th>
+                        <th>Department</th>
 
-                        <th>
-                            Year
-                        </th>
+                        <th>Batch</th>
 
-                        <th>
-                            Email
-                        </th>
+                        <th>Email</th>
 
                     </tr>
 
@@ -246,26 +217,25 @@
 
                     <tr>
 
-                        <td>
-                            {{ student[1] }}
-                        </td>
+                        <td>{{ student[1] }}</td>
 
-                        <td>
-                            {{ student[2] }}
-                        </td>
+                        <td>{{ student[2] }}</td>
 
-                        <td>
-                            {{ student[3] }}
-                        </td>
+                        <td>{{ student[3] }}</td>
 
-                        <td>
-                            {{ student[4] }}
-                        </td>
+                        <!-- BATCH -->
+                        <td>{{ student[4] }}</td>
 
-                        <td>
-                            {{ student[5] }}
-                        </td>
+                        <td>{{ student[5] }}</td>
 
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="5" style="text-align:center;">
+                            No students found
+                        </td>
                     </tr>
 
                     {% endfor %}
@@ -303,8 +273,6 @@
                     >
 
 
-                    <!-- FIXED DOWNLOAD BUTTON -->
-
                     <a
                         href="/admin_export_zip"
                         id="downloadAllBtn"
@@ -320,9 +288,7 @@
             </div>
 
 
-            <!-- ==================================================
-                 CERTIFICATE TABLE
-            ================================================== -->
+            <!-- CERTIFICATE TABLE -->
 
             <table id="certificateTable">
 
@@ -330,41 +296,23 @@
 
                     <tr>
 
-                        <th>
-                            Student
-                        </th>
+                        <th>Student</th>
 
-                        <th>
-                            Department
-                        </th>
+                        <th>Department</th>
 
-                        <th>
-                            Year
-                        </th>
+                        <th>Batch</th>
 
-                        <th>
-                            Certificate
-                        </th>
+                        <th>Certificate</th>
 
-                        <th>
-                            Category
-                        </th>
+                        <th>Category</th>
 
-                        <th>
-                            Achievement
-                        </th>
+                        <th>Achievement</th>
 
-                        <th>
-                            Date
-                        </th>
+                        <th>Date</th>
 
-                        <th>
-                            View
-                        </th>
+                        <th>View</th>
 
-                        <th>
-                            Download
-                        </th>
+                        <th>Download</th>
 
                     </tr>
 
@@ -378,66 +326,42 @@
                     <tr>
 
                         <!-- STUDENT -->
-
-                        <td>
-                            {{ certificate[0] }}
-                        </td>
+                        <td>{{ certificate[0] }}</td>
 
 
                         <!-- DEPARTMENT -->
-
-                        <td>
-                            {{ certificate[1] }}
-                        </td>
+                        <td>{{ certificate[1] }}</td>
 
 
-                        <!-- YEAR -->
-
-                        <td>
-                            {{ certificate[2] }}
-                        </td>
+                        <!-- BATCH -->
+                        <td>{{ certificate[2] }}</td>
 
 
                         <!-- CERTIFICATE -->
-
-                        <td>
-                            {{ certificate[3] }}
-                        </td>
+                        <td>{{ certificate[3] }}</td>
 
 
                         <!-- CATEGORY -->
-
-                        <td>
-                            {{ certificate[4] }}
-                        </td>
+                        <td>{{ certificate[4] }}</td>
 
 
                         <!-- ACHIEVEMENT -->
-
                         <td>
 
                             {% if certificate[5] %}
-
                                 {{ certificate[5] }}
-
                             {% else %}
-
                                 -
-
                             {% endif %}
 
                         </td>
 
 
                         <!-- DATE -->
-
-                        <td>
-                            {{ certificate[7] }}
-                        </td>
+                        <td>{{ certificate[7] }}</td>
 
 
                         <!-- VIEW -->
-
                         <td>
 
                             {% if certificate[6] %}
@@ -456,9 +380,7 @@
 
                             {% else %}
 
-                                <span>
-                                    No File
-                                </span>
+                                <span>No File</span>
 
                             {% endif %}
 
@@ -466,7 +388,6 @@
 
 
                         <!-- DOWNLOAD -->
-
                         <td>
 
                             {% if certificate[6] %}
@@ -483,14 +404,20 @@
 
                             {% else %}
 
-                                <span>
-                                    No File
-                                </span>
+                                <span>No File</span>
 
                             {% endif %}
 
                         </td>
 
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="9" style="text-align:center;">
+                            No certificates found
+                        </td>
                     </tr>
 
                     {% endfor %}
@@ -510,13 +437,9 @@
 
             <div class="footer-left">
 
-                <strong>
-                    Certificate Portal
-                </strong>
+                <strong>Certificate Portal</strong>
 
-                <span>
-                    |
-                </span>
+                <span>|</span>
 
                 Student Certificate Management System
 
@@ -542,10 +465,6 @@
 
 <script>
 
-/* ==================================================
-   SEARCH CERTIFICATES
-================================================== */
-
 const searchInput =
     document.getElementById("searchInput");
 
@@ -554,88 +473,58 @@ const downloadAllBtn =
     document.getElementById("downloadAllBtn");
 
 
+/* SEARCH CERTIFICATES */
+
 if (searchInput) {
 
-    searchInput.addEventListener(
-        "keyup",
-        function () {
+    searchInput.addEventListener("keyup", function () {
 
-            const filter =
-                this.value
-                    .trim()
-                    .toLowerCase();
+        const filter =
+            this.value.trim().toLowerCase();
 
+        const rows =
+            document.querySelectorAll(
+                "#certificateTable tbody tr"
+            );
 
-            const rows =
-                document.querySelectorAll(
-                    "#certificateTable tbody tr"
-                );
+        rows.forEach(function (row) {
 
+            const text =
+                row.innerText.toLowerCase();
 
-            rows.forEach(function (row) {
+            row.style.display =
+                text.includes(filter) ? "" : "none";
 
-                const text =
-                    row.innerText.toLowerCase();
+        });
 
-
-                if (text.includes(filter)) {
-
-                    row.style.display = "";
-
-                }
-
-                else {
-
-                    row.style.display = "none";
-
-                }
-
-            });
-
-        }
-    );
+    });
 
 }
 
 
-/* ==================================================
-   DOWNLOAD CERTIFICATES
-================================================== */
+/* DOWNLOAD CERTIFICATES */
 
 if (searchInput && downloadAllBtn) {
 
-    searchInput.addEventListener(
-        "input",
-        function () {
+    searchInput.addEventListener("input", function () {
 
-            const searchText =
-                this.value.trim();
+        const searchText =
+            this.value.trim();
 
+        if (searchText === "") {
 
-            /* NOTHING SEARCHED
-               DOWNLOAD ALL */
+            downloadAllBtn.href =
+                "/admin_export_zip";
 
-            if (searchText === "") {
+        } else {
 
-                downloadAllBtn.href =
-                    "/admin_export_zip";
-
-            }
-
-
-            /* STUDENT NAME SEARCHED
-               DOWNLOAD THAT STUDENT */
-
-            else {
-
-                downloadAllBtn.href =
-                    "/admin_export_zip?search=" +
-                    encodeURIComponent(searchText);
-
-            }
+            downloadAllBtn.href =
+                "/admin_export_zip?search=" +
+                encodeURIComponent(searchText);
 
         }
-    );
+
+    });
 
 }
 

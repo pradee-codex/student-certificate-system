@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -18,9 +19,7 @@
 
 <body>
 
-<!-- =========================================================
-SIDEBAR
-========================================================= -->
+<!-- SIDEBAR -->
 
 <div class="sidebar">
 
@@ -37,75 +36,45 @@ SIDEBAR
     <ul>
 
         <li class="active">
-
             <a href="/student">
-
                 <i class="bi bi-grid-fill"></i>
-
                 Dashboard
-
             </a>
-
         </li>
 
         <li>
-
             <a href="#upload">
-
                 <i class="bi bi-cloud-arrow-up-fill"></i>
-
                 Upload Certificate
-
             </a>
-
         </li>
 
         <li>
-
             <a href="#certificates">
-
                 <i class="bi bi-file-earmark-text-fill"></i>
-
                 My Certificates
-
             </a>
-
         </li>
 
         <li>
-
             <a href="#analytics">
-
                 <i class="bi bi-bar-chart-fill"></i>
-
                 Analytics
-
             </a>
-
         </li>
 
         <li>
-
             <a href="/student_profile">
-
                 <i class="bi bi-person-circle"></i>
-
                 My Profile
-
             </a>
-
         </li>
 
         <li>
-
             <a href="/logout">
-
                 <i class="bi bi-box-arrow-right"></i>
-
                 Logout
-
             </a>
-
         </li>
 
     </ul>
@@ -113,16 +82,12 @@ SIDEBAR
 </div>
 
 
-<!-- =========================================================
-MAIN
-========================================================= -->
+<!-- MAIN -->
 
 <div class="main">
 
 
-    <!-- =====================================================
-         TOPBAR
-    ====================================================== -->
+    <!-- TOPBAR -->
 
     <div class="topbar">
 
@@ -169,16 +134,12 @@ MAIN
     </div>
 
 
-    <!-- =====================================================
-         CONTAINER
-    ====================================================== -->
+    <!-- CONTAINER -->
 
     <div class="container">
 
 
-        <!-- =================================================
-             WELCOME BANNER
-        ================================================== -->
+        <!-- WELCOME BANNER -->
 
         <div class="welcome-banner">
 
@@ -247,9 +208,7 @@ MAIN
         </div>
 
 
-        <!-- =================================================
-             UPLOAD CERTIFICATE
-        ================================================== -->
+        <!-- UPLOAD CERTIFICATE -->
 
         <div class="card" id="upload">
 
@@ -271,7 +230,8 @@ MAIN
                 <form
                     action="/upload_certificate"
                     method="POST"
-                    enctype="multipart/form-data">
+                    enctype="multipart/form-data"
+                    id="certificateUploadForm">
 
                     <div class="row">
 
@@ -373,10 +333,22 @@ MAIN
                             <input
                                 type="file"
                                 name="certificate_file"
+                                id="certificate_file"
                                 class="form-control"
                                 accept=".pdf,.jpg,.jpeg,.png"
                                 onchange="previewCertificate(event)"
                                 required>
+
+                            <small class="text-muted">
+                                Allowed formats: PDF, JPG, JPEG, PNG |
+                                Maximum file size: 50 MB
+                            </small>
+
+                            <p
+                                id="fileSizeMessage"
+                                class="mt-2"
+                                style="font-weight:600;">
+                            </p>
 
                         </div>
 
@@ -387,7 +359,8 @@ MAIN
 
                             <button
                                 type="submit"
-                                class="btn btn-success btn-lg px-5">
+                                class="btn btn-success btn-lg px-5"
+                                id="uploadButton">
 
                                 <i class="bi bi-upload"></i>
 
@@ -406,17 +379,100 @@ MAIN
         </div>
 
 
-        <!-- =================================================
-             CERTIFICATE PREVIEW SCRIPT
-        ================================================== -->
+        <!-- CERTIFICATE PREVIEW AND SIZE VALIDATION -->
 
         <script>
+
+        const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
         function previewCertificate(event) {
 
             let file = event.target.files[0];
 
-            if (!file) return;
+            let message =
+                document.getElementById("fileSizeMessage");
+
+            let uploadButton =
+                document.getElementById("uploadButton");
+
+            if (!file) {
+
+                message.textContent = "";
+
+                uploadButton.disabled = false;
+
+                return;
+
+            }
+
+            // Check file size
+
+            if (file.size > MAX_FILE_SIZE) {
+
+                alert(
+                    "Certificate file size must not exceed 50 MB!"
+                );
+
+                message.textContent =
+                    "File size exceeds 50 MB. Please select another file.";
+
+                message.style.color = "red";
+
+                event.target.value = "";
+
+                uploadButton.disabled = true;
+
+                return;
+
+            }
+
+            // Check allowed file formats
+
+            const allowedExtensions = [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+            ];
+
+            let extension =
+                file.name.substring(
+                    file.name.lastIndexOf(".")
+                ).toLowerCase();
+
+            if (!allowedExtensions.includes(extension)) {
+
+                alert(
+                    "Only PDF, JPG, JPEG and PNG files are allowed."
+                );
+
+                message.textContent =
+                    "Invalid file format.";
+
+                message.style.color = "red";
+
+                event.target.value = "";
+
+                uploadButton.disabled = true;
+
+                return;
+
+            }
+
+            // Valid file
+
+            let sizeInMB =
+                (file.size / (1024 * 1024)).toFixed(2);
+
+            message.textContent =
+                "Selected: " + file.name +
+                " (" + sizeInMB + " MB)";
+
+            message.style.color = "green";
+
+            uploadButton.disabled = false;
+
+            // Image Preview
 
             if (file.type.startsWith("image")) {
 
@@ -443,12 +499,46 @@ MAIN
 
         }
 
+
+        // Final validation before submitting
+
+        document
+            .getElementById("certificateUploadForm")
+            .addEventListener("submit", function(event) {
+
+                let fileInput =
+                    document.getElementById("certificate_file");
+
+                let file = fileInput.files[0];
+
+                if (!file) {
+
+                    event.preventDefault();
+
+                    alert("Please select a certificate file.");
+
+                    return;
+
+                }
+
+                if (file.size > MAX_FILE_SIZE) {
+
+                    event.preventDefault();
+
+                    alert(
+                        "Certificate file size must not exceed 50 MB!"
+                    );
+
+                    return;
+
+                }
+
+            });
+
         </script>
 
 
-        <!-- =================================================
-             MY CERTIFICATES
-        ================================================== -->
+        <!-- MY CERTIFICATES -->
 
         <div class="card mt-4" id="certificates">
 
@@ -589,9 +679,7 @@ MAIN
                                 </td>
 
 
-                                <!-- =================================================
-                                     VIEW
-                                ================================================== -->
+                                <!-- VIEW -->
 
                                 <td>
 
@@ -623,9 +711,7 @@ MAIN
                                 </td>
 
 
-                                <!-- =================================================
-                                     DOWNLOAD
-                                ================================================== -->
+                                <!-- DOWNLOAD -->
 
                                 <td>
 
@@ -655,9 +741,7 @@ MAIN
                                 </td>
 
 
-                                <!-- =================================================
-                                     DELETE
-                                ================================================== -->
+                                <!-- DELETE -->
 
                                 <td>
 
@@ -745,9 +829,7 @@ MAIN
         </div>
 
 
-        <!-- =================================================
-             SEARCH SCRIPT
-        ================================================== -->
+        <!-- SEARCH SCRIPT -->
 
         <script>
 
@@ -791,9 +873,7 @@ MAIN
         </script>
 
 
-        <!-- =================================================
-             ANALYTICS
-        ================================================== -->
+        <!-- ANALYTICS -->
 
         <div class="card mt-4" id="analytics">
 
@@ -898,9 +978,7 @@ MAIN
         </div>
 
 
-        <!-- =================================================
-             FOOTER
-        ================================================== -->
+        <!-- FOOTER -->
 
         <footer class="footer">
 
@@ -916,9 +994,7 @@ MAIN
 </div>
 
 
-<!-- =========================================================
-PAGE LOAD
-========================================================= -->
+<!-- PAGE LOAD -->
 
 <script>
 

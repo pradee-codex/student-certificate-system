@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -146,8 +147,8 @@
             </div>
 
             <div>
-                <h6>Years</h6>
-                <h2>{{ year_report|length }}</h2>
+                <h6>Batches</h6>
+                <h2>{{ batch_report|length }}</h2>
             </div>
 
         </div>
@@ -244,15 +245,15 @@
     </div>
 
 
-    <!-- ================= YEAR REPORT ================= -->
+    <!-- ================= BATCH REPORT ================= -->
 
     <div class="report-card">
 
         <div class="report-header">
 
             <div>
-                <h4>Year-wise Report</h4>
-                <p>Students grouped by academic year</p>
+                <h4>Batch-wise Report</h4>
+                <p>Students grouped by academic batch</p>
             </div>
 
         </div>
@@ -263,14 +264,14 @@
 
                 <thead>
                     <tr>
-                        <th>Year</th>
+                        <th>Batch</th>
                         <th>Total Students</th>
                     </tr>
                 </thead>
 
                 <tbody>
 
-                    {% for row in year_report %}
+                    {% for row in batch_report %}
 
                     <tr>
                         <td>{{ row[0] }}</td>
@@ -286,7 +287,7 @@
 
                     <tr>
                         <td colspan="2" class="text-center">
-                            No year data available
+                            No batch data available
                         </td>
                     </tr>
 
@@ -376,9 +377,7 @@
             </div>
 
             <div class="certificate-count">
-
                 {{ certificates|length }} Certificates
-
             </div>
 
         </div>
@@ -409,25 +408,15 @@
                 <thead>
 
                     <tr>
-
                         <th>Register No</th>
-
                         <th>Student</th>
-
                         <th>Department</th>
-
-                        <th>Year</th>
-
+                        <th>Batch</th>
                         <th>Certificate</th>
-
                         <th>Category</th>
-
                         <th>Achievement</th>
-
                         <th>Upload Date</th>
-
                         <th>Action</th>
-
                     </tr>
 
                 </thead>
@@ -439,13 +428,13 @@
 
                     <tr>
 
-                        <!-- 0 -->
+                        <!-- 0: Register No -->
                         <td>
                             {{ certificate[0] }}
                         </td>
 
 
-                        <!-- 1 -->
+                        <!-- 1: Student -->
                         <td>
                             <strong>
                                 {{ certificate[1] }}
@@ -453,25 +442,25 @@
                         </td>
 
 
-                        <!-- 2 -->
+                        <!-- 2: Department -->
                         <td>
                             {{ certificate[2] }}
                         </td>
 
 
-                        <!-- 3 -->
+                        <!-- 3: Batch -->
                         <td>
                             {{ certificate[3] }}
                         </td>
 
 
-                        <!-- 4 -->
+                        <!-- 4: Certificate -->
                         <td>
                             {{ certificate[4] }}
                         </td>
 
 
-                        <!-- 5 -->
+                        <!-- 5: Category -->
                         <td>
                             <span class="category-badge">
                                 {{ certificate[5] }}
@@ -479,20 +468,19 @@
                         </td>
 
 
-                        <!-- 6 -->
+                        <!-- 6: Achievement -->
                         <td>
                             {{ certificate[6] or '-' }}
                         </td>
 
 
-                        <!-- 7 -->
+                        <!-- 8: Upload Date -->
                         <td>
                             {{ certificate[8] }}
                         </td>
 
 
-                        <!-- 7 = certificate_file -->
-
+                        <!-- 7: Certificate File -->
                         <td>
 
                             {% if certificate[7] %}
@@ -584,8 +572,6 @@ function searchCertificates() {
     const rows =
         table.querySelectorAll("tbody tr");
 
-    let visibleRows = 0;
-
     rows.forEach(function(row) {
 
         if (row.id === "noCertificateRow") {
@@ -596,15 +582,9 @@ function searchCertificates() {
             row.innerText.toLowerCase();
 
         if (text.includes(filter)) {
-
             row.style.display = "";
-
-            visibleRows++;
-
         } else {
-
             row.style.display = "none";
-
         }
 
     });
@@ -612,7 +592,6 @@ function searchCertificates() {
 }
 
 </script>
-
 
 </body>
 </html>
