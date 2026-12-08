@@ -341,7 +341,7 @@
 
                             <small class="text-muted">
                                 Allowed formats: PDF, JPG, JPEG, PNG |
-                                Maximum file size: 50 MB
+                                Maximum file size: 5 MB
                             </small>
 
                             <p
@@ -383,7 +383,7 @@
 
         <script>
 
-        const MAX_FILE_SIZE = 50 * 1024 * 1024;
+        const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
         function previewCertificate(event) {
 
@@ -410,11 +410,11 @@
             if (file.size > MAX_FILE_SIZE) {
 
                 alert(
-                    "Certificate file size must not exceed 50 MB!"
+                    "Certificate file size must not exceed 5 MB!"
                 );
 
                 message.textContent =
-                    "File size exceeds 50 MB. Please select another file.";
+                    "File size exceeds 5 MB. Please select another file.";
 
                 message.style.color = "red";
 
@@ -526,7 +526,7 @@
                     event.preventDefault();
 
                     alert(
-                        "Certificate file size must not exceed 50 MB!"
+                        "Certificate file size must not exceed 5 MB!"
                     );
 
                     return;

@@ -5949,6 +5949,7 @@ def update_student_profile():
 # =========================================================
 
 
+
 @app.route("/upload_certificate", methods=["POST"])
 def upload_certificate():
 
@@ -5982,17 +5983,17 @@ def upload_certificate():
             return redirect("/student")
 
         # ==================================
-        # MAXIMUM FILE SIZE: 50 MB
+        # MAXIMUM FILE SIZE: 5 MB
         # ==================================
 
-        MAX_FILE_SIZE = 50 * 1024 * 1024
+        MAX_FILE_SIZE = 5 * 1024 * 1024
 
         file.stream.seek(0, os.SEEK_END)
         file_size = file.stream.tell()
         file.stream.seek(0)
 
         if file_size > MAX_FILE_SIZE:
-            flash("Certificate file size must not exceed 50 MB")
+            flash("Certificate file size must not exceed 5 MB")
             return redirect("/student")
 
         if file_size == 0:
@@ -6116,6 +6117,7 @@ def upload_certificate():
                     "Temporary file delete failed: %s",
                     e
                 )
+
 
 
 # =========================================================
