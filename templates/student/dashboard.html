@@ -284,6 +284,37 @@
                         </div>
 
 
+                        <!-- PARTICIPATION TYPE -->
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label">
+                                Participation Type
+                            </label>
+
+                            <select
+                                name="participation_type"
+                                id="participation_type"
+                                class="form-select"
+                                required>
+
+                                <option value="">
+                                    Select Participation Type
+                                </option>
+
+                                <option value="Internal">
+                                    Internal
+                                </option>
+
+                                <option value="External">
+                                    External
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
                         <!-- Achievement -->
 
                         <div class="col-md-6 mb-3">
@@ -582,6 +613,10 @@
 
                                 <th>Category</th>
 
+                                <!-- NEW COLUMN -->
+
+                                <th>Participation Type</th>
+
                                 <th>Upload Date</th>
 
                                 <th>Achievement</th>
@@ -605,30 +640,50 @@
 
                             <tr>
 
-
                                 <!-- S.No -->
 
                                 <td>
-
                                     {{ loop.index }}
-
                                 </td>
 
 
                                 <!-- Certificate -->
 
                                 <td>
-
                                     {{ certificate[0] }}
-
                                 </td>
 
 
                                 <!-- Category -->
 
                                 <td>
-
                                     {{ certificate[1] }}
+                                </td>
+
+
+                                <!-- PARTICIPATION TYPE -->
+
+                                <td>
+
+                                    {% if certificate[5] == "Internal" %}
+
+                                        <span class="badge bg-primary">
+                                            Internal
+                                        </span>
+
+                                    {% elif certificate[5] == "External" %}
+
+                                        <span class="badge bg-success">
+                                            External
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="text-muted">
+                                            -
+                                        </span>
+
+                                    {% endif %}
 
                                 </td>
 
@@ -785,13 +840,12 @@
 
                         {% else %}
 
-
                             <!-- No Certificates -->
 
                             <tr>
 
                                 <td
-                                    colspan="8"
+                                    colspan="9"
                                     class="text-center p-5">
 
                                     <img

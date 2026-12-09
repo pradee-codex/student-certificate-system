@@ -472,6 +472,7 @@
                     <th>Batch</th>
                     <th>Certificate</th>
                     <th>Category</th>
+                    <th>Participation Type</th>
                     <th>Achievements</th>
                 </tr>
             </thead>
@@ -485,12 +486,39 @@
                     <td>{{ certificate[0] }}</td>
                     <td>{{ certificate[1] }}</td>
                     <td>{{ certificate[2] }}</td>
-
-                    <!-- BATCH -->
                     <td>{{ certificate[3] }}</td>
-
                     <td>{{ certificate[4] }}</td>
                     <td>{{ certificate[5] }}</td>
+
+                    <!-- PARTICIPATION TYPE -->
+
+                    <td>
+
+                        {% set participation = certificate[7] %}
+
+                        {% if participation == "Internal" %}
+
+                            <span class="badge bg-info text-dark">
+                                Internal
+                            </span>
+
+                        {% elif participation == "External" %}
+
+                            <span class="badge bg-warning text-dark">
+                                External
+                            </span>
+
+                        {% else %}
+
+                            <span class="badge bg-secondary">
+                                {{ participation or '-' }}
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <!-- ACHIEVEMENT -->
 
                     <td>
 
@@ -527,7 +555,7 @@
                 {% else %}
 
                 <tr>
-                    <td colspan="7">No certificates found</td>
+                    <td colspan="8">No certificates found</td>
                 </tr>
 
                 {% endfor %}

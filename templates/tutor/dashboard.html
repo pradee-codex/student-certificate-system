@@ -774,12 +774,13 @@
                     Students
                 </a>
             </li>
+
             <li>
-    <a href="/leaderboard">
-        <i class="bi bi-trophy-fill"></i>
-        Leaderboard
-    </a>
-</li>
+                <a href="/leaderboard">
+                    <i class="bi bi-trophy-fill"></i>
+                    Leaderboard
+                </a>
+            </li>
 
             <li>
                 <a href="/tutor_reports">
@@ -1253,41 +1254,27 @@
 
                             <tr>
 
-                                <th>
-                                    Student
-                                </th>
+                                <th>S.No</th>
 
-                                <th>
-                                    Department
-                                </th>
+                                <th>Student Name</th>
 
-                                <th>
-                                    Batch
-                                </th>
+                                <th>Department</th>
 
-                                <th>
-                                    Certificate
-                                </th>
+                                <th>Batch</th>
 
-                                <th>
-                                    Category
-                                </th>
+                                <th>Certificate</th>
 
-                                <th>
-                                    Achievement
-                                </th>
+                                <th>Category</th>
 
-                                <th>
-                                    View
-                                </th>
+                                <th>Participation Type</th>
 
-                                <th>
-                                    Download
-                                </th>
+                                <th>Achievement</th>
 
-                                <th>
-                                    Delete
-                                </th>
+                                <th>View</th>
+
+                                <th>Download</th>
+
+                                <th>Delete</th>
 
                             </tr>
 
@@ -1302,51 +1289,30 @@
 
                             <tr>
 
+                                <!-- S.NO -->
 
-                                <!-- STUDENT -->
+                                <td>
+                                    {{ loop.index }}
+                                </td>
+
+
+                                <!-- STUDENT NAME -->
 
                                 <td>
 
-                                    <div class="d-flex align-items-center">
+                                    <div>
 
+                                        <h6 class="mb-0 fw-bold">
+                                            {{ row[0] }}
+                                        </h6>
 
-                                        {% if row[6] %}
+                                        <small class="text-muted">
 
-                                            <img
-                                                src="{{ url_for('static', filename='uploads/profile/' ~ row[6]) }}"
-                                                width="40"
-                                                height="40"
-                                                class="rounded-circle"
-                                                style="object-fit: cover;"
-                                                onerror="this.src='{{ url_for('static', filename='uploads/profile/default.png') }}';">
+                                            {% if row[7] %}
+                                                {{ row[7].strftime('%d-%m-%Y') }}
+                                            {% endif %}
 
-                                        {% else %}
-
-                                            <img
-                                                src="{{ url_for('static', filename='uploads/profile/default.png') }}"
-                                                width="40"
-                                                height="40"
-                                                class="rounded-circle"
-                                                style="object-fit: cover;">
-
-                                        {% endif %}
-
-
-                                        <div class="ms-2">
-
-                                            <h6 class="mb-0 fw-bold">
-                                                {{ row[0] }}
-                                            </h6>
-
-                                            <small class="text-muted">
-
-                                                {% if row[7] %}
-                                                    {{ row[7].strftime('%d-%m-%Y') }}
-                                                {% endif %}
-
-                                            </small>
-
-                                        </div>
+                                        </small>
 
                                     </div>
 
@@ -1389,6 +1355,33 @@
                                     <span class="badge bg-success">
                                         {{ row[4] }}
                                     </span>
+
+                                </td>
+
+
+                                <!-- PARTICIPATION TYPE -->
+
+                                <td>
+
+                                    {% if row|length > 9 and row[9] == "Internal" %}
+
+                                        <span class="badge bg-info text-dark">
+                                            Internal
+                                        </span>
+
+                                    {% elif row|length > 9 and row[9] == "External" %}
+
+                                        <span class="badge bg-warning text-dark">
+                                            External
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="badge bg-secondary">
+                                            -
+                                        </span>
+
+                                    {% endif %}
 
                                 </td>
 
@@ -1525,7 +1518,7 @@
                             <tr>
 
                                 <td
-                                    colspan="9"
+                                    colspan="11"
                                     class="text-center p-4">
 
                                     <img

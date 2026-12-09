@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -19,7 +19,7 @@
 
 <body>
 
-<!-- ================= SIDEBAR ================= -->
+<!-- SIDEBAR -->
 
 <div class="sidebar">
 
@@ -51,7 +51,7 @@
 </div>
 
 
-<!-- ================= MAIN ================= -->
+<!-- MAIN CONTENT -->
 
 <div class="main-content">
 
@@ -94,12 +94,11 @@
     </div>
 
 
-    <!-- ================= SUMMARY CARDS ================= -->
+    <!-- SUMMARY CARDS -->
 
     <div class="summary-grid">
 
         <div class="summary-card">
-
             <div class="summary-icon">
                 <i class="bi bi-people-fill"></i>
             </div>
@@ -108,12 +107,10 @@
                 <h6>Total Students</h6>
                 <h2>{{ total_students }}</h2>
             </div>
-
         </div>
 
 
         <div class="summary-card">
-
             <div class="summary-icon">
                 <i class="bi bi-file-earmark-check-fill"></i>
             </div>
@@ -122,12 +119,10 @@
                 <h6>Total Certificates</h6>
                 <h2>{{ total_certificates }}</h2>
             </div>
-
         </div>
 
 
         <div class="summary-card">
-
             <div class="summary-icon">
                 <i class="bi bi-building-fill"></i>
             </div>
@@ -136,12 +131,10 @@
                 <h6>Department</h6>
                 <h2>{{ department }}</h2>
             </div>
-
         </div>
 
 
         <div class="summary-card">
-
             <div class="summary-icon">
                 <i class="bi bi-calendar3"></i>
             </div>
@@ -150,13 +143,12 @@
                 <h6>Batches</h6>
                 <h2>{{ batch_report|length }}</h2>
             </div>
-
         </div>
 
     </div>
 
 
-    <!-- ================= REPORT ACTIONS ================= -->
+    <!-- REPORT ACTIONS -->
 
     <div class="action-section">
 
@@ -175,7 +167,6 @@
 
             </a>
 
-
             <a href="{{ url_for('hod_export_pdf') }}"
                class="btn btn-danger">
 
@@ -189,17 +180,15 @@
     </div>
 
 
-    <!-- ================= DEPARTMENT REPORT ================= -->
+    <!-- DEPARTMENT REPORT -->
 
     <div class="report-card">
 
         <div class="report-header">
-
             <div>
                 <h4>Department Report</h4>
                 <p>Students by department</p>
             </div>
-
         </div>
 
         <div class="table-responsive">
@@ -219,6 +208,7 @@
 
                     <tr>
                         <td>{{ row[0] }}</td>
+
                         <td>
                             <span class="count-badge">
                                 {{ row[1] }}
@@ -245,17 +235,15 @@
     </div>
 
 
-    <!-- ================= BATCH REPORT ================= -->
+    <!-- BATCH REPORT -->
 
     <div class="report-card">
 
         <div class="report-header">
-
             <div>
                 <h4>Batch-wise Report</h4>
                 <p>Students grouped by academic batch</p>
             </div>
-
         </div>
 
         <div class="table-responsive">
@@ -302,17 +290,15 @@
     </div>
 
 
-    <!-- ================= CATEGORY REPORT ================= -->
+    <!-- CATEGORY REPORT -->
 
     <div class="report-card">
 
         <div class="report-header">
-
             <div>
                 <h4>Certificate Category Report</h4>
                 <p>Certificates grouped by category</p>
             </div>
-
         </div>
 
         <div class="table-responsive">
@@ -331,17 +317,13 @@
                     {% for row in category_report %}
 
                     <tr>
-
-                        <td>
-                            {{ row[0] }}
-                        </td>
+                        <td>{{ row[0] }}</td>
 
                         <td>
                             <span class="count-badge">
                                 {{ row[1] }}
                             </span>
                         </td>
-
                     </tr>
 
                     {% else %}
@@ -363,7 +345,7 @@
     </div>
 
 
-    <!-- ================= CERTIFICATE REPORT ================= -->
+    <!-- CERTIFICATE REPORT -->
 
     <div class="report-card certificate-card">
 
@@ -399,14 +381,13 @@
         </div>
 
 
-        <!-- TABLE -->
+        <!-- CERTIFICATE TABLE -->
 
         <div class="table-responsive">
 
             <table class="table" id="certificateTable">
 
                 <thead>
-
                     <tr>
                         <th>Register No</th>
                         <th>Student</th>
@@ -414,11 +395,10 @@
                         <th>Batch</th>
                         <th>Certificate</th>
                         <th>Category</th>
+                        <th>Participation Type</th>
                         <th>Achievement</th>
                         <th>Upload Date</th>
-                        <th>Action</th>
                     </tr>
-
                 </thead>
 
 
@@ -468,6 +448,34 @@
                         </td>
 
 
+                        <!-- 9: Participation Type -->
+                        <td>
+
+                            {% set participation = certificate[9] %}
+
+                            {% if participation == "Internal" %}
+
+                                <span class="badge bg-info text-dark">
+                                    Internal
+                                </span>
+
+                            {% elif participation == "External" %}
+
+                                <span class="badge bg-warning text-dark">
+                                    External
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-secondary">
+                                    {{ participation or '-' }}
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
                         <!-- 6: Achievement -->
                         <td>
                             {{ certificate[6] or '-' }}
@@ -477,50 +485,6 @@
                         <!-- 8: Upload Date -->
                         <td>
                             {{ certificate[8] }}
-                        </td>
-
-
-                        <!-- 7: Certificate File -->
-                        <td>
-
-                            {% if certificate[7] %}
-
-                            <div class="action-buttons-small">
-
-                                <a
-                                    href="{{ url_for(
-                                        'view',
-                                        filename=certificate[7]
-                                    ) }}"
-                                    target="_blank"
-                                    class="view-btn"
-                                    title="View Certificate"
-                                >
-                                    <i class="bi bi-eye-fill"></i>
-                                </a>
-
-
-                                <a
-                                    href="{{ url_for(
-                                        'download',
-                                        filename=certificate[7]
-                                    ) }}"
-                                    class="download-btn"
-                                    title="Download Certificate"
-                                >
-                                    <i class="bi bi-download"></i>
-                                </a>
-
-                            </div>
-
-                            {% else %}
-
-                                <span class="text-muted">
-                                    No File
-                                </span>
-
-                            {% endif %}
-
                         </td>
 
                     </tr>
@@ -554,7 +518,7 @@
 </div>
 
 
-<!-- ================= SEARCH SCRIPT ================= -->
+<!-- SEARCH SCRIPT -->
 
 <script>
 

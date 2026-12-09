@@ -197,13 +197,9 @@
                     <tr>
 
                         <th>Register No</th>
-
                         <th>Student Name</th>
-
                         <th>Department</th>
-
                         <th>Batch</th>
-
                         <th>Email</th>
 
                     </tr>
@@ -218,14 +214,9 @@
                     <tr>
 
                         <td>{{ student[1] }}</td>
-
                         <td>{{ student[2] }}</td>
-
                         <td>{{ student[3] }}</td>
-
-                        <!-- BATCH -->
                         <td>{{ student[4] }}</td>
-
                         <td>{{ student[5] }}</td>
 
                     </tr>
@@ -297,21 +288,14 @@
                     <tr>
 
                         <th>Student</th>
-
                         <th>Department</th>
-
                         <th>Batch</th>
-
                         <th>Certificate</th>
-
                         <th>Category</th>
-
+                        <th>Participation Type</th>
                         <th>Achievement</th>
-
                         <th>Date</th>
-
                         <th>View</th>
-
                         <th>Download</th>
 
                     </tr>
@@ -345,20 +329,82 @@
                         <td>{{ certificate[4] }}</td>
 
 
-                        <!-- ACHIEVEMENT -->
+                        <!-- PARTICIPATION TYPE -->
                         <td>
 
-                            {% if certificate[5] %}
-                                {{ certificate[5] }}
+                            {% set participation = certificate[8] %}
+
+                            {% if participation == "Internal" %}
+
+                                <span style="
+                                    display:inline-block;
+                                    padding:6px 12px;
+                                    border-radius:20px;
+                                    background:#d1ecf1;
+                                    color:#0c5460;
+                                    font-weight:600;
+                                ">
+                                    Internal
+                                </span>
+
+                            {% elif participation == "External" %}
+
+                                <span style="
+                                    display:inline-block;
+                                    padding:6px 12px;
+                                    border-radius:20px;
+                                    background:#fff3cd;
+                                    color:#856404;
+                                    font-weight:600;
+                                ">
+                                    External
+                                </span>
+
                             {% else %}
-                                -
+
+                                <span style="
+                                    display:inline-block;
+                                    padding:6px 12px;
+                                    border-radius:20px;
+                                    background:#e9ecef;
+                                    color:#555;
+                                ">
+                                    {{ participation or '-' }}
+                                </span>
+
                             {% endif %}
 
                         </td>
 
 
-                        <!-- DATE -->
-                        <td>{{ certificate[7] }}</td>
+                        <!-- ACHIEVEMENT -->
+                        <td>
+                            {{ certificate[5] or '-' }}
+                        </td>
+
+
+                        <!-- DATE ONLY -->
+                        <td>
+
+                            {% if certificate[7] %}
+
+                                {% if certificate[7].strftime is defined %}
+
+                                    {{ certificate[7].strftime('%Y-%m-%d') }}
+
+                                {% else %}
+
+                                    {{ certificate[7][:10] }}
+
+                                {% endif %}
+
+                            {% else %}
+
+                                -
+
+                            {% endif %}
+
+                        </td>
 
 
                         <!-- VIEW -->
@@ -415,7 +461,7 @@
                     {% else %}
 
                     <tr>
-                        <td colspan="9" style="text-align:center;">
+                        <td colspan="10" style="text-align:center;">
                             No certificates found
                         </td>
                     </tr>

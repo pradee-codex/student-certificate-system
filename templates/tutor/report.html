@@ -421,6 +421,7 @@
                     <th>Batch</th>
                     <th>Certificate</th>
                     <th>Category</th>
+                    <th>Participation Type</th>
                     <th>Achievements</th>
                 </tr>
             </thead>
@@ -442,6 +443,37 @@
                     <td>{{ certificate[4] or '-' }}</td>
 
                     <td>{{ certificate[5] or '-' }}</td>
+
+                    <!-- PARTICIPATION TYPE -->
+
+                    <td>
+
+                        {% set participation = certificate[7] %}
+
+                        {% if participation == "Internal" %}
+
+                            <span class="badge bg-info text-dark">
+                                Internal
+                            </span>
+
+                        {% elif participation == "External" %}
+
+                            <span class="badge bg-warning text-dark">
+                                External
+                            </span>
+
+                        {% else %}
+
+                            <span class="badge bg-secondary">
+                                {{ participation or '-' }}
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+
+                    <!-- ACHIEVEMENTS -->
 
                     <td>
 
@@ -480,7 +512,7 @@
                 {% else %}
 
                 <tr>
-                    <td colspan="7" class="empty-row">
+                    <td colspan="8" class="empty-row">
                         No certificate records found.
                     </td>
                 </tr>

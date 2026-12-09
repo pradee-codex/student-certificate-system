@@ -543,6 +543,7 @@ def forgot_password():
 # ==========================================
 
 
+
 @app.route("/admin")
 def admin():
 
@@ -576,7 +577,9 @@ def admin():
                 s.get("email")
             ))
 
-        students.sort(key=lambda x: str(x[2] or "").lower())
+        students.sort(
+            key=lambda x: str(x[2] or "").lower()
+        )
 
 
         # ================= STUDENT MAP =================
@@ -607,7 +610,9 @@ def admin():
 
         for c in certificates_data:
 
-            student = student_map.get(str(c.get("student_id")))
+            student = student_map.get(
+                str(c.get("student_id"))
+            )
 
             if not student:
                 continue
@@ -617,16 +622,29 @@ def admin():
             )
 
             certificates.append((
+
                 student.get("student_name"),       # 0
+
                 student.get("department"),         # 1
-                student.get("batch"),              # 2 - YEAR -> BATCH
+
+                student.get("batch"),              # 2
+
                 c.get("certificate_title"),        # 3
+
                 category_name,                     # 4
+
                 c.get("achievement"),              # 5
+
                 c.get("certificate_file"),         # 6
-                c.get("upload_date")               # 7
+
+                c.get("upload_date"),               # 7
+
+                c.get("participation_type") or "-" # 8
+
             ))
 
+
+        # ================= SORT BY UPLOAD DATE =================
 
         certificates.sort(
             key=lambda x: str(x[7] or ""),
@@ -652,6 +670,7 @@ def admin():
         flash("Unable to load Admin Dashboard.")
 
         return redirect("/")
+
 
 # ==========================================
 # ADMIN PROFILE
@@ -743,8 +762,6 @@ def update_admin_profile():
 # ADMIN REPORT - FIRESTORE CORRECTED VERSION
 # ============================================================
 
-
-
 @app.route("/reports")
 def reports():
 
@@ -771,7 +788,6 @@ def reports():
             for doc in db.collection("certificate_categories").stream()
         ]
 
-
         # ================= STUDENT LOOKUP =================
 
         student_map = {
@@ -779,7 +795,6 @@ def reports():
             for s in students_data
             if s.get("student_id") is not None
         }
-
 
         # ================= CATEGORY LOOKUP =================
 
@@ -789,12 +804,10 @@ def reports():
             if c.get("category_id") is not None
         }
 
-
         # ================= TOTAL COUNTS =================
 
         total_students = len(students_data)
         total_certificates = len(certificates_data)
-
 
         # ================= DEPARTMENT REPORT =================
 
@@ -810,7 +823,6 @@ def reports():
 
         department_report = list(department_counts.items())
 
-
         # ================= BATCH REPORT =================
 
         batch_counts = {}
@@ -825,7 +837,6 @@ def reports():
             )
 
         batch_report = list(batch_counts.items())
-
 
         # ================= CATEGORY REPORT =================
 
@@ -843,7 +854,6 @@ def reports():
             )
 
         category_report = list(category_counts.items())
-
 
         # ================= CERTIFICATE DETAILS =================
 
@@ -871,10 +881,10 @@ def reports():
                 student.get("batch") or "",           # 3 BATCH
                 certificate.get("certificate_title", ""),  # 4
                 category_name,                        # 5
-                certificate.get("achievement", "")   # 6
+                certificate.get("achievement", ""),   # 6
+                certificate.get("participation_type") or "-"  # 7
 
             ))
-
 
         # ================= SORT BY REGISTER NUMBER =================
 
@@ -882,7 +892,6 @@ def reports():
             key=lambda row: str(row[0]),
             reverse=True
         )
-
 
         # ================= RENDER REPORT =================
 
@@ -896,7 +905,6 @@ def reports():
             certificates=certificates
         )
 
-
     except Exception as e:
 
         print("\n========== ADMIN REPORT ERROR ==========")
@@ -905,7 +913,6 @@ def reports():
         print("=========================================\n")
 
         return "Admin Report Error: " + str(e), 500
-
 
 # ==========================================================
 # ADMIN EXPORT EXCEL
@@ -1734,6 +1741,7 @@ def tutor_tuple_date(value):
 # TUTOR DASHBOARD
 # ============================================================
 
+
 @app.route("/tutor")
 def tutor():
 
@@ -1825,15 +1833,18 @@ def tutor():
         c = item["certificate"]
 
         certificates.append((
-            s.get("student_name", ""),
-            s.get("department", ""),
-            s.get("batch", ""),
-            c.get("certificate_title", ""),
-            item["category"],
-            c.get("achievement", ""),
-            s.get("profile_photo", ""),
-            c.get("upload_date", ""),
-            c.get("certificate_file", "")
+            s.get("student_name", ""),              # row[0]
+            s.get("department", ""),                # row[1]
+            s.get("batch", ""),                     # row[2]
+            c.get("certificate_title", ""),         # row[3]
+            item["category"],                       # row[4]
+            c.get("achievement", ""),               # row[5]
+            s.get("profile_photo", ""),              # row[6]
+            c.get("upload_date", ""),                # row[7]
+            c.get("certificate_file", ""),           # row[8]
+
+            # NEW: PARTICIPATION TYPE
+            c.get("participation_type") or "-"       # row[9]
         ))
 
     student_lookup = {
@@ -1986,6 +1997,7 @@ def tutor():
         student_achievement_report=student_achievement_report,
         student_chart_data=student_chart_data
     )
+
 # ============================================================
 # TUTOR PROFILE
 # ============================================================
@@ -2064,6 +2076,7 @@ def update_tutor_profile():
 # ============================================================
 # TUTOR REPORTS - FIRESTORE
 # ============================================================
+
 
 @app.route("/tutor_reports")
 def tutor_reports():
@@ -2148,8 +2161,9 @@ def tutor_reports():
     # 4 Certificate
     # 5 Category
     # 6 Achievement
-    # 7 Certificate File
-    # 8 Upload Date
+    # 7 Participation Type
+    # 8 Certificate File
+    # 9 Upload Date
     # --------------------------------------------------------
 
     certificates = []
@@ -2180,6 +2194,8 @@ def tutor_reports():
 
             c.get("achievement", ""),
 
+            c.get("participation_type") or "-",
+
             c.get("certificate_file", ""),
 
             c.get("upload_date", "")
@@ -2191,7 +2207,7 @@ def tutor_reports():
 
     def report_date_key(row):
 
-        value = row[8]
+        value = row[9]
 
         if hasattr(value, "timestamp"):
             try:
@@ -2241,7 +2257,6 @@ def tutor_reports():
         batch_report=batch_report,
         certificates=certificates
     )
-
 
 # ============================================================
 # TUTOR PDF EXPORT
@@ -3956,6 +3971,8 @@ def fs_department_certificates(department):
 # HOD DASHBOARD
 # ============================================================
 
+
+
 @app.route("/hod")
 def hod():
 
@@ -3970,7 +3987,7 @@ def hod():
         flash("HOD not found")
         return redirect("/")
 
-    department = hod_data.get("department")
+    department = str(hod_data.get("department") or "").strip()
 
     hod = (
         hod_data.get("hod_name"),
@@ -3978,68 +3995,108 @@ def hod():
         user_data.get("profile_photo", "")
     )
 
+    # ================= DEPARTMENT STUDENTS =================
+
     students_data = [
         student for student in fs_rows("students")
         if fs_same(student.get("department"), department)
     ]
+
+    # ================= DEPARTMENT TUTORS =================
 
     tutors_data = [
         tutor for tutor in fs_rows("tutors")
         if fs_same(tutor.get("department"), department)
     ]
 
+    # ================= DEPARTMENT CERTIFICATES =================
+
     certificate_data = fs_department_certificates(department)
+
+    # ================= TOTAL COUNTS =================
 
     total_students = len(students_data)
     total_tutors = len(tutors_data)
     total_certificates = len(certificate_data)
 
-    students = [
-        (
-            student.get("student_id"),
-            student.get("register_no"),
-            student.get("student_name"),
-            student.get("department"),
-            student.get("year"),
-            student.get("email"),
-            student.get("profile_photo")
-        )
-        for student in students_data
-    ]
+    # ================= STUDENT DETAILS =================
 
-    students.sort(key=lambda x: str(x[2] or "").lower())
+    students = []
+
+    for student in students_data:
+
+        student_id = student.get("student_id")
+
+        # Find certificates belonging to this student
+        student_certificates = [
+            certificate
+            for certificate, cert_student, category_name in certificate_data
+            if fs_same(cert_student.get("student_id"), student_id)
+        ]
+
+        # Get first certificate
+        first_certificate = (
+            student_certificates[0]
+            if student_certificates
+            else {}
+        )
+
+        students.append((
+            student.get("student_id"),                    # 0
+            student.get("register_no", ""),               # 1
+            student.get("student_name", ""),              # 2
+            student.get("department", ""),                # 3
+            student.get("batch") or "-",                  # 4
+            student.get("email", ""),                     # 5
+            student.get("profile_photo", ""),             # 6
+            first_certificate.get("certificate_file", "") # 7
+        ))
+
+    students.sort(
+        key=lambda x: str(x[2] or "").lower()
+    )
+
+    # ================= TUTOR DETAILS =================
 
     tutors = [
         (
-            tutor.get("tutor_name"),
-            tutor.get("department"),
-            tutor.get("class_year"),
-            tutor.get("section"),
-            tutor.get("email"),
-            tutor.get("profile_photo")
+            tutor.get("tutor_name", ""),
+            tutor.get("department", ""),
+            tutor.get("class_year", ""),
+            tutor.get("section", ""),
+            tutor.get("email", ""),
+            tutor.get("profile_photo", "")
         )
         for tutor in tutors_data
     ]
 
-    tutors.sort(key=lambda x: str(x[0] or "").lower())
+    tutors.sort(
+        key=lambda x: str(x[0] or "").lower()
+    )
 
-    certificates = [
-        (
-            student.get("student_name"),
-            student.get("department"),
-            student.get("year"),
-            certificate.get("certificate_title"),
-            category_name,
-            certificate.get("certificate_file"),
-            certificate.get("upload_date")
-        )
-        for certificate, student, category_name in certificate_data
-    ]
+    # ================= CERTIFICATE DETAILS =================
+
+    certificates = []
+
+    for certificate, student, category_name in certificate_data:
+
+        certificates.append((
+            student.get("student_name", ""),             # 0
+            student.get("department", ""),               # 1
+            student.get("batch") or "-",                 # 2
+            certificate.get("certificate_title", ""),    # 3
+            category_name or "Unknown",                  # 4
+            certificate.get("certificate_file", ""),     # 5
+            certificate.get("upload_date", ""),           # 6
+            certificate.get("participation_type") or "-" # 7
+        ))
 
     certificates.sort(
         key=lambda x: fs_date_sort(x[6]),
         reverse=True
     )
+
+    # ================= RENDER DASHBOARD =================
 
     return render_template(
         "hod/dashboard.html",
@@ -4051,6 +4108,263 @@ def hod():
         tutors=tutors,
         certificates=certificates
     )
+
+#==============================================================
+
+# =========================================================
+# GET GOOGLE DRIVE FILE ID
+# =========================================================
+
+def hod_get_drive_file_info(file_value):
+
+    if isinstance(file_value, dict):
+
+        file_id = file_value.get("id", "")
+        file_url = file_value.get("url", "")
+        file_name = file_value.get("name", "certificate")
+
+    else:
+
+        file_value = str(file_value or "").strip()
+
+        file_id = ""
+        file_url = file_value
+        file_name = "certificate"
+
+        if "drive.google.com" in file_value:
+
+            match = re.search(
+                r"/d/([a-zA-Z0-9_-]+)",
+                file_value
+            )
+
+            if match:
+                file_id = match.group(1)
+
+            if not file_id:
+                match = re.search(
+                    r"[?&]id=([a-zA-Z0-9_-]+)",
+                    file_value
+                )
+
+                if match:
+                    file_id = match.group(1)
+
+        else:
+            file_id = file_value
+
+    return file_id, file_url, file_name
+
+
+# =========================================================
+# HOD VIEW STUDENT CERTIFICATES
+# =========================================================
+
+
+@app.route("/hod_student_certificates/<register_no>")
+def hod_student_certificates(register_no):
+
+    if session.get("role") != "hod":
+        return redirect("/")
+
+    user_id = session.get("user_id")
+
+    hod_doc, hod_data, user_data = fs_get_hod_profile_data(user_id)
+
+    if not hod_data:
+        flash("HOD not found")
+        return redirect("/")
+
+    department = hod_data.get("department")
+
+    # Find student
+    student_doc = fs_find_by_field(
+        "students",
+        "register_no",
+        register_no
+    )
+
+    if not student_doc:
+        flash("Student not found")
+        return redirect("/hod")
+
+    student = student_doc.to_dict()
+
+    # Department security
+    if not fs_same(student.get("department"), department):
+        flash("Unauthorized access")
+        return redirect("/hod")
+
+    student_id = student.get("student_id")
+
+    # Get student's certificates
+    department_certificates = fs_department_certificates(department)
+
+    for certificate, cert_student, category_name in department_certificates:
+
+        if fs_same(cert_student.get("student_id"), student_id):
+
+            file_value = certificate.get("certificate_file")
+
+            if isinstance(file_value, dict):
+                file_value = (
+                    file_value.get("id")
+                    or file_value.get("url")
+                )
+
+            if file_value:
+                return redirect(
+                    url_for("view", filename=file_value)
+                )
+
+    flash("No certificates found for this student.")
+    return redirect("/hod")
+
+# =========================================================
+# HOD DOWNLOAD ONE STUDENT CERTIFICATES AS ZIP
+# =========================================================
+
+
+@app.route("/hod_download_student_certificates/<register_no>")
+def hod_download_student_certificates(register_no):
+
+    if session.get("role") != "hod":
+        return redirect("/")
+
+    user_id = session.get("user_id")
+    hod_doc, hod_data, user_data = fs_get_hod_profile_data(user_id)
+
+    if not hod_data:
+        flash("HOD not found")
+        return redirect("/")
+
+    department = hod_data.get("department")
+
+    student_doc = fs_find_by_field(
+        "students",
+        "register_no",
+        register_no
+    )
+
+    if not student_doc:
+        flash("Student not found")
+        return redirect("/hod")
+
+    student = student_doc.to_dict()
+
+    # Department security check
+    if not fs_same(student.get("department"), department):
+        flash("You are not authorized to download these certificates.")
+        return redirect("/hod")
+
+    student_id = student.get("student_id")
+
+    # Get only this student's certificates
+    department_certificates = fs_department_certificates(department)
+
+    student_certificates = []
+
+    for certificate, cert_student, category_name in department_certificates:
+        if fs_same(cert_student.get("student_id"), student_id):
+            student_certificates.append(certificate)
+
+    if not student_certificates:
+        flash("No certificates found for this student.")
+        return redirect("/hod")
+
+    try:
+        service = get_drive_service()
+        zip_buffer = io.BytesIO()
+
+        with zipfile.ZipFile(
+            zip_buffer,
+            "w",
+            zipfile.ZIP_DEFLATED
+        ) as zip_file:
+
+            downloaded_count = 0
+
+            for index, certificate in enumerate(student_certificates, start=1):
+
+                file_value = certificate.get("certificate_file")
+
+                file_id, file_url, file_name = hod_get_drive_file_info(
+                    file_value
+                )
+
+                if not file_id:
+                    print("HOD DOWNLOAD: Drive file ID missing:", file_value)
+                    continue
+
+                request = service.files().get_media(fileId=file_id)
+
+                file_buffer = io.BytesIO()
+
+                downloader = MediaIoBaseDownload(
+                    file_buffer,
+                    request
+                )
+
+                done = False
+
+                while not done:
+                    status, done = downloader.next_chunk()
+
+                file_buffer.seek(0)
+
+                safe_name = re.sub(
+                    r'[\\/*?:"<>|]',
+                    "_",
+                    str(file_name or "certificate")
+                )
+
+                if safe_name == "certificate":
+                    safe_name = (
+                        certificate.get("certificate_title")
+                        or f"certificate_{index}"
+                    )
+
+                safe_name = re.sub(
+                    r'[\\/*?:"<>|]',
+                    "_",
+                    str(safe_name)
+                )
+
+                if not safe_name.lower().endswith(
+                    (".pdf", ".jpg", ".jpeg", ".png")
+                ):
+                    safe_name += ".pdf"
+
+                zip_file.writestr(
+                    f"{index}_{safe_name}",
+                    file_buffer.getvalue()
+                )
+
+                downloaded_count += 1
+
+        if downloaded_count == 0:
+            flash("No downloadable Google Drive files found. Check Drive file IDs.")
+            return redirect("/hod")
+
+        zip_buffer.seek(0)
+
+        safe_register = re.sub(
+            r'[^a-zA-Z0-9_-]',
+            "_",
+            str(register_no)
+        )
+
+        return send_file(
+            zip_buffer,
+            mimetype="application/zip",
+            as_attachment=True,
+            download_name=f"{safe_register}_certificates.zip"
+        )
+
+    except Exception as e:
+        print("HOD CERTIFICATE DOWNLOAD ERROR:", str(e))
+        flash("Download failed. Please check the server logs.")
+        return redirect("/hod")
 
 
 # ============================================================
@@ -4166,6 +4480,7 @@ def update_hod_profile():
 # ============================================================
 # HOD REPORTS - FIRESTORE (BATCH WISE)
 # ============================================================
+
 
 @app.route("/hod_reports")
 def hod_reports():
@@ -4283,6 +4598,7 @@ def hod_reports():
     # 6 Achievement
     # 7 Certificate File
     # 8 Upload Date
+    # 9 Participation Type
     # =========================================
 
     certificates = []
@@ -4312,9 +4628,15 @@ def hod_reports():
 
             certificate.get("certificate_file", ""),
 
-            certificate.get("upload_date", "")
+            certificate.get("upload_date", ""),
+
+            certificate.get("participation_type") or "-"
 
         ))
+
+    # =========================================
+    # SORT BY UPLOAD DATE
+    # =========================================
 
     certificates.sort(
         key=lambda x: fs_date_sort(x[8]),
@@ -4340,7 +4662,6 @@ def hod_reports():
         category_report=category_report,
         certificates=certificates
     )
-
 
 # ============================================================
 # HOD EXPORT PDF - BATCH WISE
@@ -5707,6 +6028,7 @@ def st_make_leaderboard(students):
 # STUDENT DASHBOARD
 # =========================================================
 
+
 @app.route("/student")
 def student():
 
@@ -5735,6 +6057,7 @@ def student():
     categories = []
 
     for _, _, data in st_docs("certificate_categories"):
+
         categories.append((
             data.get("category_id"),
             data.get("category_name")
@@ -5754,11 +6077,20 @@ def student():
                 continue
 
             certificates.append((
+
                 cert.get("certificate_title"),
+
                 st_get_category(cert.get("category_id")),
+
                 cert.get("upload_date"),
+
                 cert.get("achievement"),
-                cert.get("certificate_file")
+
+                cert.get("certificate_file"),
+
+                # NEW: PARTICIPATION TYPE
+                cert.get("participation_type", "-")
+
             ))
 
         certificates.sort(
@@ -5772,6 +6104,7 @@ def student():
         certificates=certificates,
         categories=categories
     )
+
 
 
 # =========================================================
@@ -5948,8 +6281,6 @@ def update_student_profile():
 # UPLOAD CERTIFICATE
 # =========================================================
 
-
-
 @app.route("/upload_certificate", methods=["POST"])
 def upload_certificate():
 
@@ -5975,6 +6306,18 @@ def upload_certificate():
         category_id = request.form.get("category_id")
         certificate_title = request.form.get("certificate_title")
         achievement = request.form.get("achievement")
+
+        # ==================================
+        # PARTICIPATION TYPE
+        # ==================================
+
+        participation_type = request.form.get(
+            "participation_type"
+        )
+
+        if participation_type not in ["Internal", "External"]:
+            flash("Please select Internal or External participation")
+            return redirect("/student")
 
         file = request.files.get("certificate_file")
 
@@ -6010,7 +6353,12 @@ def upload_certificate():
             flash("Invalid certificate filename")
             return redirect("/student")
 
-        allowed_extensions = {".pdf", ".jpg", ".jpeg", ".png"}
+        allowed_extensions = {
+            ".pdf",
+            ".jpg",
+            ".jpeg",
+            ".png"
+        }
 
         extension = os.path.splitext(filename)[1].lower()
 
@@ -6036,13 +6384,21 @@ def upload_certificate():
         # SAVE TEMPORARILY
         # ==================================
 
-        upload_folder = os.path.join("uploads", "certificates")
+        upload_folder = os.path.join(
+            "uploads",
+            "certificates"
+        )
+
         os.makedirs(upload_folder, exist_ok=True)
 
         import uuid
 
         temp_name = str(uuid.uuid4()) + "_" + filename
-        filepath = os.path.join(upload_folder, temp_name)
+
+        filepath = os.path.join(
+            upload_folder,
+            temp_name
+        )
 
         file.save(filepath)
 
@@ -6055,7 +6411,10 @@ def upload_certificate():
         # GOOGLE DRIVE UPLOAD
         # ==================================
 
-        drive_result = upload_to_drive(filepath, filename)
+        drive_result = upload_to_drive(
+            filepath,
+            filename
+        )
 
         app.logger.info(
             "Google Drive upload result: %s",
@@ -6065,7 +6424,9 @@ def upload_certificate():
         certificate_file = drive_result.get("url")
 
         if not certificate_file:
-            raise Exception("Google Drive URL was not returned.")
+            raise Exception(
+                "Google Drive URL was not returned."
+            )
 
         # ==================================
         # FIRESTORE SAVE
@@ -6081,6 +6442,7 @@ def upload_certificate():
             "student_id": student_id,
             "category_id": int(category_id),
             "certificate_title": certificate_title,
+            "participation_type": participation_type,
             "achievement": achievement,
             "certificate_file": certificate_file,
             "upload_date": datetime.now()
@@ -6101,22 +6463,30 @@ def upload_certificate():
 
     except Exception as e:
 
-        app.logger.exception("CERTIFICATE UPLOAD FAILED")
+        app.logger.exception(
+            "CERTIFICATE UPLOAD FAILED"
+        )
 
-        flash("Certificate upload failed. Please try again.")
+        flash(
+            "Certificate upload failed. Please try again."
+        )
 
         return redirect("/student")
 
     finally:
 
         if filepath and os.path.exists(filepath):
+
             try:
                 os.remove(filepath)
+
             except Exception as e:
+
                 app.logger.warning(
                     "Temporary file delete failed: %s",
                     e
                 )
+
 
 
 
