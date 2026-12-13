@@ -1,214 +1,59 @@
-```html
+
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Manage Students</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          rel="stylesheet">
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
-          rel="stylesheet">
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/tutor.css') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutor.css') }}">
 
     <style>
-        .manage-page {
-            font-size: 13px;
+        .manage-page { font-size: 13px; }
+        .manage-page .topbar { padding: 14px 18px; margin-bottom: 15px; border-radius: 12px; }
+        .manage-page .topbar h2 { font-size: 21px; margin-bottom: 3px; }
+        .manage-page .topbar small { font-size: 10px; }
+        .manage-page .stats-row { margin-top: 5px !important; margin-bottom: 15px; }
+        .manage-page .stat-card { padding: 15px !important; min-height: 105px; border-radius: 12px; }
+        .manage-page .stat-card i { font-size: 24px !important; }
+        .manage-page .stat-card h3 { font-size: 22px !important; margin: 5px 0; }
+        .manage-page .stat-card p { font-size: 10px !important; margin-bottom: 0; }
+        .manage-page .card { margin-top: 15px !important; border-radius: 12px; }
+        .manage-page .card-header { padding: 11px 15px; }
+        .manage-page .card-header h4 { font-size: 15px; margin: 0; }
+        .manage-page .card-body { padding: 15px; }
+        .manage-page .form-label { font-size: 11px; font-weight: 600; margin-bottom: 4px; }
+        .manage-page .form-control, .manage-page .form-select {
+            min-height: 36px; padding: 6px 10px; font-size: 11px; border-radius: 6px;
         }
-
-        .manage-page .topbar {
-            padding: 14px 18px;
-            margin-bottom: 15px;
-            border-radius: 12px;
-        }
-
-        .manage-page .topbar h2 {
-            font-size: 21px;
-            margin-bottom: 3px;
-        }
-
-        .manage-page .topbar small {
-            font-size: 10px;
-        }
-
-        .manage-page .profile {
-            font-size: 12px;
-        }
-
-        .manage-page .stats-row {
-            margin-top: 5px !important;
-            margin-bottom: 15px;
-        }
-
-        .manage-page .stat-card {
-            padding: 15px !important;
-            min-height: 105px;
-            border-radius: 12px;
-        }
-
-        .manage-page .stat-card i {
-            font-size: 24px !important;
-        }
-
-        .manage-page .stat-card h3 {
-            font-size: 22px !important;
-            margin: 5px 0;
-        }
-
-        .manage-page .stat-card p {
-            font-size: 10px !important;
-            margin-bottom: 0;
-        }
-
-        .manage-page .card {
-            margin-top: 15px !important;
-            border-radius: 12px;
-        }
-
-        .manage-page .card-header {
-            padding: 11px 15px;
-        }
-
-        .manage-page .card-header h4 {
-            font-size: 15px;
-            margin: 0;
-        }
-
-        .manage-page .card-body {
-            padding: 15px;
-        }
-
-        .manage-page .form-label,
-        .manage-page label {
-            font-size: 11px;
-            font-weight: 600;
-            margin-bottom: 4px;
-        }
-
-        .manage-page .form-control,
-        .manage-page .form-select {
-            min-height: 36px;
-            padding: 6px 10px;
-            font-size: 11px;
-            border-radius: 6px;
-        }
-
-        .manage-page .form-control::placeholder {
-            font-size: 10px;
-        }
-
-        .manage-page .mb-4,
-        .manage-page .mb-3 {
-            margin-bottom: 12px !important;
-        }
-
-        .manage-page .btn-lg {
-            padding: 7px 20px !important;
-            font-size: 11px !important;
-            border-radius: 6px;
-        }
-
-        .manage-page .card-body small {
-            font-size: 9px;
-        }
-
-        .manage-page hr {
-            margin: 12px 0;
-        }
-
-        .manage-page .btn {
-            font-size: 10px;
-        }
-
-        .manage-page .btn-success {
-            padding: 8px 12px;
-            border-radius: 6px;
-        }
-
-        .manage-page #searchStudent {
-            width: 250px !important;
-            height: 34px;
-            padding: 6px 10px;
-            font-size: 10px;
-            border-radius: 6px;
-        }
-
-        .manage-page .table {
-            font-size: 10px;
-        }
-
-        .manage-page .table th {
-            font-size: 10px;
-            padding: 8px 7px;
-            white-space: nowrap;
-        }
-
-        .manage-page .table td {
-            font-size: 10px;
-            padding: 7px;
-            white-space: nowrap;
-        }
-
-        .manage-page .table tbody tr {
-            height: 38px;
-        }
-
-        .manage-page .table .btn-sm {
-            padding: 4px 7px;
-            font-size: 9px;
-            border-radius: 5px;
-        }
-
-        .manage-page .footer-text {
-            font-size: 9px;
-            padding: 5px;
-        }
-
-        @media (max-width: 992px) {
-            .manage-page #searchStudent {
-                width: 200px !important;
-            }
-        }
+        .manage-page .form-control::placeholder { font-size: 10px; }
+        .manage-page .mb-4, .manage-page .mb-3 { margin-bottom: 12px !important; }
+        .manage-page .btn-lg { padding: 7px 20px !important; font-size: 11px !important; border-radius: 6px; }
+        .manage-page .card-body small { font-size: 9px; }
+        .manage-page hr { margin: 12px 0; }
+        .manage-page .btn { font-size: 10px; }
+        .manage-page .btn-success { padding: 8px 12px; border-radius: 6px; }
+        .manage-page #searchStudent { width: 250px !important; height: 34px; padding: 6px 10px; font-size: 10px; border-radius: 6px; }
+        .manage-page .table { font-size: 10px; }
+        .manage-page .table th { font-size: 10px; padding: 8px 7px; white-space: nowrap; }
+        .manage-page .table td { font-size: 10px; padding: 7px; white-space: nowrap; }
+        .manage-page .table tbody tr { height: 38px; }
+        .manage-page .table .btn-sm { padding: 4px 7px; font-size: 9px; border-radius: 5px; }
 
         @media (max-width: 768px) {
-            .manage-page .topbar {
-                padding: 12px;
-            }
-
-            .manage-page .topbar h2 {
-                font-size: 18px;
-            }
-
-            .manage-page #searchStudent {
-                width: 180px !important;
-            }
-
-            .manage-page .card-body {
-                padding: 12px;
-            }
+            .manage-page .topbar { padding: 12px; }
+            .manage-page .topbar h2 { font-size: 18px; }
+            .manage-page #searchStudent { width: 180px !important; }
+            .manage-page .card-body { padding: 12px; }
         }
 
         @media (max-width: 576px) {
-            .manage-page #searchStudent {
-                width: 100% !important;
-                margin-top: 8px;
-            }
-
-            .manage-page .card-header {
-                flex-direction: column;
-                align-items: flex-start !important;
-                gap: 8px;
-            }
-
-            .manage-page .topbar h2 {
-                font-size: 17px;
-            }
+            .manage-page #searchStudent { width: 100% !important; margin-top: 8px; }
+            .manage-page .card-header { flex-direction: column; align-items: flex-start !important; gap: 8px; }
+            .manage-page .topbar h2 { font-size: 17px; }
         }
     </style>
 </head>
@@ -219,7 +64,6 @@
 
     <!-- SIDEBAR -->
     <aside class="sidebar">
-
         <div class="logo">
             <i class="bi bi-mortarboard-fill"></i>
             <h3>Tutor Panel</h3>
@@ -227,40 +71,18 @@
         </div>
 
         <ul>
-            <li>
-                <a href="/tutor">
-                    <i class="bi bi-speedometer2"></i>
-                    Dashboard
-                </a>
-            </li>
-
-            <li class="active">
-                <a href="/manage_student">
-                    <i class="bi bi-person-plus-fill"></i>
-                    Manage Students
-                </a>
-            </li>
-
-            <li>
-                <a href="/logout">
-                    <i class="bi bi-box-arrow-right"></i>
-                    Logout
-                </a>
-            </li>
+            <li><a href="/tutor"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
+            <li class="active"><a href="/manage_student"><i class="bi bi-person-plus-fill"></i> Manage Students</a></li>
+            <li><a href="/logout"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
         </ul>
-
     </aside>
 
     <!-- MAIN CONTENT -->
     <main class="main-content">
 
-        <!-- TOP BAR -->
         <div class="topbar">
             <div>
-                <h2>
-                    <i class="bi bi-people-fill"></i>
-                    Manage Students
-                </h2>
+                <h2><i class="bi bi-people-fill"></i> Manage Students</h2>
                 <small>Create Student Login Accounts</small>
             </div>
 
@@ -299,14 +121,11 @@
 
         </div>
 
-        <!-- CREATE STUDENT ACCOUNT -->
+        <!-- CREATE STUDENT -->
         <div class="card shadow-lg border-0">
 
             <div class="card-header">
-                <h4>
-                    <i class="bi bi-person-plus-fill"></i>
-                    Create Student Account
-                </h4>
+                <h4><i class="bi bi-person-plus-fill"></i> Create Student Account</h4>
             </div>
 
             <div class="card-body">
@@ -316,133 +135,82 @@
                     <div class="row">
 
                         <div class="col-lg-6 mb-4">
-                            <label class="form-label" for="student_name">
-                                Student Name
-                            </label>
+                            <label class="form-label" for="student_name">Student Name</label>
+                            <input type="text" id="student_name" name="student_name"
+                                   class="form-control" placeholder="Enter Student Name" required>
+                        </div>
 
-                            <input type="text"
-                                   id="student_name"
-                                   name="student_name"
+                        <div class="col-lg-6 mb-4">
+                            <label class="form-label" for="register_no">Register Number</label>
+                            <input type="text" id="register_no" name="register_no"
+                                   class="form-control" placeholder="Enter Register Number" required>
+                        </div>
+
+                        <div class="col-lg-6 mb-4">
+                            <label class="form-label" for="department">Department</label>
+                            <input type="text" id="department" name="department"
+                                   class="form-control" value="{{ department }}" readonly>
+                        </div>
+
+                        <!-- DYNAMIC BATCH -->
+                        <div class="col-lg-6 mb-4">
+                            <label class="form-label" for="batch">Batch</label>
+                            <input type="text" id="batch" name="batch"
                                    class="form-control"
-                                   placeholder="Enter Student Name"
+                                   placeholder="Example: 2026-2030"
+                                   pattern="[0-9]{4}-[0-9]{4}"
+                                   title="Enter batch like 2026-2030"
                                    required>
+                            <small class="text-muted">
+                                Enter any four-year batch. Example: 2026-2030.
+                            </small>
                         </div>
 
+                        <!-- SECTION -->
                         <div class="col-lg-6 mb-4">
-                            <label class="form-label" for="register_no">
-                                Register Number
-                            </label>
-
-                            <input type="text"
-                                   id="register_no"
-                                   name="register_no"
-                                   class="form-control"
-                                   placeholder="Enter Register Number"
-                                   required>
-                        </div>
-
-                        <div class="col-lg-6 mb-4">
-                            <label class="form-label" for="department">
-                                Department
-                            </label>
-
-                            <input type="text"
-                                   id="department"
-                                   name="department"
-                                   class="form-control"
-                                   value="{{ department }}"
-                                   readonly>
-                        </div>
-
-                        <!-- BATCH -->
-                        <div class="col-lg-6 mb-4">
-                            <label class="form-label" for="batch">
-                                Batch
-                            </label>
-
-                            <select id="batch"
-                                    name="batch"
-                                    class="form-select"
-                                    required>
-
-                                <option value="">Select Batch</option>
-                                <option value="2024-2028">2024-2028</option>
-                                <option value="2025-2029">2025-2029</option>
-                                <option value="2026-2030">2026-2030</option>
-                                <option value="2027-2031">2027-2031</option>
-                                <option value="2028-2032">2028-2032</option>
-
+                            <label class="form-label" for="section">Section</label>
+                            <select id="section" name="section" class="form-select" required>
+                                <option value="">Select Section</option>
+                                <option value="A">Section A</option>
+                                <option value="B">Section B</option>
+                                <option value="C">Section C</option>
+                                <option value="None">Section None</option>
                             </select>
                         </div>
 
                         <div class="col-lg-6 mb-4">
-                            <label class="form-label" for="email">
-                                Email Address
-                            </label>
-
-                            <input type="email"
-                                   id="email"
-                                   name="email"
-                                   class="form-control"
-                                   placeholder="Enter Email"
-                                   required>
+                            <label class="form-label" for="email">Email Address</label>
+                            <input type="email" id="email" name="email"
+                                   class="form-control" placeholder="Enter Email" required>
                         </div>
 
                         <div class="col-lg-6 mb-4">
-                            <label class="form-label" for="phone">
-                                Phone Number
-                            </label>
-
-                            <input type="text"
-                                   id="phone"
-                                   name="phone"
-                                   class="form-control"
-                                   placeholder="Enter 10 Digit Mobile Number"
-                                   maxlength="10"
-                                   pattern="[0-9]{10}"
-                                   required>
+                            <label class="form-label" for="phone">Phone Number</label>
+                            <input type="text" id="phone" name="phone"
+                                   class="form-control" placeholder="Enter 10 Digit Mobile Number"
+                                   maxlength="10" pattern="[0-9]{10}" required>
                         </div>
 
                         <div class="col-lg-6 mb-4">
-                            <label class="form-label" for="username">
-                                Username
-                            </label>
-
-                            <input type="text"
-                                   id="username"
-                                   name="username"
-                                   class="form-control"
-                                   placeholder="Create Username"
-                                   required>
+                            <label class="form-label" for="username">Username</label>
+                            <input type="text" id="username" name="username"
+                                   class="form-control" placeholder="Create Username" required>
                         </div>
 
                         <div class="col-lg-6 mb-4">
-                            <label class="form-label" for="password">
-                                Password
-                            </label>
-
-                            <input type="password"
-                                   id="password"
-                                   name="password"
-                                   class="form-control"
-                                   placeholder="Create Password"
-                                   required>
+                            <label class="form-label" for="password">Password</label>
+                            <input type="password" id="password" name="password"
+                                   class="form-control" placeholder="Create Password" required>
                         </div>
 
                         <div class="col-12 text-center">
-
-                            <button type="submit"
-                                    class="btn btn-success btn-lg">
-                                <i class="bi bi-person-plus-fill"></i>
-                                Create Student
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-person-plus-fill"></i> Create Student
                             </button>
 
-                            <a href="/tutor"
-                               class="btn btn-secondary btn-lg ms-2">
-                                <i class="bi bi-arrow-left-circle"></i>
-                                Back
+                            <a href="/tutor" class="btn btn-secondary btn-lg ms-2">
+                                <i class="bi bi-arrow-left-circle"></i> Back
                             </a>
-
                         </div>
 
                     </div>
@@ -451,51 +219,35 @@
             </div>
         </div>
 
-        <!-- IMPORT STUDENTS FROM EXCEL -->
+        <!-- EXCEL IMPORT -->
         <div class="card shadow-lg border-0">
 
             <div class="card-header bg-success text-white">
-                <h4>
-                    <i class="bi bi-file-earmark-excel-fill"></i>
-                    Import Students From Excel
-                </h4>
+                <h4><i class="bi bi-file-earmark-excel-fill"></i> Import Students From Excel</h4>
             </div>
 
             <div class="card-body">
 
-                <form action="/upload_students"
-                      method="POST"
-                      enctype="multipart/form-data">
+                <form action="/upload_students" method="POST" enctype="multipart/form-data">
 
                     <div class="row align-items-end">
 
                         <div class="col-lg-8">
-                            <label class="form-label" for="excel_file">
-                                Select Excel File
-                            </label>
+                            <label class="form-label" for="excel_file">Select Excel File</label>
 
-                            <input type="file"
-                                   id="excel_file"
-                                   name="excel_file"
-                                   class="form-control"
-                                   accept=".xlsx"
-                                   required>
+                            <input type="file" id="excel_file" name="excel_file"
+                                   class="form-control" accept=".xlsx" required>
 
-                            <small class="text-muted">
-                                Supported format: .xlsx
-                            </small>
-
+                            <small class="text-muted">Supported format: .xlsx</small>
                             <small class="d-block text-muted">
-                                Excel sheet-la Batch column irukkanum.
-                                Example: 2025-2029
+                                Excel sheet-la Batch and Section columns irukkanum.
+                                Example: 2026-2030 and A.
                             </small>
                         </div>
 
                         <div class="col-lg-4">
-                            <button type="submit"
-                                    class="btn btn-success w-100">
-                                <i class="bi bi-upload"></i>
-                                Upload &amp; Import Students
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="bi bi-upload"></i> Upload &amp; Import Students
                             </button>
                         </div>
 
@@ -509,17 +261,10 @@
         <div class="card shadow-lg border-0">
 
             <div class="card-header d-flex justify-content-between align-items-center">
+                <h4><i class="bi bi-people-fill"></i> Student List</h4>
 
-                <h4>
-                    <i class="bi bi-people-fill"></i>
-                    Student List
-                </h4>
-
-                <input type="text"
-                       id="searchStudent"
-                       class="form-control"
-                       placeholder="Search Student">
-
+                <input type="text" id="searchStudent"
+                       class="form-control" placeholder="Search Student">
             </div>
 
             <div class="card-body p-0">
@@ -556,10 +301,8 @@
                                 <td>{{ student[7] }}</td>
 
                                 <td class="text-center">
-
                                     <a href="/edit_student/{{ student[0] }}"
-                                       class="btn btn-warning btn-sm"
-                                       title="Edit Student">
+                                       class="btn btn-warning btn-sm" title="Edit Student">
                                         <i class="bi bi-pencil-square"></i>
                                     </a>
 
@@ -569,7 +312,12 @@
                                        onclick="return confirm('Are you sure you want to delete this student?');">
                                         <i class="bi bi-trash-fill"></i>
                                     </a>
-
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="9" class="text-center text-muted">
+                                    No students found.
                                 </td>
                             </tr>
                             {% endfor %}
@@ -582,7 +330,7 @@
         </div>
 
         <!-- FOOTER -->
-        <div class="text-center mt-3 mb-3 footer-text">
+        <div class="text-center mt-3 mb-3">
             <small class="text-muted">
                 © 2026 Student Certificate Management System |
                 Designed By PRADEEP From AIDS
@@ -592,17 +340,13 @@
     </main>
 </div>
 
-<!-- STUDENT SEARCH -->
 <script>
 document.getElementById("searchStudent").addEventListener("input", function () {
 
     const value = this.value.toLowerCase();
 
-    const rows = document.querySelectorAll("#studentTable tbody tr");
-
-    rows.forEach(function (row) {
-        const text = row.innerText.toLowerCase();
-        row.style.display = text.includes(value) ? "" : "none";
+    document.querySelectorAll("#studentTable tbody tr").forEach(function (row) {
+        row.style.display = row.innerText.toLowerCase().includes(value) ? "" : "none";
     });
 
 });
@@ -612,4 +356,3 @@ document.getElementById("searchStudent").addEventListener("input", function () {
 
 </body>
 </html>
-```

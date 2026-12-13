@@ -5,30 +5,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Edit Student</title>
 
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet">
-
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
-        rel="stylesheet">
-
-    <link
-        rel="stylesheet"
-        href="{{ url_for('static', filename='css/tutor.css') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutor.css') }}">
 </head>
 
 <body>
 
 <div class="wrapper">
 
-    <!-- SIDEBAR -->
-
     <aside class="sidebar">
-
         <div class="logo">
             <i class="bi bi-mortarboard-fill"></i>
             <h3>Tutor Panel</h3>
@@ -36,7 +24,6 @@
         </div>
 
         <ul>
-
             <li>
                 <a href="/tutor">
                     <i class="bi bi-speedometer2"></i>
@@ -57,246 +44,135 @@
                     Logout
                 </a>
             </li>
-
         </ul>
-
     </aside>
-
-
-    <!-- MAIN CONTENT -->
 
     <main class="main-content">
 
         <div class="card shadow-lg border-0">
 
             <div class="card-header bg-success text-white">
-
                 <h3>
                     <i class="bi bi-pencil-square"></i>
                     Edit Student Details
                 </h3>
-
             </div>
-
 
             <div class="card-body">
 
-                <form
-                    action="/update_student/{{ student[0] }}"
-                    method="POST">
+                <form action="/update_student/{{ student[0] }}" method="POST">
 
                     <div class="row">
 
-                        <!-- STUDENT NAME -->
-
                         <div class="col-md-6 mb-4">
-
-                            <label class="form-label">
-                                Student Name
-                            </label>
-
-                            <input
-                                type="text"
-                                name="student_name"
+                            <label class="form-label">Student Name</label>
+                            <input type="text" name="student_name"
                                 class="form-control"
-                                value="{{ student[1] }}"
-                                required>
-
+                                value="{{ student[1] }}" required>
                         </div>
 
-
-                        <!-- REGISTER NUMBER -->
-
                         <div class="col-md-6 mb-4">
-
-                            <label class="form-label">
-                                Register Number
-                            </label>
-
-                            <input
-                                type="text"
-                                name="register_no"
+                            <label class="form-label">Register Number</label>
+                            <input type="text" name="register_no"
                                 class="form-control"
-                                value="{{ student[2] }}"
-                                required>
-
+                                value="{{ student[2] }}" required>
                         </div>
 
-
-                        <!-- DEPARTMENT -->
-
                         <div class="col-md-6 mb-4">
-
-                            <label class="form-label">
-                                Department
-                            </label>
-
-                            <input
-                                type="text"
-                                name="department"
+                            <label class="form-label">Department</label>
+                            <input type="text" name="department"
                                 class="form-control"
-                                value="{{ student[3] }}"
-                                readonly>
-
+                                value="{{ student[3] }}" readonly>
                         </div>
-
-
-                        <!-- SECTION -->
-
-                        <div class="col-md-6 mb-4">
-
-                            <label class="form-label">
-                                Section
-                            </label>
-
-                            <select
-                                name="section"
-                                class="form-select"
-                                required>
-
-                                <option value="">
-                                    Select Section
-                                </option>
-
-                                <option
-                                    value="A"
-                                    {% if student[4] == 'A' %}selected{% endif %}>
-                                    A
-                                </option>
-
-                                <option
-                                    value="B"
-                                    {% if student[4] == 'B' %}selected{% endif %}>
-                                    B
-                                </option>
-
-                                <option
-                                    value="C"
-                                    {% if student[4] == 'C' %}selected{% endif %}>
-                                    C
-                                </option>
-
-                            </select>
-
-                        </div>
-
 
                         <!-- BATCH -->
 
-                       <!-- ================= BATCH ================= -->
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label">Batch</label>
+                            <input type="text"
+                                name="batch"
+                                class="form-control"
+                                value="{{ student[4] }}"
+                                placeholder="Example: 2026-2030"
+                                pattern="[0-9]{4}-[0-9]{4}"
+                                title="Enter batch in YYYY-YYYY format"
+                                required>
+                        </div>
 
-<div class="col-md-6 mb-4">
+                        <!-- EMAIL -->
 
-    <label class="form-label">
-        Batch
-    </label>
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label">Email Address</label>
+                            <input type="email"
+                                name="email"
+                                class="form-control"
+                                value="{{ student[5] }}"
+                                required>
+                        </div>
 
-    <select
-        name="batch"
-        class="form-select"
-        required>
-
-        <option value="">
-            Select Batch
-        </option>
-
-        <option value="2022-2026"
-            {% if student[5] == '2022-2026' %}selected{% endif %}>
-            2022-2026
-        </option>
-
-        <option value="2023-2027"
-            {% if student[5] == '2023-2027' %}selected{% endif %}>
-            2023-2027
-        </option>
-
-        <option value="2024-2028"
-            {% if student[5] == '2024-2028' %}selected{% endif %}>
-            2024-2028
-        </option>
-
-        <option value="2025-2029"
-            {% if student[5] == '2025-2029' %}selected{% endif %}>
-            2025-2029
-        </option>
-
-        <option value="2026-2030"
-            {% if student[5] == '2026-2030' %}selected{% endif %}>
-            2026-2030
-        </option>
-
-    </select>
-
-</div>
-
-
-                       
                         <!-- PHONE -->
 
                         <div class="col-md-6 mb-4">
-
-                            <label class="form-label">
-                                Phone Number
-                            </label>
-
-                            <input
-                                type="text"
+                            <label class="form-label">Phone Number</label>
+                            <input type="text"
                                 name="phone"
                                 class="form-control"
                                 value="{{ student[6] }}"
                                 maxlength="10"
                                 minlength="10"
+                                pattern="[0-9]{10}"
                                 required>
-
                         </div>
-
 
                         <!-- USERNAME -->
 
                         <div class="col-md-6 mb-4">
-
-                            <label class="form-label">
-                                Username
-                            </label>
-
-                            <input
-                                type="text"
+                            <label class="form-label">Username</label>
+                            <input type="text"
                                 name="username"
                                 class="form-control"
                                 value="{{ student[7] }}"
                                 required>
-
                         </div>
-                         <!-- EMAIL -->
+
+                        <!-- SECTION -->
 
                         <div class="col-md-6 mb-4">
+                            <label class="form-label">Section</label>
 
-                            <label class="form-label">
-                                Email Address
-                            </label>
+                            <select name="section" class="form-select" required>
 
-                            <input
-                                type="email"
-                                name="email"
-                                class="form-control"
-                                value="{{ student[8] }}"
-                                required>
+                                <option value="">Select Section</option>
 
+                                <option value="A"
+                                    {% if student[8] == 'A' %}selected{% endif %}>
+                                    A
+                                </option>
+
+                                <option value="B"
+                                    {% if student[8] == 'B' %}selected{% endif %}>
+                                    B
+                                </option>
+
+                                <option value="C"
+                                    {% if student[8] == 'C' %}selected{% endif %}>
+                                    C
+                                </option>
+
+                                <option value="D"
+                                    {% if student[8] == 'D' %}selected{% endif %}>
+                                    D
+                                </option>
+
+                            </select>
                         </div>
-
-
-
 
                         <!-- PASSWORD -->
 
                         <div class="col-md-6 mb-4">
+                            <label class="form-label">Password</label>
 
-                            <label class="form-label">
-                                Password
-                            </label>
-
-                            <input
-                                type="password"
+                            <input type="password"
                                 name="password"
                                 class="form-control"
                                 placeholder="Enter new password">
@@ -304,31 +180,22 @@
                             <small class="text-muted">
                                 Leave blank to keep the existing password.
                             </small>
-
                         </div>
-
 
                         <!-- BUTTONS -->
 
                         <div class="col-12 text-center mt-4">
 
-                            <button
-                                type="submit"
+                            <button type="submit"
                                 class="btn btn-success btn-lg px-5">
-
                                 <i class="bi bi-check-circle-fill"></i>
                                 Update Student
-
                             </button>
 
-
-                            <a
-                                href="/manage_student"
+                            <a href="/manage_student"
                                 class="btn btn-secondary btn-lg px-5 ms-3">
-
                                 <i class="bi bi-arrow-left-circle-fill"></i>
                                 Cancel
-
                             </a>
 
                         </div>
@@ -338,34 +205,21 @@
                 </form>
 
             </div>
-
         </div>
 
-
-        <!-- FOOTER -->
-
         <footer class="text-center mt-5 mb-3">
-
             <hr>
-
             <small class="text-muted">
-
                 © 2026 Student Certificate Management System |
                 Designed By PRADEEP From AIDS
-
             </small>
-
         </footer>
 
     </main>
 
 </div>
 
-
-<script
-    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
-</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
-
 </html>

@@ -2819,6 +2819,11 @@ def tutor_export_excel():
 # MANAGE STUDENTS
 # ============================================================
 
+
+# ============================================================
+# MANAGE STUDENTS
+# ============================================================
+
 @app.route("/manage_student")
 def manage_student():
 
@@ -2838,6 +2843,7 @@ def manage_student():
     )
 
     users = tutor_all("users")
+
     user_map = {
         str(u.get("id")): u.get("username", "")
         for u in users
@@ -2890,34 +2896,52 @@ def add_student():
     register_no = request.form.get("register_no", "").strip()
     department = request.form.get("department", "").strip()
     batch = request.form.get("batch", "").strip()
+    section = request.form.get("section", "").strip().upper()
     email = request.form.get("email", "").strip()
     phone = request.form.get("phone", "").strip()
     username = request.form.get("username", "").strip()
     password = request.form.get("password", "")
 
+    # BATCH VALIDATION
     try:
         start_year, end_year = map(int, batch.split("-"))
-        if end_year - start_year != 4:
+
+        if end_year - start_year != 4 or start_year >= end_year:
             raise ValueError
+
     except (ValueError, AttributeError):
-        flash("Please select a valid batch.")
+        flash("Please enter a valid four-year batch. Example: 2026-2030.")
         return redirect("/manage_student")
 
+    # REQUIRED FIELD VALIDATION
     if not all([
-        student_name, register_no, department,
-        email, phone, username, password
+        student_name,
+        register_no,
+        department,
+        batch,
+        section,
+        email,
+        phone,
+        username,
+        password
     ]):
         flash("Please fill in all required fields.")
+        return redirect("/manage_student")
+
+    if section not in ["A", "B", "C", "D"]:
+        flash("Please select a valid section.")
         return redirect("/manage_student")
 
     if not tutor_same(department, tutor_data.get("department")):
         flash("You can add students only in your department.")
         return redirect("/manage_student")
 
+    # DUPLICATE USERNAME
     if tutor_find("users", "username", username):
         flash("Username already exists.")
         return redirect("/manage_student")
 
+    # DUPLICATE REGISTER NUMBER
     if tutor_find("students", "register_no", register_no):
         flash("Register number already exists.")
         return redirect("/manage_student")
@@ -2925,6 +2949,7 @@ def add_student():
     user_id = tutor_next_id("users", "id")
     student_id = tutor_next_id("students", "student_id")
 
+    # CREATE USER
     db.collection("users").document(str(user_id)).set({
         "id": user_id,
         "username": username,
@@ -2936,6 +2961,7 @@ def add_student():
         "phone": phone
     })
 
+    # CREATE STUDENT
     db.collection("students").document(str(student_id)).set({
         "student_id": student_id,
         "user_id": user_id,
@@ -2944,7 +2970,7 @@ def add_student():
         "department": department,
         "year": start_year,
         "batch": batch,
-        "section": None,
+        "section": section,
         "email": email,
         "phone": phone,
         "profile_photo": ""
@@ -2965,6 +2991,9 @@ def delete_student(id):
         return redirect("/")
 
     tutor_data = tutor_get_details()
+
+    if not tutor_data:
+        return redirect("/manage_student")
 
     student = tutor_find("students", "student_id", id)
 
@@ -3003,6 +3032,10 @@ def edit_student(id):
         return redirect("/")
 
     tutor_data = tutor_get_details()
+
+    if not tutor_data:
+        return redirect("/manage_student")
+
     student = tutor_find("students", "student_id", id)
 
     if not student:
@@ -3026,7 +3059,8 @@ def edit_student(id):
         student.get("batch", ""),
         student.get("email", ""),
         student.get("phone", ""),
-        user.get("username", "") if user else ""
+        user.get("username", "") if user else "",
+        student.get("section", "")
     )
 
     return render_template(
@@ -3047,6 +3081,9 @@ def update_student(id):
 
     tutor_data = tutor_get_details()
 
+    if not tutor_data:
+        return redirect("/manage_student")
+
     student = tutor_find("students", "student_id", id)
 
     if not student:
@@ -3064,53 +3101,74 @@ def update_student(id):
     register_no = request.form.get("register_no", "").strip()
     department = request.form.get("department", "").strip()
     batch = request.form.get("batch", "").strip()
+    section = request.form.get("section", "").strip().upper()
     email = request.form.get("email", "").strip()
     phone = request.form.get("phone", "").strip()
     username = request.form.get("username", "").strip()
 
+    # BATCH VALIDATION
     try:
         start_year, end_year = map(int, batch.split("-"))
-        if end_year - start_year != 4:
+
+        if end_year - start_year != 4 or start_year >= end_year:
             raise ValueError
+
     except (ValueError, AttributeError):
-        flash("Please select a valid batch.")
+        flash("Please enter a valid four-year batch.")
         return redirect(f"/edit_student/{id}")
 
     if not all([
-        student_name, register_no, department,
-        email, phone, username
+        student_name,
+        register_no,
+        department,
+        batch,
+        section,
+        email,
+        phone,
+        username
     ]):
         flash("Please fill in all required fields.")
+        return redirect(f"/edit_student/{id}")
+
+    if section not in ["A", "B", "C", "D"]:
+        flash("Please select a valid section.")
         return redirect(f"/edit_student/{id}")
 
     if not tutor_same(department, tutor_data.get("department")):
         flash("You can update students only in your department.")
         return redirect(f"/edit_student/{id}")
 
+    # DUPLICATE REGISTER NUMBER
     duplicate_reg = tutor_find("students", "register_no", register_no)
+
     if duplicate_reg and str(duplicate_reg.get("student_id")) != str(id):
         flash("Register number already exists.")
         return redirect(f"/edit_student/{id}")
 
     user = tutor_find("users", "id", student.get("user_id"))
 
+    # DUPLICATE USERNAME
     duplicate_user = tutor_find("users", "username", username)
+
     if duplicate_user and (
         str(duplicate_user.get("id")) != str(student.get("user_id"))
     ):
         flash("Username already exists.")
         return redirect(f"/edit_student/{id}")
 
+    # UPDATE STUDENT FIRESTORE DOCUMENT
     tutor_ref("students", student).update({
         "student_name": student_name,
         "register_no": register_no,
         "department": department,
         "year": start_year,
         "batch": batch,
+        "section": section,
         "email": email,
         "phone": phone
     })
 
+    # UPDATE USER DOCUMENT
     if user:
         tutor_ref("users", user).update({
             "username": username,
@@ -3121,7 +3179,6 @@ def update_student(id):
 
     flash("Student updated successfully.")
     return redirect("/manage_student")
-
 
 # ============================================================
 # DOWNLOAD ALL TUTOR CERTIFICATES - GOOGLE DRIVE ZIP
@@ -3674,6 +3731,7 @@ def delete_category(id):
 # IMPORT STUDENTS FROM EXCEL
 # ============================================================
 
+
 @app.route("/upload_students", methods=["POST"])
 def upload_students():
 
@@ -3707,13 +3765,13 @@ def upload_students():
             engine="openpyxl"
         )
 
+        # Required Excel columns
         required_columns = [
             "Username",
             "Password",
             "Register Number",
             "Student Name",
             "Department",
-            "Year",
             "Section",
             "Email Address",
             "Phone Number"
@@ -3724,61 +3782,124 @@ def upload_students():
             if col not in df.columns
         ]
 
+        # Support Batch column, or old Year column
+        if "Batch" in df.columns:
+            batch_column = "Batch"
+        elif "Year" in df.columns:
+            batch_column = "Year"
+        else:
+            missing.append("Batch")
+
         if missing:
             flash("Excel columns missing: " + ", ".join(missing))
             return redirect("/manage_student")
 
         imported = 0
+        skipped = 0
 
         for _, row in df.iterrows():
 
-            username = str(row["Username"]).strip()
-            password = str(row["Password"]).strip()
-            register_no = str(row["Register Number"]).strip()
-            department = str(row["Department"]).strip()
+            def clean_value(value):
+                if pd.isna(value):
+                    return ""
+                return str(value).strip()
 
-            if not username or not register_no:
+            username = clean_value(row["Username"])
+            password = clean_value(row["Password"])
+            register_no = clean_value(row["Register Number"])
+            student_name = clean_value(row["Student Name"])
+            department = clean_value(row["Department"])
+            section = clean_value(row["Section"]).upper()
+            email = clean_value(row["Email Address"])
+            phone = clean_value(row["Phone Number"])
+            batch = clean_value(row[batch_column])
+
+            # Skip incomplete rows
+            if not all([
+                username,
+                password,
+                register_no,
+                student_name,
+                department,
+                batch,
+                section,
+                email,
+                phone
+            ]):
+                skipped += 1
                 continue
 
+            # Validate batch format
+            try:
+                start_year, end_year = map(int, batch.split("-"))
+
+                if (
+                    len(batch.split("-")) != 2
+                    or end_year - start_year != 4
+                ):
+                    skipped += 1
+                    continue
+
+            except (ValueError, TypeError):
+                skipped += 1
+                continue
+
+            # Validate section
+            if section not in ["A", "B", "C", "D"]:
+                skipped += 1
+                continue
+
+            # Tutor department validation
             if not tutor_same(
-                department, tutor_data.get("department")
+                department,
+                tutor_data.get("department")
             ):
+                skipped += 1
                 continue
 
+            # Duplicate register number check
             existing_student = tutor_find(
-                "students", "register_no", register_no
+                "students",
+                "register_no",
+                register_no
             )
 
             if existing_student:
+                skipped += 1
                 continue
 
-            user = tutor_find("users", "username", username)
+            # Duplicate username check
+            user = tutor_find(
+                "users",
+                "username",
+                username
+            )
 
             if user:
-                user_id = user.get("id")
-            else:
-                user_id = tutor_next_id("users", "id")
+                skipped += 1
+                continue
 
-                db.collection("users").document(
-                    str(user_id)
-                ).set({
-                    "id": user_id,
-                    "username": username,
-                    "password": generate_password_hash(password),
-                    "role": "student",
-                    "full_name": str(row["Student Name"]),
-                    "profile_photo": "",
-                    "email": str(row["Email Address"]),
-                    "phone": str(row["Phone Number"])
-                })
+            # Create user
+            user_id = tutor_next_id("users", "id")
 
-            student_id = tutor_next_id("students", "student_id")
+            db.collection("users").document(
+                str(user_id)
+            ).set({
+                "id": user_id,
+                "username": username,
+                "password": generate_password_hash(password),
+                "role": "student",
+                "full_name": student_name,
+                "profile_photo": "",
+                "email": email,
+                "phone": phone
+            })
 
-            year_value = row["Year"]
-            try:
-                year_value = int(year_value)
-            except (ValueError, TypeError):
-                year_value = str(year_value).strip()
+            # Create student
+            student_id = tutor_next_id(
+                "students",
+                "student_id"
+            )
 
             db.collection("students").document(
                 str(student_id)
@@ -3786,27 +3907,30 @@ def upload_students():
                 "student_id": student_id,
                 "user_id": user_id,
                 "register_no": register_no,
-                "student_name": str(row["Student Name"]).strip(),
+                "student_name": student_name,
                 "department": department,
-                "year": year_value,
-                "section": str(row["Section"]).strip(),
-                "batch": "",
-                "email": str(row["Email Address"]).strip(),
-                "phone": str(row["Phone Number"]).strip(),
+
+                # Batch and Section
+                "batch": batch,
+                "year": start_year,
+                "section": section,
+
+                "email": email,
+                "phone": phone,
                 "profile_photo": ""
             })
 
             imported += 1
 
-        flash(f"Students Imported Successfully. Total: {imported}")
+        flash(
+            f"Import completed! Imported: {imported}, Skipped: {skipped}"
+        )
 
     except Exception as e:
         print("UPLOAD STUDENTS ERROR:", str(e))
         flash("Unable to import students. Check Excel file format.")
 
     return redirect("/manage_student")
-
-
 # ============================================================
 # DOWNLOAD SAMPLE EXCEL - NO DATABASE
 # ============================================================
@@ -3823,8 +3947,6 @@ def download_sample_excel():
         "sample_certificate.xlsx",
         as_attachment=True
     )
-
-
 # ============================================================
 # EXPORT ZIP - LOCAL CERTIFICATE FILES
 # ============================================================
@@ -4245,7 +4367,6 @@ def fs_department_certificates(department):
 # ============================================================
 
 
-
 @app.route("/hod")
 def hod():
 
@@ -4300,14 +4421,12 @@ def hod():
 
         student_id = student.get("student_id")
 
-        # Find certificates belonging to this student
         student_certificates = [
             certificate
             for certificate, cert_student, category_name in certificate_data
             if fs_same(cert_student.get("student_id"), student_id)
         ]
 
-        # Get first certificate
         first_certificate = (
             student_certificates[0]
             if student_certificates
@@ -4315,14 +4434,14 @@ def hod():
         )
 
         students.append((
-            student.get("student_id"),                    # 0
-            student.get("register_no", ""),               # 1
-            student.get("student_name", ""),              # 2
-            student.get("department", ""),                # 3
-            student.get("batch") or "-",                  # 4
-            student.get("email", ""),                     # 5
-            student.get("profile_photo", ""),             # 6
-            first_certificate.get("certificate_file", "") # 7
+            student.get("student_id"),
+            student.get("register_no", ""),
+            student.get("student_name", ""),
+            student.get("department", ""),
+            student.get("batch") or "-",
+            student.get("email", ""),
+            student.get("profile_photo", ""),
+            first_certificate.get("certificate_file", "")
         ))
 
     students.sort(
@@ -4347,27 +4466,122 @@ def hod():
         key=lambda x: str(x[0] or "").lower()
     )
 
-    # ================= CERTIFICATE DETAILS =================
+    # ================= ALL CERTIFICATE DETAILS =================
 
     certificates = []
 
     for certificate, student, category_name in certificate_data:
 
         certificates.append((
-            student.get("student_name", ""),             # 0
-            student.get("department", ""),               # 1
-            student.get("batch") or "-",                 # 2
-            certificate.get("certificate_title", ""),    # 3
-            category_name or "Unknown",                  # 4
-            certificate.get("certificate_file", ""),     # 5
-            certificate.get("upload_date", ""),           # 6
-            certificate.get("participation_type") or "-" # 7
+            student.get("student_name", ""),
+            student.get("department", ""),
+            student.get("batch") or "-",
+            certificate.get("certificate_title", ""),
+            category_name or "Unknown",
+            certificate.get("certificate_file", ""),
+            str(certificate.get("upload_date") or ""),
+            certificate.get("participation_type") or "-",
+            certificate.get("achievement") or "-",
+            student.get("register_no", ""),
+            student.get("section") or "-"
         ))
 
     certificates.sort(
         key=lambda x: fs_date_sort(x[6]),
         reverse=True
     )
+
+    # ================= BATCH → SECTION → STUDENT → CERTIFICATES =================
+
+    batch_groups = {}
+
+    for student in students_data:
+
+        batch = str(student.get("batch") or "Unknown Batch").strip()
+        section = str(student.get("section") or "No Section").strip()
+
+        student_id = student.get("student_id")
+
+        # Find this student's certificates
+        student_certificate_list = []
+
+        for certificate, cert_student, category_name in certificate_data:
+
+            if fs_same(cert_student.get("student_id"), student_id):
+
+                student_certificate_list.append({
+                    "certificate_title": certificate.get("certificate_title", ""),
+                    "category": category_name or "Unknown",
+                    "participation_type": certificate.get("participation_type") or "-",
+                    "achievement": certificate.get("achievement") or "-",
+                    "upload_date": str(certificate.get("upload_date") or ""),
+                    "certificate_file": certificate.get("certificate_file", ""),
+                    "student_name": student.get("student_name", ""),
+                    "register_no": student.get("register_no", ""),
+                    "department": student.get("department", ""),
+                    "batch": batch,
+                    "section": section
+                })
+
+        # Sort student's certificates by date
+        student_certificate_list.sort(
+            key=lambda x: fs_date_sort(x["upload_date"]),
+            reverse=True
+        )
+
+        student_info = {
+            "student_id": student_id,
+            "student_name": student.get("student_name", ""),
+            "register_no": student.get("register_no", ""),
+            "department": student.get("department", ""),
+            "batch": batch,
+            "section": section,
+            "email": student.get("email", ""),
+            "profile_photo": student.get("profile_photo", ""),
+            "total_certificates": len(student_certificate_list),
+            "certificates": student_certificate_list
+        }
+
+        if batch not in batch_groups:
+            batch_groups[batch] = {}
+
+        if section not in batch_groups[batch]:
+            batch_groups[batch][section] = []
+
+        batch_groups[batch][section].append(student_info)
+
+    # ================= SORT BATCHES AND SECTIONS =================
+
+    batch_hierarchy = []
+
+    for batch_name in sorted(batch_groups.keys(), key=lambda x: x.lower()):
+
+        section_list = []
+
+        for section_name in sorted(
+            batch_groups[batch_name].keys(),
+            key=lambda x: x.lower()
+        ):
+
+            section_students = sorted(
+                batch_groups[batch_name][section_name],
+                key=lambda x: str(x["student_name"] or "").lower()
+            )
+
+            section_list.append({
+                "section": section_name,
+                "total_students": len(section_students),
+                "students": section_students
+            })
+
+        batch_hierarchy.append({
+            "batch": batch_name,
+            "total_sections": len(section_list),
+            "total_students": sum(
+                section["total_students"] for section in section_list
+            ),
+            "sections": section_list
+        })
 
     # ================= RENDER DASHBOARD =================
 
@@ -4379,7 +4593,8 @@ def hod():
         total_certificates=total_certificates,
         students=students,
         tutors=tutors,
-        certificates=certificates
+        certificates=certificates,
+        batch_hierarchy=batch_hierarchy
     )
 
 #==============================================================
