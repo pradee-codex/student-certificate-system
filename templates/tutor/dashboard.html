@@ -1,2412 +1,870 @@
+
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Tutor Dashboard</title>
-
-    <!-- BOOTSTRAP -->
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet">
-
-    <!-- BOOTSTRAP ICONS -->
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
-        rel="stylesheet">
-
-    <!-- GOOGLE FONT -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <link
-        href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
-        rel="stylesheet">
-
-    <!-- CHART JS -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-    <style>
-
-        /* =====================================================
-           GLOBAL
-        ===================================================== */
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Poppins', sans-serif;
-        }
-
-        body {
-            background: #eef2f7;
-            font-size: 13px;
-        }
-
-        .wrapper {
-            display: flex;
-            min-height: 100vh;
-        }
-
-
-        /* =====================================================
-           SIDEBAR
-        ===================================================== */
-
-        .sidebar {
-            width: 220px;
-            background: #198754;
-            color: white;
-            position: fixed;
-            height: 100vh;
-            overflow-y: auto;
-            box-shadow: 4px 0 15px rgba(0, 0, 0, .10);
-            z-index: 1000;
-        }
-
-        .logo {
-            padding: 18px;
-        }
-
-        .logo-img {
-            width: 60px;
-            height: 60px;
-            object-fit: contain;
-        }
-
-        .logo h2 {
-            font-size: 20px;
-            font-weight: 700;
-            margin-top: 7px;
-        }
-
-        .logo p {
-            font-size: 10px;
-            opacity: .8;
-            margin-bottom: 0;
-        }
-
-
-        /* =====================================================
-           PROFILE
-        ===================================================== */
-
-        .profile {
-            text-align: center;
-            padding: 8px 15px;
-        }
-
-        .profile-img {
-            width: 70px;
-            height: 70px;
-            border-radius: 50%;
-            border: 3px solid white;
-            object-fit: cover;
-            background: white;
-        }
-
-        .profile h4 {
-            margin-top: 8px;
-            font-size: 14px;
-            font-weight: 600;
-            margin-bottom: 5px;
-        }
-
-        .profile .badge {
-            font-size: 9px;
-            padding: 5px 8px;
-        }
-
-        .profile p {
-            margin-top: 6px;
-            margin-bottom: 0;
-            font-size: 10px;
-        }
-
-
-        /* =====================================================
-           SIDEBAR MENU
-        ===================================================== */
-
-        .sidebar ul {
-            list-style: none;
-            padding: 0;
-            margin-top: 15px;
-        }
-
-        .sidebar ul li {
-            margin: 4px 12px;
-        }
-
-        .sidebar ul li a {
-            display: block;
-            padding: 10px 13px;
-            color: white;
-            text-decoration: none;
-            border-radius: 8px;
-            font-size: 12px;
-            transition: .3s;
-        }
-
-        .sidebar ul li a:hover,
-        .sidebar ul li.active a {
-            background: white;
-            color: #198754;
-            font-weight: 600;
-        }
-
-        .sidebar ul li a i {
-            margin-right: 8px;
-            font-size: 13px;
-        }
-
-
-        /* =====================================================
-           MAIN CONTENT
-        ===================================================== */
-
-        .main-content {
-            margin-left: 220px;
-            width: calc(100% - 220px);
-            padding: 20px;
-        }
-
-
-        /* =====================================================
-           TOP BAR
-        ===================================================== */
-
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: white;
-            padding: 14px 20px;
-            border-radius: 12px;
-            box-shadow: 0 5px 18px rgba(0, 0, 0, .07);
-        }
-
-        .topbar h1 {
-            font-size: 22px;
-            font-weight: 600;
-            color: #198754;
-            margin-bottom: 3px;
-        }
-
-        .topbar p {
-            font-size: 11px;
-        }
-
-        .top-icons {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .icon-box {
-            width: 36px;
-            height: 36px;
-            background: #f5f5f5;
-            border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 15px;
-        }
-
-
-        /* =====================================================
-           DASHBOARD CARDS
-        ===================================================== */
-
-        .dashboard-card {
-            background: white;
-            padding: 18px;
-            border-radius: 13px;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, .07);
-            text-align: center;
-            transition: .3s;
-        }
-
-        .dashboard-card:hover {
-            transform: translateY(-3px);
-        }
-
-        .icon {
-            width: 55px;
-            height: 55px;
-            margin: auto;
-            border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 24px;
-            color: white;
-            margin-bottom: 10px;
-        }
-
-        .students {
-            background: #2563eb;
-        }
-
-        .certificates {
-            background: #16a34a;
-        }
-
-        .department {
-            background: #f59e0b;
-        }
-
-        .progress {
-            background: #7c3aed;
-        }
-
-        .dashboard-card h3 {
-            font-size: 14px;
-            font-weight: 600;
-            margin-bottom: 4px;
-        }
-
-        .dashboard-card h1 {
-            font-size: 24px;
-            font-weight: 600;
-            margin-bottom: 4px;
-        }
-
-        .dashboard-card p {
-            font-size: 10px;
-            margin-bottom: 0;
-        }
-
-
-        /* =====================================================
-           STUDENT SEARCH
-        ===================================================== */
-
-        .student-search-card {
-            background: white;
-            border-radius: 14px;
-            padding: 20px;
-            margin-top: 20px;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, .07);
-        }
-
-        .student-search-title {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-        }
-
-        .student-search-title h2 {
-            font-size: 18px;
-            font-weight: 600;
-            color: #198754;
-            margin-bottom: 3px;
-        }
-
-        .student-search-title p {
-            font-size: 10px;
-            color: #777;
-            margin: 0;
-        }
-
-
-        /* =====================================================
-           SEARCH INPUT
-        ===================================================== */
-
-        .student-search-box {
-            position: relative;
-            margin-bottom: 0;
-        }
-
-        .student-search-box i {
-            position: absolute;
-            left: 14px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #198754;
-            font-size: 15px;
-        }
-
-        .student-search-box input {
-            width: 100%;
-            height: 50px;
-            border: 1px solid #dfe5eb;
-            border-radius: 10px;
-            padding: 8px 15px 8px 42px;
-            font-size: 13px;
-            outline: none;
-        }
-
-        .student-search-box input:focus {
-            border-color: #198754;
-            box-shadow: 0 0 0 3px rgba(25, 135, 84, .10);
-        }
-
-
-        /* =====================================================
-           SEARCH ANALYTICS
-        ===================================================== */
-
-        #studentAnalytics {
-            display: none;
-            margin-top: 18px;
-        }
-
-
-        /* =====================================================
-           STUDENT RESULT
-        ===================================================== */
-
-        .student-result {
-            background: #f8fffb;
-            border: 1px solid #d8f3e4;
-            border-radius: 10px;
-            padding: 15px;
-            margin-bottom: 18px;
-        }
-
-        .student-result h4 {
-            font-size: 14px;
-            font-weight: 600;
-            color: #198754;
-            margin-bottom: 4px;
-        }
-
-        .student-result p {
-            font-size: 10px;
-            color: #666;
-            margin-bottom: 0;
-        }
-
-
-        /* =====================================================
-           MINI STATS
-        ===================================================== */
-
-        .student-mini-stats {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
-            margin-bottom: 20px;
-        }
-
-        .student-mini-stat {
-            padding: 15px;
-            border-radius: 11px;
-            background: #f8f9fa;
-            text-align: center;
-            border: 1px solid #edf0f2;
-        }
-
-        .student-mini-stat i {
-            font-size: 20px;
-            margin-bottom: 7px;
-            display: block;
-        }
-
-        .student-mini-stat h3 {
-            font-size: 20px;
-            font-weight: 600;
-            margin-bottom: 2px;
-        }
-
-        .student-mini-stat p {
-            font-size: 9px;
-            color: #777;
-            margin: 0;
-        }
-
-        .stat-total i,
-        .stat-total h3 {
-            color: #198754;
-        }
-
-        .stat-winner i,
-        .stat-winner h3 {
-            color: #f59e0b;
-        }
-
-        .stat-participated i,
-        .stat-participated h3 {
-            color: #2563eb;
-        }
-
-
-        /* =====================================================
-           CHARTS
-        ===================================================== */
-
-        .student-charts {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 18px;
-        }
-
-        .student-chart-box {
-            background: #fff;
-            border: 1px solid #edf0f2;
-            border-radius: 11px;
-            padding: 15px;
-            min-height: 300px;
-        }
-
-        .student-chart-box h5 {
-            font-size: 12px;
-            font-weight: 600;
-            margin-bottom: 12px;
-            color: #333;
-        }
-
-        .student-chart-container {
-            position: relative;
-            height: 245px;
-        }
-
-
-        /* =====================================================
-           EMPTY SEARCH
-        ===================================================== */
-
-        #studentEmpty {
-            display: none;
-            text-align: center;
-            padding: 30px 10px;
-            color: #888;
-            margin-top: 15px;
-        }
-
-        #studentEmpty i {
-            font-size: 35px;
-            display: block;
-            margin-bottom: 8px;
-            color: #adb5bd;
-        }
-
-        #studentEmpty p {
-            font-size: 11px;
-            margin: 0;
-        }
-
-
-        /* =====================================================
-           CERTIFICATE TABLE
-        ===================================================== */
-
-        .card {
-            background: white;
-        }
-
-        .card-body {
-            padding: 18px;
-        }
-
-        .certificate-header {
-            margin-bottom: 12px !important;
-        }
-
-        .certificate-header h2 {
-            font-size: 18px !important;
-            margin-bottom: 2px !important;
-        }
-
-        .certificate-header small {
-            font-size: 10px;
-        }
-
-
-        /* =====================================================
-           TABLE SEARCH
-        ===================================================== */
-
-        #searchInput {
-            width: 230px !important;
-            font-size: 11px;
-            padding: 7px 12px;
-        }
-
-        .certificate-header .btn {
-            font-size: 11px;
-            padding: 7px 14px !important;
-        }
-
-
-        /* =====================================================
-           TABLE
-        ===================================================== */
-
-        .table {
-            font-size: 11px;
-            margin-bottom: 0;
-        }
-
-        .table th {
-            white-space: nowrap;
-            font-size: 10px;
-            padding: 8px;
-            font-weight: 600;
-        }
-
-        .table td {
-            vertical-align: middle;
-            font-size: 10px;
-            padding: 8px;
-        }
-
-        .table td img {
-            width: 40px !important;
-            height: 40px !important;
-        }
-
-        .table h6 {
-            font-size: 10px;
-        }
-
-        .table small {
-            font-size: 8px;
-        }
-
-        .table .badge {
-            font-size: 8px;
-            padding: 5px 7px;
-        }
-
-        .table .btn {
-            font-size: 9px;
-            padding: 5px 8px;
-        }
-
-
-        /* =====================================================
-           FOOTER
-        ===================================================== */
-
-        footer {
-            margin-bottom: 20px;
-        }
-
-        footer .card-body {
-            padding: 14px 18px;
-        }
-
-        footer h5 {
-            font-size: 13px;
-        }
-
-        footer small {
-            font-size: 9px;
-        }
-
-
-        /* =====================================================
-           EXTRA
-        ===================================================== */
-
-        .rounded-4 {
-            border-radius: 12px !important;
-        }
-
-        .shadow-lg {
-            box-shadow: 0 5px 18px rgba(0, 0, 0, .07) !important;
-        }
-
-
-        /* =====================================================
-           RESPONSIVE
-        ===================================================== */
-
-        @media(max-width: 992px) {
-
-            .sidebar {
-                width: 200px;
-            }
-
-            .main-content {
-                margin-left: 200px;
-                width: calc(100% - 200px);
-                padding: 15px;
-            }
-        }
-
-        @media(max-width: 768px) {
-
-            .sidebar {
-                position: relative;
-                width: 100%;
-                height: auto;
-            }
-
-            .wrapper {
-                display: block;
-            }
-
-            .main-content {
-                margin-left: 0;
-                width: 100%;
-                padding: 12px;
-            }
-
-            .topbar {
-                flex-direction: column;
-                gap: 10px;
-                align-items: flex-start;
-            }
-
-            .topbar h1 {
-                font-size: 20px;
-            }
-
-            .certificate-header {
-                flex-direction: column;
-                gap: 10px;
-                align-items: stretch !important;
-            }
-
-            #searchInput {
-                width: 100% !important;
-            }
-
-            .student-mini-stats {
-                grid-template-columns: 1fr;
-            }
-
-            .student-charts {
-                grid-template-columns: 1fr;
-            }
-
-            .student-search-title {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 5px;
-            }
-        }
-
-    </style>
-
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tutor Dashboard</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif}
+body{background:#eef2f7;font-size:13px}
+.wrapper{display:flex;min-height:100vh}
+
+/* SIDEBAR */
+.sidebar{width:220px;background:#198754;color:white;position:fixed;height:100vh;overflow-y:auto;box-shadow:4px 0 15px rgba(0,0,0,.1);z-index:1000}
+.logo{padding:18px}
+.logo-img{width:60px;height:60px;object-fit:contain}
+.logo h2{font-size:20px;font-weight:700;margin-top:7px}
+.logo p{font-size:10px;opacity:.8;margin-bottom:0}
+.profile{text-align:center;padding:8px 15px}
+.profile-img{width:70px;height:70px;border-radius:50%;border:3px solid white;object-fit:cover;background:white}
+.profile h4{margin-top:8px;font-size:14px;font-weight:600;margin-bottom:5px}
+.profile .badge{font-size:9px;padding:5px 8px}
+.profile p{margin-top:6px;margin-bottom:0;font-size:10px}
+.sidebar ul{list-style:none;padding:0;margin-top:15px}
+.sidebar ul li{margin:4px 12px}
+.sidebar ul li a{display:block;padding:10px 13px;color:white;text-decoration:none;border-radius:8px;font-size:12px;transition:.3s}
+.sidebar ul li a:hover,.sidebar ul li.active a{background:white;color:#198754;font-weight:600}
+.sidebar ul li a i{margin-right:8px;font-size:13px}
+
+/* MAIN */
+.main-content{margin-left:220px;width:calc(100% - 220px);padding:20px}
+.topbar{display:flex;justify-content:space-between;align-items:center;background:white;padding:14px 20px;border-radius:12px;box-shadow:0 5px 18px rgba(0,0,0,.07)}
+.topbar h1{font-size:22px;font-weight:600;color:#198754;margin-bottom:3px}
+.topbar p{font-size:11px}
+.top-icons{display:flex;align-items:center;gap:8px}
+.icon-box{width:36px;height:36px;background:#f5f5f5;border-radius:50%;display:flex;justify-content:center;align-items:center;font-size:15px}
+
+/* DASHBOARD CARDS */
+.dashboard-card{background:white;padding:18px;border-radius:13px;box-shadow:0 6px 20px rgba(0,0,0,.07);text-align:center;transition:.3s}
+.dashboard-card:hover{transform:translateY(-3px)}
+.icon{width:55px;height:55px;margin:auto auto 10px;border-radius:50%;display:flex;justify-content:center;align-items:center;font-size:24px;color:white}
+.students{background:#2563eb}.certificates{background:#16a34a}.department{background:#f59e0b}.progress{background:#7c3aed}
+.dashboard-card h3{font-size:14px;font-weight:600;margin-bottom:4px}
+.dashboard-card h1{font-size:24px;font-weight:600;margin-bottom:4px}
+.dashboard-card p{font-size:10px;margin-bottom:0}
+
+/* SEARCH CARD */
+.student-search-card{background:white;border-radius:14px;padding:20px;margin-top:20px;box-shadow:0 6px 20px rgba(0,0,0,.07)}
+.student-search-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+.student-search-title h2{font-size:18px;font-weight:600;color:#198754;margin-bottom:3px}
+.student-search-title p{font-size:10px;color:#777;margin:0}
+
+/* BOTH DROPDOWN SEARCH BOXES */
+.autocomplete-box{position:relative;width:100%}
+.student-search-box{margin-bottom:0}
+.search-control{position:relative;width:100%}
+.student-search-box>.bi-search{position:absolute;left:14px;top:17px;color:#198754;font-size:15px;z-index:5;pointer-events:none}
+.autocomplete-input{width:100%;height:50px;border:1px solid #dfe5eb;border-radius:10px;padding:8px 48px 8px 42px;font-size:13px;outline:none;background:white}
+.autocomplete-input:focus{border-color:#198754;box-shadow:0 0 0 3px rgba(25,135,84,.1)}
+.dropdown-arrow{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:transparent;color:#198754;border-radius:50%;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:6}
+.dropdown-arrow:hover{background:#eaf8f0}
+.dropdown-arrow i{transition:transform .2s}
+.dropdown-arrow.active i{transform:rotate(180deg)}
+.autocomplete-suggestions{display:none;position:absolute;top:calc(100% + 5px);left:0;right:0;background:white;border:1px solid #dfe5eb;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.12);max-height:230px;overflow-y:auto;z-index:9999}
+.suggestion-item{width:100%;display:block;text-align:left;border:0;background:white;padding:11px 15px;font-size:12px;color:#333;cursor:pointer;transition:.2s}
+.suggestion-item:hover{background:#eaf8f0;color:#198754}
+.suggestion-item i{color:#198754;margin-right:8px}
+.no-suggestion{padding:12px 15px;color:#888;font-size:11px}
+
+/* ANALYTICS */
+#studentAnalytics{display:none;margin-top:18px}
+.student-result{background:#f8fffb;border:1px solid #d8f3e4;border-radius:10px;padding:15px;margin-bottom:18px}
+.student-result h4{font-size:14px;font-weight:600;color:#198754;margin-bottom:4px}
+.student-result p{font-size:10px;color:#666;margin-bottom:0}
+.student-mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.student-mini-stat{padding:15px;border-radius:11px;background:#f8f9fa;text-align:center;border:1px solid #edf0f2}
+.student-mini-stat i{font-size:20px;margin-bottom:7px;display:block}
+.student-mini-stat h3{font-size:20px;font-weight:600;margin-bottom:2px}
+.student-mini-stat p{font-size:9px;color:#777;margin:0}
+.stat-total i,.stat-total h3{color:#198754}
+.stat-winner i,.stat-winner h3{color:#f59e0b}
+.stat-participated i,.stat-participated h3{color:#2563eb}
+.student-charts{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.student-chart-box{background:#fff;border:1px solid #edf0f2;border-radius:11px;padding:15px;min-height:300px}
+.student-chart-box h5{font-size:12px;font-weight:600;margin-bottom:12px;color:#333}
+.student-chart-container{position:relative;height:245px}
+#studentEmpty{display:none;text-align:center;padding:30px 10px;color:#888;margin-top:15px}
+#studentEmpty i{font-size:35px;display:block;margin-bottom:8px;color:#adb5bd}
+#studentEmpty p{font-size:11px;margin:0}
+
+/* CERTIFICATE TABLE */
+.card{background:white}
+.card-body{padding:18px}
+.certificate-header{margin-bottom:12px!important}
+.certificate-header h2{font-size:18px!important;margin-bottom:2px!important}
+.certificate-header small{font-size:10px}
+#searchInput{width:230px;font-size:11px;padding:8px 42px 8px 15px;height:40px}
+.certificate-header .btn{font-size:11px;padding:7px 14px!important}
+.table{font-size:11px;margin-bottom:0}
+.table th{white-space:nowrap;font-size:10px;padding:8px;font-weight:600}
+.table td{vertical-align:middle;font-size:10px;padding:8px}
+.table td img{width:40px!important;height:40px!important}
+.table h6{font-size:10px}
+.table small{font-size:8px}
+.table .badge{font-size:8px;padding:5px 7px}
+.table .btn{font-size:9px;padding:5px 8px}
+
+/* FOOTER */
+footer{margin-bottom:20px}
+footer .card-body{padding:14px 18px}
+footer h5{font-size:13px}
+footer small{font-size:9px}
+.rounded-4{border-radius:12px!important}
+.shadow-lg{box-shadow:0 5px 18px rgba(0,0,0,.07)!important}
+
+/* RESPONSIVE */
+@media(max-width:992px){
+.sidebar{width:200px}
+.main-content{margin-left:200px;width:calc(100% - 200px);padding:15px}
+}
+@media(max-width:768px){
+.sidebar{position:relative;width:100%;height:auto}
+.wrapper{display:block}
+.main-content{margin-left:0;width:100%;padding:12px}
+.topbar{flex-direction:column;gap:10px;align-items:flex-start}
+.topbar h1{font-size:20px}
+.certificate-header{flex-direction:column;gap:10px;align-items:stretch!important}
+#searchInput{width:100%}
+.student-mini-stats{grid-template-columns:1fr}
+.student-charts{grid-template-columns:1fr}
+.student-search-title{flex-direction:column;align-items:flex-start;gap:5px}
+.certificate-header>div:last-child{flex-direction:column;align-items:stretch!important;gap:8px}
+}
+</style>
 </head>
 
-
 <body>
-
 <div class="wrapper">
 
-
-    <!-- =====================================================
-         SIDEBAR
-    ====================================================== -->
-
-    <div class="sidebar">
-
-        <!-- LOGO -->
-
-        <div class="logo text-center">
-
-            <img
-                src="{{ url_for('static', filename='uploads/hod/logo.png') }}"
-                class="logo-img"
-                alt="Logo"
-                onerror="this.style.display='none';">
-
-            <h2>SCMS</h2>
-
-            <p>
-                Certificate Management
-            </p>
-
-        </div>
-
-
-        <!-- PROFILE -->
-
-        <div class="profile">
-
-            {% if tutor[4] %}
-
-                <img
-                    src="{{ url_for('static', filename='uploads/profile/' ~ tutor[4]) }}"
-                    class="profile-img"
-                    onerror="this.src='{{ url_for('static', filename='uploads/profile/default.png') }}';">
-
-            {% else %}
-
-                <img
-                    src="{{ url_for('static', filename='uploads/profile/default.png') }}"
-                    class="profile-img">
-
-            {% endif %}
-
-
-            <h4>
-                {{ tutor[0] }}
-            </h4>
-
-            <span class="badge bg-light text-success">
-                Tutor
-            </span>
-
-            <p>
-                {{ tutor[1] }}
-            </p>
-
-        </div>
-
-
-        <!-- MENU -->
-
-        <ul>
-
-            <li class="active">
-                <a href="/tutor">
-                    <i class="bi bi-speedometer2"></i>
-                    Dashboard
-                </a>
-            </li>
-
-
-            <li>
-                <a href="/manage_student">
-                    <i class="bi bi-people-fill"></i>
-                    Students
-                </a>
-            </li>
-
-            <li>
-                <a href="/leaderboard">
-                    <i class="bi bi-trophy-fill"></i>
-                    Leaderboard
-                </a>
-            </li>
-
-            <li>
-                <a href="/tutor_reports">
-                    <i class="bi bi-bar-chart-fill"></i>
-                    Reports
-                </a>
-            </li>
-
-
-            <li>
-                <a href="/certificate_categories">
-                    <i class="bi bi-grid-fill"></i>
-                    Categories
-                </a>
-            </li>
-
-
-            <li>
-                <a href="/tutor_profile">
-                    <i class="bi bi-person-circle"></i>
-                    Profile
-                </a>
-            </li>
-
-
-            <li>
-                <a href="/logout">
-                    <i class="bi bi-box-arrow-right"></i>
-                    Logout
-                </a>
-            </li>
-
-        </ul>
-
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <div class="logo text-center">
+        <img src="{{ url_for('static', filename='uploads/hod/logo.png') }}" class="logo-img" alt="Logo" onerror="this.style.display='none';">
+        <h2>SCMS</h2>
+        <p>Certificate Management</p>
     </div>
 
-
-    <!-- =====================================================
-         MAIN CONTENT
-    ====================================================== -->
-
-    <div class="main-content">
-
-
-        <!-- TOP BAR -->
-
-        <div class="topbar">
-
-            <div>
-
-                <h1>
-                    Tutor Dashboard
-                </h1>
-
-                <p class="text-muted mb-0">
-                    Welcome,
-                    <b>
-                        {{ tutor[0] }}
-                    </b>
-                </p>
-
-            </div>
-
-
-            <div class="top-icons">
-
-                <div class="icon-box">
-                    <i class="bi bi-bell-fill"></i>
-                </div>
-
-                <div class="icon-box">
-                    <i class="bi bi-person-circle"></i>
-                </div>
-
-            </div>
-
-        </div>
-
-
-        <!-- =================================================
-             DASHBOARD CARDS
-        ================================================== -->
-
-        <div class="row mt-3 g-3">
-
-
-            <!-- TOTAL STUDENTS -->
-
-            <div class="col-lg-3 col-md-6">
-
-                <div class="dashboard-card">
-
-                    <div class="icon students">
-                        <i class="bi bi-people-fill"></i>
-                    </div>
-
-                    <h3>
-                        Total Students
-                    </h3>
-
-                    <h1>
-                        {{ total_students }}
-                    </h1>
-
-                    <p class="text-muted">
-                        Assigned Students
-                    </p>
-
-                </div>
-
-            </div>
-
-
-            <!-- CERTIFICATES -->
-
-            <div class="col-lg-3 col-md-6">
-
-                <div class="dashboard-card">
-
-                    <div class="icon certificates">
-                        <i class="bi bi-patch-check-fill"></i>
-                    </div>
-
-                    <h3>
-                        Certificates
-                    </h3>
-
-                    <h1>
-                        {{ total_certificates }}
-                    </h1>
-
-                    <p class="text-muted">
-                        Uploaded Certificates
-                    </p>
-
-                </div>
-
-            </div>
-
-
-            <!-- DEPARTMENT -->
-
-            <div class="col-lg-3 col-md-6">
-
-                <div class="dashboard-card">
-
-                    <div class="icon department">
-                        <i class="bi bi-building"></i>
-                    </div>
-
-                    <h3>
-                        Department
-                    </h3>
-
-                    <h1>
-                        {{ tutor[1] }}
-                    </h1>
-
-                    <p class="text-muted">
-                        Academic Department
-                    </p>
-
-                </div>
-
-            </div>
-
-
-            <!-- COMPLETION -->
-
-            <div class="col-lg-3 col-md-6">
-
-                <div class="dashboard-card">
-
-                    <div class="icon progress">
-                        <i class="bi bi-graph-up-arrow"></i>
-                    </div>
-
-                    <h3>
-                        Completion
-                    </h3>
-
-                    {% if total_students == 0 %}
-
-                        <h1>
-                            0%
-                        </h1>
-
-                    {% else %}
-
-                        <h1>
-                            {{
-                                ((total_certificates / total_students) * 100)
-                                | round
-                                | int
-                            }}%
-                        </h1>
-
-                    {% endif %}
-
-                    <p class="text-muted">
-                        Certificate Status
-                    </p>
-
-                </div>
-
-            </div>
-
-        </div>
-
-
-        <!-- =================================================
-             STUDENT CERTIFICATE SEARCH
-        ================================================== -->
-
-        <div class="student-search-card">
-
-
-            <!-- TITLE -->
-
-            <div class="student-search-title">
-
-                <div>
-
-                    <h2>
-                        <i class="bi bi-person-vcard-fill"></i>
-                        Student Certificate Search
-                    </h2>
-
-                    <p>
-                        Search a student to view certificate statistics
-                    </p>
-
-                </div>
-
-            </div>
-
-
-            <!-- SEARCH BOX -->
-
-            <div class="student-search-box">
-
-                <i class="bi bi-search"></i>
-
-                <input
-                    type="text"
-                    id="studentSearchInput"
-                    placeholder="Enter student name or register number..."
-                    autocomplete="off">
-
-            </div>
-
-
-            <!-- =================================================
-                 ANALYTICS
-            ================================================== -->
-
-            <div id="studentAnalytics">
-
-
-                <!-- STUDENT RESULT -->
-
-                <div
-                    class="student-result"
-                    id="studentResult">
-
-                    <h4 id="studentResultName">
-                        Student Name
-                    </h4>
-
-                    <p>
-                        Register No:
-                        <strong id="studentResultRegister">
-                            -
-                        </strong>
-                    </p>
-
-                </div>
-
-
-                <!-- MINI STATISTICS -->
-
-                <div class="student-mini-stats">
-
-
-                    <!-- TOTAL -->
-
-                    <div class="student-mini-stat stat-total">
-
-                        <i class="bi bi-award-fill"></i>
-
-                        <h3 id="totalCertificates">
-                            0
-                        </h3>
-
-                        <p>
-                            Total Certificates
-                        </p>
-
-                    </div>
-
-
-                    <!-- WINNER -->
-
-                    <div class="student-mini-stat stat-winner">
-
-                        <i class="bi bi-trophy-fill"></i>
-
-                        <h3 id="winnerCount">
-                            0
-                        </h3>
-
-                        <p>
-                            Winner
-                        </p>
-
-                    </div>
-
-
-                    <!-- PARTICIPATED -->
-
-                    <div class="student-mini-stat stat-participated">
-
-                        <i class="bi bi-people-fill"></i>
-
-                        <h3 id="participatedCount">
-                            0
-                        </h3>
-
-                        <p>
-                            Participated
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <!-- CHARTS -->
-
-                <div class="student-charts">
-
-
-                    <!-- CATEGORY -->
-
-                    <div class="student-chart-box">
-
-                        <h5>
-                            <i class="bi bi-pie-chart-fill"></i>
-                            Certificate Category Distribution
-                        </h5>
-
-                        <div class="student-chart-container">
-
-                            <canvas id="categoryChart"></canvas>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- ACHIEVEMENT -->
-
-                    <div class="student-chart-box">
-
-                        <h5>
-                            <i class="bi bi-bar-chart-fill"></i>
-                            Achievement Type
-                        </h5>
-
-                        <div class="student-chart-container">
-
-                            <canvas id="achievementChart"></canvas>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <!-- NO STUDENT -->
-
-            <div id="studentEmpty">
-
-                <i class="bi bi-person-x"></i>
-
-                <p>
-                    No student found.
-                    Please enter a valid student name or register number.
-                </p>
-
-            </div>
-
-        </div>
-
-
-        <!-- =================================================
-             STUDENT CERTIFICATES TABLE
-        ================================================== -->
-
-        <div class="card mt-3 shadow-lg border-0 rounded-4">
-
-            <div class="card-body">
-
-
-                <!-- TABLE HEADER -->
-
-                <div
-                    class="d-flex justify-content-between align-items-center mb-3 certificate-header">
-
-                    <div>
-
-                        <h2 class="text-success fw-bold">
-
-                            <i class="bi bi-award-fill"></i>
-
-                            Student Certificates
-
-                        </h2>
-
-                        <small class="text-muted">
-                            View and Download Student Certificates
-                        </small>
-
-                    </div>
-
-
-                    <div class="d-flex align-items-center">
-
-
-                        <!-- TABLE SEARCH -->
-
-                        <input
-                            type="text"
-                            id="searchInput"
-                            class="form-control rounded-pill me-2"
-                            placeholder="🔍 Search Student Name..."
-                            autocomplete="off">
-
-
-                        <!-- EXPORT ZIP -->
-
-                        <a
-                            href="/download_all_tutor"
-                            id="exportZipBtn"
-                            class="btn btn-success rounded-pill px-3">
-
-                            <i class="bi bi-download"></i>
-
-                            Export ZIP
-
-                        </a>
-
-                    </div>
-
-                </div>
-
-
-                <!-- TABLE -->
-
-                <div class="table-responsive">
-
-                    <table
-                        class="table table-hover align-middle"
-                        id="certificateTable">
-
-
-                        <thead class="table-success">
-
-                            <tr>
-
-                                <th>S.No</th>
-
-                                <th>Student Name</th>
-
-                                <th>Department</th>
-
-                                <th>Batch</th>
-
-                                <th>Certificate</th>
-
-                                <th>Category</th>
-
-                                <th>Participation Type</th>
-
-                                <th>Achievement</th>
-
-                                <th>View</th>
-
-                                <th>Download</th>
-
-                                <th>Delete</th>
-
-                            </tr>
-
-                        </thead>
-
-
-                        <tbody>
-
-                        {% if certificates %}
-
-                            {% for row in certificates %}
-
-                            <tr>
-
-                                <!-- S.NO -->
-
-                                <td>
-                                    {{ loop.index }}
-                                </td>
-
-
-                                <!-- STUDENT NAME -->
-
-                                <td>
-
-                                    <div>
-
-                                        <h6 class="mb-0 fw-bold">
-                                            {{ row[0] }}
-                                        </h6>
-
-                                        <small class="text-muted">
-
-                                            {% if row[7] %}
-                                                {{ row[7].strftime('%d-%m-%Y') }}
-                                            {% endif %}
-
-                                        </small>
-
-                                    </div>
-
-                                </td>
-
-
-                                <!-- DEPARTMENT -->
-
-                                <td>
-
-                                    <span class="badge bg-primary">
-                                        {{ row[1] }}
-                                    </span>
-
-                                </td>
-
-
-                                <!-- YEAR -->
-
-                                <td>
-                                    {{ row[2] }}
-                                </td>
-
-
-                                <!-- CERTIFICATE -->
-
-                                <td>
-
-                                    <b>
-                                        {{ row[3] }}
-                                    </b>
-
-                                </td>
-
-
-                                <!-- CATEGORY -->
-
-                                <td>
-
-                                    <span class="badge bg-success">
-                                        {{ row[4] }}
-                                    </span>
-
-                                </td>
-
-
-                                <!-- PARTICIPATION TYPE -->
-
-                                <td>
-
-                                    {% if row|length > 9 and row[9] == "Internal" %}
-
-                                        <span class="badge bg-info text-dark">
-                                            Internal
-                                        </span>
-
-                                    {% elif row|length > 9 and row[9] == "External" %}
-
-                                        <span class="badge bg-warning text-dark">
-                                            External
-                                        </span>
-
-                                    {% else %}
-
-                                        <span class="badge bg-secondary">
-                                            -
-                                        </span>
-
-                                    {% endif %}
-
-                                </td>
-
-
-                                <!-- ACHIEVEMENT -->
-
-                                <td>
-
-                                    {% if row[5] == "Winner" %}
-
-                                        <span class="badge bg-success">
-                                            🏆 Winner
-                                        </span>
-
-                                    {% elif row[5] == "Runner" %}
-
-                                        <span class="badge bg-warning text-dark">
-                                            🥈 Runner
-                                        </span>
-
-                                    {% elif row[5] == "Participated" %}
-
-                                        <span class="badge bg-primary">
-                                            🎖 Participated
-                                        </span>
-
-                                    {% else %}
-
-                                        <span class="badge bg-secondary">
-                                            📜 Others
-                                        </span>
-
-                                    {% endif %}
-
-                                </td>
-
-
-                                <!-- VIEW -->
-
-                                <td>
-
-                                    {% if row[8] %}
-
-                                        <a
-                                            href="{{ url_for('view', filename=row[8]) }}"
-                                            class="btn btn-primary btn-sm"
-                                            target="_blank"
-                                            rel="noopener noreferrer">
-
-                                            <i class="bi bi-eye-fill"></i>
-                                            View
-
-                                        </a>
-
-                                    {% else %}
-
-                                        <span class="text-muted">
-                                            No File
-                                        </span>
-
-                                    {% endif %}
-
-                                </td>
-
-
-                                <!-- DOWNLOAD -->
-
-                                <td>
-
-                                    {% if row[8] %}
-
-                                        <a
-                                            href="{{ url_for('download', filename=row[8]) }}"
-                                            class="btn btn-success btn-sm">
-
-                                            <i class="bi bi-download"></i>
-                                            Download
-
-                                        </a>
-
-                                    {% else %}
-
-                                        <span class="text-muted">
-                                            No File
-                                        </span>
-
-                                    {% endif %}
-
-                                </td>
-
-
-                                <!-- DELETE -->
-
-                                <td>
-
-                                    {% if row[8] %}
-
-                                        <form
-                                            action="{{ url_for('delete_certificate', filename=row[8]) }}"
-                                            method="POST"
-                                            style="display: inline;"
-                                            onsubmit="return confirm('Are you sure you want to delete this certificate?');">
-
-                                            <button
-                                                type="submit"
-                                                class="btn btn-danger btn-sm"
-                                                title="Delete Certificate">
-
-                                                <i class="bi bi-trash-fill"></i>
-                                                Delete
-
-                                            </button>
-
-                                        </form>
-
-                                    {% else %}
-
-                                        <span class="text-muted">
-                                            No File
-                                        </span>
-
-                                    {% endif %}
-
-                                </td>
-
-                            </tr>
-
-                            {% endfor %}
-
-
-                        {% else %}
-
-
-                            <tr>
-
-                                <td
-                                    colspan="11"
-                                    class="text-center p-4">
-
-                                    <img
-                                        src="{{ url_for('static', filename='images/no_data.png') }}"
-                                        width="120">
-
-                                    <br>
-                                    <br>
-
-                                    <h4 style="font-size: 16px;">
-                                        No Certificates Found
-                                    </h4>
-
-                                    <p
-                                        class="text-muted"
-                                        style="font-size: 10px;">
-
-                                        No student certificates have been uploaded.
-
-                                    </p>
-
-                                </td>
-
-                            </tr>
-
-
-                        {% endif %}
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-            </div>
-
-        </div>
-
-
-        <!-- =================================================
-             FOOTER
-        ================================================== -->
-
-        <footer class="mt-4">
-
-            <div class="card border-0 shadow-sm">
-
-                <div class="card-body">
-
-                    <div class="row align-items-center">
-
-
-                        <div class="col-md-6">
-
-                            <h5 class="text-success mb-1">
-
-                                <i class="bi bi-award-fill"></i>
-
-                                Student Certificate Management System
-
-                            </h5>
-
-                            <small class="text-muted">
-                                Tutor Dashboard
-                            </small>
-
-                        </div>
-
-
-                        <div class="col-md-6 text-end">
-
-                            <small class="text-muted">
-
-                                © 2026 Student Certificate Management System |
-                                Designed By PRADEEP From AIDS
-
-                            </small>
-
-                        </div>
-
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </footer>
-
+    <div class="profile">
+        {% if tutor[4] %}
+        <img src="{{ url_for('static', filename='uploads/profile/' ~ tutor[4]) }}" class="profile-img" onerror="this.src='{{ url_for('static', filename='uploads/profile/default.png') }}';">
+        {% else %}
+        <img src="{{ url_for('static', filename='uploads/profile/default.png') }}" class="profile-img">
+        {% endif %}
+        <h4>{{ tutor[0] }}</h4>
+        <span class="badge bg-light text-success">Tutor</span>
+        <p>{{ tutor[1] }}</p>
     </div>
 
+    <ul>
+        <li class="active"><a href="/tutor"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
+        <li><a href="/manage_student"><i class="bi bi-people-fill"></i> Students</a></li>
+        <li><a href="/leaderboard"><i class="bi bi-trophy-fill"></i> Leaderboard</a></li>
+        <li><a href="/tutor_reports"><i class="bi bi-bar-chart-fill"></i> Reports</a></li>
+        <li><a href="/certificate_categories"><i class="bi bi-grid-fill"></i> Categories</a></li>
+        <li><a href="/tutor_profile"><i class="bi bi-person-circle"></i> Profile</a></li>
+        <li><a href="/logout"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
+    </ul>
 </div>
 
+<!-- MAIN CONTENT -->
+<div class="main-content">
 
-<!-- =====================================================
-     STUDENT SEARCH + ANALYTICS SCRIPT
-====================================================== -->
+    <div class="topbar">
+        <div>
+            <h1>Tutor Dashboard</h1>
+            <p class="text-muted mb-0">Welcome, <b>{{ tutor[0] }}</b></p>
+        </div>
+        <div class="top-icons">
+            <div class="icon-box"><i class="bi bi-bell-fill"></i></div>
+            <div class="icon-box"><i class="bi bi-person-circle"></i></div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD CARDS -->
+    <div class="row mt-3 g-3">
+        <div class="col-lg-3 col-md-6">
+            <div class="dashboard-card">
+                <div class="icon students"><i class="bi bi-people-fill"></i></div>
+                <h3>Total Students</h3>
+                <h1>{{ total_students }}</h1>
+                <p class="text-muted">Assigned Students</p>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="dashboard-card">
+                <div class="icon certificates"><i class="bi bi-patch-check-fill"></i></div>
+                <h3>Certificates</h3>
+                <h1>{{ total_certificates }}</h1>
+                <p class="text-muted">Uploaded Certificates</p>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="dashboard-card">
+                <div class="icon department"><i class="bi bi-building"></i></div>
+                <h3>Department</h3>
+                <h1>{{ tutor[1] }}</h1>
+                <p class="text-muted">Academic Department</p>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="dashboard-card">
+                <div class="icon progress"><i class="bi bi-graph-up-arrow"></i></div>
+                <h3>Completion</h3>
+                {% if total_students == 0 %}
+                <h1>0%</h1>
+                {% else %}
+                <h1>{{ ((total_certificates / total_students) * 100) | round | int }}%</h1>
+                {% endif %}
+                <p class="text-muted">Certificate Status</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- FIRST SEARCH: NAME + REGISTER NUMBER -->
+    <div class="student-search-card">
+        <div class="student-search-title">
+            <div>
+                <h2><i class="bi bi-person-vcard-fill"></i> Student Certificate Search</h2>
+                <p>Select a student to view certificate statistics</p>
+            </div>
+        </div>
+
+        <div class="student-search-box autocomplete-box">
+            <i class="bi bi-search"></i>
+            <input type="text" id="studentSearchInput" class="autocomplete-input" placeholder="Search student name or register number..." autocomplete="off">
+
+            <button type="button" class="dropdown-arrow" id="studentDropdownBtn" aria-label="Show students">
+                <i class="bi bi-chevron-down"></i>
+            </button>
+
+            <div id="studentSuggestions" class="autocomplete-suggestions"></div>
+        </div>
+
+        <!-- ANALYTICS -->
+        <div id="studentAnalytics">
+            <div class="student-result">
+                <h4 id="studentResultName">Student Name</h4>
+                <p>Register No: <strong id="studentResultRegister">-</strong></p>
+            </div>
+
+            <div class="student-mini-stats">
+                <div class="student-mini-stat stat-total">
+                    <i class="bi bi-award-fill"></i>
+                    <h3 id="totalCertificates">0</h3>
+                    <p>Total Certificates</p>
+                </div>
+                <div class="student-mini-stat stat-winner">
+                    <i class="bi bi-trophy-fill"></i>
+                    <h3 id="winnerCount">0</h3>
+                    <p>Winner</p>
+                </div>
+                <div class="student-mini-stat stat-participated">
+                    <i class="bi bi-people-fill"></i>
+                    <h3 id="participatedCount">0</h3>
+                    <p>Participated</p>
+                </div>
+            </div>
+
+            <div class="student-charts">
+                <div class="student-chart-box">
+                    <h5><i class="bi bi-pie-chart-fill"></i> Certificate Category Distribution</h5>
+                    <div class="student-chart-container"><canvas id="categoryChart"></canvas></div>
+                </div>
+                <div class="student-chart-box">
+                    <h5><i class="bi bi-bar-chart-fill"></i> Achievement Type</h5>
+                    <div class="student-chart-container"><canvas id="achievementChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="studentEmpty">
+            <i class="bi bi-person-x"></i>
+            <p>No student found. Please select a valid student.</p>
+        </div>
+    </div>
+
+    <!-- CERTIFICATE TABLE -->
+    <div class="card mt-3 shadow-lg border-0 rounded-4">
+        <div class="card-body">
+
+            <div class="d-flex justify-content-between align-items-center mb-3 certificate-header">
+                <div>
+                    <h2 class="text-success fw-bold"><i class="bi bi-award-fill"></i> Student Certificates</h2>
+                    <small class="text-muted">View and Download Student Certificates</small>
+                </div>
+
+                <div class="d-flex align-items-center">
+                    <!-- SECOND SEARCH: NAME ONLY -->
+                    <div class="autocomplete-box me-2">
+                        <div class="search-control">
+                            <input type="text" id="searchInput" class="form-control rounded-pill" placeholder="Search student name..." autocomplete="off">
+                            <button type="button" class="dropdown-arrow" id="tableDropdownBtn" aria-label="Show student names">
+                                <i class="bi bi-chevron-down"></i>
+                            </button>
+                        </div>
+                        <div id="tableSuggestions" class="autocomplete-suggestions"></div>
+                    </div>
+
+                    <a href="/download_all_tutor" id="exportZipBtn" class="btn btn-success rounded-pill px-3">
+                        <i class="bi bi-download"></i> Export ZIP
+                    </a>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle" id="certificateTable">
+                    <thead class="table-success">
+                        <tr>
+                            <th>S.No</th>
+                            <th>Student Name</th>
+                            <th>Department</th>
+                            <th>Batch</th>
+                            <th>Certificate</th>
+                            <th>Category</th>
+                            <th>Participation Type</th>
+                            <th>Achievement</th>
+                            <th>View</th>
+                            <th>Download</th>
+                            <th>Delete</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                    {% if certificates %}
+                        {% for row in certificates %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>
+                                <div>
+                                    <h6 class="mb-0 fw-bold">{{ row[0] }}</h6>
+                                    <small class="text-muted">
+                                        {% if row[7] %}{{ row[7].strftime('%d-%m-%Y') }}{% endif %}
+                                    </small>
+                                </div>
+                            </td>
+                            <td><span class="badge bg-primary">{{ row[1] }}</span></td>
+                            <td>{{ row[2] }}</td>
+                            <td><b>{{ row[3] }}</b></td>
+                            <td><span class="badge bg-success">{{ row[4] }}</span></td>
+                            <td>
+                                {% if row|length > 9 and row[9] == "Internal" %}
+                                <span class="badge bg-info text-dark">Internal</span>
+                                {% elif row|length > 9 and row[9] == "External" %}
+                                <span class="badge bg-warning text-dark">External</span>
+                                {% else %}
+                                <span class="badge bg-secondary">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if row[5] == "Winner" %}
+                                <span class="badge bg-success">🏆 Winner</span>
+                                {% elif row[5] == "Runner" %}
+                                <span class="badge bg-warning text-dark">🥈 Runner</span>
+                                {% elif row[5] == "Participated" %}
+                                <span class="badge bg-primary">🎖 Participated</span>
+                                {% else %}
+                                <span class="badge bg-secondary">📜 Others</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if row[8] %}
+                                <a href="{{ url_for('view', filename=row[8]) }}" class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer">
+                                    <i class="bi bi-eye-fill"></i> View
+                                </a>
+                                {% else %}<span class="text-muted">No File</span>{% endif %}
+                            </td>
+                            <td>
+                                {% if row[8] %}
+                                <a href="{{ url_for('download', filename=row[8]) }}" class="btn btn-success btn-sm">
+                                    <i class="bi bi-download"></i> Download
+                                </a>
+                                {% else %}<span class="text-muted">No File</span>{% endif %}
+                            </td>
+                            <td>
+                                {% if row[8] %}
+                                <form action="{{ url_for('delete_certificate', filename=row[8]) }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this certificate?');">
+                                    <button type="submit" class="btn btn-danger btn-sm" title="Delete Certificate">
+                                        <i class="bi bi-trash-fill"></i> Delete
+                                    </button>
+                                </form>
+                                {% else %}<span class="text-muted">No File</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="11" class="text-center p-4">
+                                <img src="{{ url_for('static', filename='images/no_data.png') }}" width="120">
+                                <br><br>
+                                <h4 style="font-size:16px;">No Certificates Found</h4>
+                                <p class="text-muted" style="font-size:10px;">No student certificates have been uploaded.</p>
+                            </td>
+                        </tr>
+                    {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="mt-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <h5 class="text-success mb-1"><i class="bi bi-award-fill"></i> Student Certificate Management System</h5>
+                        <small class="text-muted">Tutor Dashboard</small>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <small class="text-muted">© 2026 Student Certificate Management System | Designed By PRADEEP From AIDS</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+</div>
+</div>
 
 <script>
-
 document.addEventListener("DOMContentLoaded", function () {
 
+    const studentOptions = {{ student_options | default([], true) | tojson }};
+    const studentData = {{ student_chart_data | default([], true) | tojson }};
 
-    /* =================================================
-       ELEMENTS
-    ================================================= */
+    const studentSearchInput = document.getElementById("studentSearchInput");
+    const studentSuggestions = document.getElementById("studentSuggestions");
+    const studentDropdownBtn = document.getElementById("studentDropdownBtn");
 
-    const studentSearchInput =
-        document.getElementById("studentSearchInput");
+    const searchInput = document.getElementById("searchInput");
+    const tableSuggestions = document.getElementById("tableSuggestions");
+    const tableDropdownBtn = document.getElementById("tableDropdownBtn");
 
-    const studentAnalytics =
-        document.getElementById("studentAnalytics");
+    const studentAnalytics = document.getElementById("studentAnalytics");
+    const studentResultName = document.getElementById("studentResultName");
+    const studentResultRegister = document.getElementById("studentResultRegister");
 
-    const studentResult =
-        document.getElementById("studentResult");
+    const totalCertificates = document.getElementById("totalCertificates");
+    const winnerCount = document.getElementById("winnerCount");
+    const participatedCount = document.getElementById("participatedCount");
 
-    const studentResultName =
-        document.getElementById("studentResultName");
-
-    const studentResultRegister =
-        document.getElementById("studentResultRegister");
-
-    const totalCertificates =
-        document.getElementById("totalCertificates");
-
-    const winnerCount =
-        document.getElementById("winnerCount");
-
-    const participatedCount =
-        document.getElementById("participatedCount");
-
-    const studentEmpty =
-        document.getElementById("studentEmpty");
-
-    const categoryCanvas =
-        document.getElementById("categoryChart");
-
-    const achievementCanvas =
-        document.getElementById("achievementChart");
-
-
-    /* =================================================
-       FLASK DATA
-    ================================================= */
-
-    const studentData =
-        {{ student_chart_data | default([], true) | tojson }};
-
-
-    /* =================================================
-       CHART VARIABLES
-    ================================================= */
+    const studentEmpty = document.getElementById("studentEmpty");
+    const categoryCanvas = document.getElementById("categoryChart");
+    const achievementCanvas = document.getElementById("achievementChart");
+    const exportZipBtn = document.getElementById("exportZipBtn");
 
     let categoryChart = null;
     let achievementChart = null;
 
-
-    /* =================================================
-       HELPER
-    ================================================= */
+    const sortedStudents = [...studentOptions].sort(function(a,b) {
+        return String(a.student_name || "").localeCompare(
+            String(b.student_name || ""),
+            undefined,
+            {sensitivity:"base"}
+        );
+    });
 
     function getValue(object, keys) {
-
         for (let key of keys) {
-
-            if (
-                object &&
-                object[key] !== undefined &&
-                object[key] !== null
-            ) {
-
+            if (object && object[key] !== undefined && object[key] !== null) {
                 return object[key];
-
             }
-
         }
-
         return "";
-
     }
-
-
-    /* =================================================
-       FIND STUDENT
-    ================================================= */
 
     function findStudent(searchValue) {
+        searchValue = String(searchValue).toLowerCase().trim();
 
-        searchValue =
-            searchValue
-                .toLowerCase()
-                .trim();
+        if (!searchValue || !Array.isArray(studentData)) return null;
 
+        const groupedStudent = studentData.find(function(student) {
+            if (!student || !Array.isArray(student.records)) return false;
 
-        if (!searchValue) {
-            return null;
-        }
+            const register = String(getValue(student, [
+                "register_no","register","Register_No"
+            ])).toLowerCase().trim();
 
-
-        if (!Array.isArray(studentData)) {
-            return null;
-        }
-
-
-        /* =============================================
-           GROUPED DATA
-        ============================================= */
-
-        const groupedStudent =
-            studentData.find(function (student) {
-
-                if (
-                    !student ||
-                    !Array.isArray(student.records)
-                ) {
-                    return false;
-                }
-
-
-                const name =
-                    getValue(
-                        student,
-                        [
-                            "name",
-                            "student_name",
-                            "Student_Name"
-                        ]
-                    )
-                    .toString()
-                    .toLowerCase();
-
-
-                const register =
-                    getValue(
-                        student,
-                        [
-                            "register_no",
-                            "register",
-                            "Register_No"
-                        ]
-                    )
-                    .toString()
-                    .toLowerCase();
-
-
-                return (
-                    name.includes(searchValue) ||
-                    register.includes(searchValue)
-                );
-
-            });
-
+            return register === searchValue;
+        });
 
         if (groupedStudent) {
-
             return {
-
-                name:
-                    getValue(
-                        groupedStudent,
-                        [
-                            "name",
-                            "student_name",
-                            "Student_Name"
-                        ]
-                    ),
-
-                register:
-                    getValue(
-                        groupedStudent,
-                        [
-                            "register_no",
-                            "register",
-                            "Register_No"
-                        ]
-                    ),
-
-                records:
-                    groupedStudent.records
-
+                name:getValue(groupedStudent,["name","student_name","Student_Name"]),
+                register:getValue(groupedStudent,["register_no","register","Register_No"]),
+                records:groupedStudent.records
             };
-
         }
 
+        const matchingRecords = studentData.filter(function(record) {
+            const register = String(getValue(record, [
+                "register_no","register","Register_No"
+            ])).toLowerCase().trim();
 
-        /* =============================================
-           FLAT DATA
-        ============================================= */
+            return register === searchValue;
+        });
 
-        const matchingRecords =
-            studentData.filter(function (record) {
+        if (matchingRecords.length === 0) return null;
 
-
-                const name =
-                    getValue(
-                        record,
-                        [
-                            "name",
-                            "student_name",
-                            "Student_Name"
-                        ]
-                    )
-                    .toString()
-                    .toLowerCase();
-
-
-                const register =
-                    getValue(
-                        record,
-                        [
-                            "register_no",
-                            "register",
-                            "Register_No"
-                        ]
-                    )
-                    .toString()
-                    .toLowerCase();
-
-
-                return (
-                    name.includes(searchValue) ||
-                    register.includes(searchValue)
-                );
-
-            });
-
-
-        if (matchingRecords.length === 0) {
-            return null;
-        }
-
-
-        const first =
-            matchingRecords[0];
-
+        const first = matchingRecords[0];
 
         return {
-
-            name:
-                getValue(
-                    first,
-                    [
-                        "name",
-                        "student_name",
-                        "Student_Name"
-                    ]
-                ),
-
-            register:
-                getValue(
-                    first,
-                    [
-                        "register_no",
-                        "register",
-                        "Register_No"
-                    ]
-                ),
-
-            records:
-                matchingRecords
-
+            name:getValue(first,["name","student_name","Student_Name"]),
+            register:getValue(first,["register_no","register","Register_No"]),
+            records:matchingRecords
         };
-
     }
 
+    function destroyCharts() {
+        if (categoryChart) {
+            categoryChart.destroy();
+            categoryChart = null;
+        }
+        if (achievementChart) {
+            achievementChart.destroy();
+            achievementChart = null;
+        }
+    }
 
-    /* =================================================
-       CREATE CHARTS
-    ================================================= */
+    function clearStudentResults() {
+        studentAnalytics.style.display = "none";
+        studentEmpty.style.display = "none";
+        totalCertificates.innerText = "0";
+        winnerCount.innerText = "0";
+        participatedCount.innerText = "0";
+        destroyCharts();
+    }
 
     function createCharts(records) {
-
-
         const categoryCounts = {};
         const achievementCounts = {};
 
+        records.forEach(function(record) {
+            let category = getValue(record,[
+                "category","certificate_category","Certificate_Type","type"
+            ]);
+            category = category ? String(category) : "Other";
+            categoryCounts[category] = (categoryCounts[category] || 0) + 1;
 
-        records.forEach(function (record) {
-
-
-            /* CATEGORY */
-
-            let category =
-                getValue(
-                    record,
-                    [
-                        "category",
-                        "certificate_category",
-                        "Certificate_Type",
-                        "type"
-                    ]
-                );
-
-
-            category =
-                category
-                    ? category.toString()
-                    : "Other";
-
-
-            categoryCounts[category] =
-                (categoryCounts[category] || 0) + 1;
-
-
-            /* ACHIEVEMENT */
-
-            let achievement =
-                getValue(
-                    record,
-                    [
-                        "achievement",
-                        "achievement_type",
-                        "Achievement",
-                        "result",
-                        "position"
-                    ]
-                );
-
-
-            achievement =
-                achievement
-                    ? achievement.toString()
-                    : "Participated";
-
-
-            achievementCounts[achievement] =
-                (achievementCounts[achievement] || 0) + 1;
-
+            let achievement = getValue(record,[
+                "achievement","achievement_type","Achievement","result","position"
+            ]);
+            achievement = achievement ? String(achievement) : "Participated";
+            achievementCounts[achievement] = (achievementCounts[achievement] || 0) + 1;
         });
 
+        destroyCharts();
 
-        /* DESTROY OLD CHARTS */
-
-        if (categoryChart) {
-
-            categoryChart.destroy();
-            categoryChart = null;
-
+        if (categoryCanvas && Object.keys(categoryCounts).length > 0) {
+            categoryChart = new Chart(categoryCanvas,{
+                type:"doughnut",
+                data:{
+                    labels:Object.keys(categoryCounts),
+                    datasets:[{data:Object.values(categoryCounts),borderWidth:1}]
+                },
+                options:{
+                    responsive:true,
+                    maintainAspectRatio:false,
+                    plugins:{legend:{position:"bottom"}}
+                }
+            });
         }
 
-
-        if (achievementChart) {
-
-            achievementChart.destroy();
-            achievementChart = null;
-
+        if (achievementCanvas && Object.keys(achievementCounts).length > 0) {
+            achievementChart = new Chart(achievementCanvas,{
+                type:"bar",
+                data:{
+                    labels:Object.keys(achievementCounts),
+                    datasets:[{
+                        label:"Certificates",
+                        data:Object.values(achievementCounts),
+                        borderWidth:1
+                    }]
+                },
+                options:{
+                    responsive:true,
+                    maintainAspectRatio:false,
+                    scales:{y:{beginAtZero:true,ticks:{precision:0}}},
+                    plugins:{legend:{display:false}}
+                }
+            });
         }
-
-
-        /* CATEGORY CHART */
-
-        if (
-            categoryCanvas &&
-            Object.keys(categoryCounts).length > 0
-        ) {
-
-            categoryChart =
-                new Chart(
-                    categoryCanvas,
-                    {
-                        type: "doughnut",
-
-                        data: {
-
-                            labels:
-                                Object.keys(categoryCounts),
-
-                            datasets: [
-
-                                {
-                                    data:
-                                        Object.values(categoryCounts),
-
-                                    borderWidth: 1
-                                }
-
-                            ]
-
-                        },
-
-                        options: {
-
-                            responsive: true,
-
-                            maintainAspectRatio: false,
-
-                            plugins: {
-
-                                legend: {
-
-                                    position: "bottom"
-
-                                }
-
-                            }
-
-                        }
-
-                    }
-                );
-
-        }
-
-
-        /* ACHIEVEMENT CHART */
-
-        if (
-            achievementCanvas &&
-            Object.keys(achievementCounts).length > 0
-        ) {
-
-            achievementChart =
-                new Chart(
-                    achievementCanvas,
-                    {
-
-                        type: "bar",
-
-                        data: {
-
-                            labels:
-                                Object.keys(achievementCounts),
-
-                            datasets: [
-
-                                {
-
-                                    label: "Certificates",
-
-                                    data:
-                                        Object.values(achievementCounts),
-
-                                    borderWidth: 1
-
-                                }
-
-                            ]
-
-                        },
-
-                        options: {
-
-                            responsive: true,
-
-                            maintainAspectRatio: false,
-
-                            scales: {
-
-                                y: {
-
-                                    beginAtZero: true,
-
-                                    ticks: {
-
-                                        precision: 0
-
-                                    }
-
-                                }
-
-                            },
-
-                            plugins: {
-
-                                legend: {
-
-                                    display: false
-
-                                }
-
-                            }
-
-                        }
-
-                    }
-
-                );
-
-        }
-
     }
 
-
-    /* =================================================
-       CLEAR RESULTS
-    ================================================= */
-
-    function clearStudentResults() {
-
-        studentAnalytics.style.display = "none";
-
-        studentEmpty.style.display = "none";
-
-        totalCertificates.innerText = "0";
-
-        winnerCount.innerText = "0";
-
-        participatedCount.innerText = "0";
-
-
-        if (categoryChart) {
-
-            categoryChart.destroy();
-            categoryChart = null;
-
-        }
-
-
-        if (achievementChart) {
-
-            achievementChart.destroy();
-            achievementChart = null;
-
-        }
-
-    }
-
-
-    /* =================================================
-       STUDENT SEARCH
-    ================================================= */
-
-    function performStudentSearch() {
-
-
-        const value =
-            studentSearchInput.value.trim();
-
-
-        /* EMPTY SEARCH */
-
-        if (!value) {
-
-            clearStudentResults();
-
-            return;
-
-        }
-
-
-        /* FIND STUDENT */
-
-        const student =
-            findStudent(value);
-
-
-        /* NOT FOUND */
+    function performStudentSearch(registerNo) {
+        const student = findStudent(registerNo);
 
         if (!student) {
-
             studentAnalytics.style.display = "none";
-
             studentEmpty.style.display = "block";
-
             totalCertificates.innerText = "0";
-
             winnerCount.innerText = "0";
-
             participatedCount.innerText = "0";
-
-
-            if (categoryChart) {
-
-                categoryChart.destroy();
-                categoryChart = null;
-
-            }
-
-
-            if (achievementChart) {
-
-                achievementChart.destroy();
-                achievementChart = null;
-
-            }
-
+            destroyCharts();
             return;
-
         }
 
-
-        /* FOUND */
-
         studentEmpty.style.display = "none";
-
         studentAnalytics.style.display = "block";
 
-        studentResult.style.display = "block";
+        studentResultName.innerText = student.name || "Student";
+        studentResultRegister.innerText = student.register || "-";
 
-
-        studentResultName.innerText =
-            student.name || "Student";
-
-
-        studentResultRegister.innerText =
-            student.register || "-";
-
-
-        const records =
-            Array.isArray(student.records)
-                ? student.records
-                : [];
-
-
-        /* TOTAL */
-
-        totalCertificates.innerText =
-            records.length;
-
-
-        /* WINNER / PARTICIPATED */
+        const records = Array.isArray(student.records) ? student.records : [];
+        totalCertificates.innerText = records.length;
 
         let winners = 0;
         let participated = 0;
 
-
-        records.forEach(function (record) {
-
-
-            const achievement =
-                getValue(
-                    record,
-                    [
-                        "achievement",
-                        "achievement_type",
-                        "Achievement",
-                        "result",
-                        "position"
-                    ]
-                )
-                .toString()
-                .toLowerCase()
-                .trim();
-
+        records.forEach(function(record) {
+            const achievement = String(getValue(record,[
+                "achievement","achievement_type","Achievement","result","position"
+            ])).toLowerCase().trim();
 
             if (
-
                 achievement.includes("winner") ||
                 achievement.includes("win") ||
                 achievement.includes("1st") ||
                 achievement.includes("first") ||
                 achievement.includes("prize") ||
                 achievement.includes("rank")
-
             ) {
-
                 winners++;
-
-            }
-            else {
-
+            } else {
                 participated++;
-
             }
-
         });
 
-
-        winnerCount.innerText =
-            winners;
-
-
-        participatedCount.innerText =
-            participated;
-
-
-        /* CREATE CHARTS */
-
+        winnerCount.innerText = winners;
+        participatedCount.innerText = participated;
         createCharts(records);
-
     }
 
+    /* DROPDOWN RENDER FUNCTION */
+    function showSuggestions(container,inputValue,mode,onSelect) {
+        container.innerHTML = "";
 
-    /* =================================================
-       STUDENT SEARCH EVENT
-    ================================================= */
+        const query = String(inputValue || "").trim().toLowerCase();
 
-    if (studentSearchInput) {
+        const matches = sortedStudents.filter(function(student) {
+            const name = String(student.student_name || "").toLowerCase();
+            const register = String(student.register_no || "").toLowerCase();
 
-        studentSearchInput.addEventListener(
-            "input",
-            performStudentSearch
+            if (!query) return true;
+
+            if (mode === "first") {
+                return name.includes(query) || register.includes(query);
+            }
+
+            return name.includes(query);
+        });
+
+        if (matches.length === 0) {
+            const noResult = document.createElement("div");
+            noResult.className = "no-suggestion";
+            noResult.innerText = "No student found";
+            container.appendChild(noResult);
+            container.style.display = "block";
+            return;
+        }
+
+        matches.forEach(function(student) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "suggestion-item";
+
+            const icon = document.createElement("i");
+            icon.className = "bi bi-person-circle";
+
+            const label = document.createElement("span");
+
+            if (mode === "first") {
+                label.textContent =
+                    (student.student_name || "") + " - " +
+                    (student.register_no || "");
+            } else {
+                label.textContent = student.student_name || "";
+            }
+
+            button.appendChild(icon);
+            button.appendChild(label);
+
+            button.addEventListener("click",function(event) {
+                event.stopPropagation();
+                container.style.display = "none";
+                onSelect(student);
+            });
+
+            container.appendChild(button);
+        });
+
+        container.style.display = "block";
+    }
+
+    function closeDropdown(container,button) {
+        container.style.display = "none";
+        button.classList.remove("active");
+    }
+
+    /* FIRST SEARCH BOX */
+    function openFirstDropdown() {
+        showSuggestions(
+            studentSuggestions,
+            studentSearchInput.value,
+            "first",
+            function(student) {
+                studentSearchInput.value =
+                    student.student_name + " - " + student.register_no;
+
+                studentDropdownBtn.classList.remove("active");
+                performStudentSearch(student.register_no);
+            }
         );
-
+        studentDropdownBtn.classList.add("active");
     }
 
-});
+    studentSearchInput.addEventListener("input",function() {
+        clearStudentResults();
 
+        showSuggestions(
+            studentSuggestions,
+            this.value,
+            "first",
+            function(student) {
+                studentSearchInput.value =
+                    student.student_name + " - " + student.register_no;
 
-/* =====================================================
-   TABLE SEARCH + EXPORT ZIP
-===================================================== */
-
-document.addEventListener("DOMContentLoaded", function () {
-
-
-    const searchInput =
-        document.getElementById("searchInput");
-
-
-    const exportZipBtn =
-        document.getElementById("exportZipBtn");
-
-
-    if (searchInput) {
-
-        searchInput.addEventListener(
-            "keyup",
-            function () {
-
-
-                let value =
-                    this.value
-                        .toLowerCase()
-                        .trim();
-
-
-                let rows =
-                    document.querySelectorAll(
-                        "#certificateTable tbody tr"
-                    );
-
-
-                rows.forEach(function (row) {
-
-
-                    let text =
-                        row.innerText
-                            .toLowerCase();
-
-
-                    if (
-                        text.indexOf(value) > -1
-                    ) {
-
-                        row.style.display = "";
-
-                    }
-                    else {
-
-                        row.style.display = "none";
-
-                    }
-
-                });
-
-
-                /* =====================================
-                   UPDATE EXPORT ZIP LINK
-                ===================================== */
-
-                if (exportZipBtn) {
-
-                    if (value) {
-
-                        exportZipBtn.href =
-                            "/download_all_tutor?student=" +
-                            encodeURIComponent(this.value.trim());
-
-                    }
-                    else {
-
-                        exportZipBtn.href =
-                            "/download_all_tutor";
-
-                    }
-
-                }
-
+                studentDropdownBtn.classList.remove("active");
+                performStudentSearch(student.register_no);
             }
         );
 
+        studentDropdownBtn.classList.add("active");
+    });
+
+    studentSearchInput.addEventListener("focus",function() {
+        openFirstDropdown();
+    });
+
+    studentDropdownBtn.addEventListener("click",function(event) {
+        event.stopPropagation();
+
+        if (studentSuggestions.style.display === "block") {
+            closeDropdown(studentSuggestions,studentDropdownBtn);
+        } else {
+            openFirstDropdown();
+            studentSearchInput.focus();
+        }
+    });
+
+    /* SECOND SEARCH TABLE FILTER */
+    function filterCertificateTable(selectedName) {
+        const selectedNameLower = String(selectedName || "").toLowerCase().trim();
+        const rows = document.querySelectorAll("#certificateTable tbody tr");
+
+        rows.forEach(function(row) {
+            const studentCell = row.cells[1];
+
+            if (!studentCell) return;
+
+            const studentName = studentCell.innerText
+                .trim()
+                .split("\n")[0]
+                .toLowerCase()
+                .trim();
+
+            row.style.display =
+                (!selectedNameLower || studentName === selectedNameLower)
+                    ? ""
+                    : "none";
+        });
+
+        if (exportZipBtn) {
+            if (selectedName) {
+                exportZipBtn.href =
+                    "/download_all_tutor?student=" +
+                    encodeURIComponent(selectedName);
+            } else {
+                exportZipBtn.href = "/download_all_tutor";
+            }
+        }
     }
 
+    function openSecondDropdown() {
+        showSuggestions(
+            tableSuggestions,
+            searchInput.value,
+            "second",
+            function(student) {
+                searchInput.value = student.student_name;
+                tableDropdownBtn.classList.remove("active");
+                filterCertificateTable(student.student_name);
+            }
+        );
+        tableDropdownBtn.classList.add("active");
+    }
+
+    searchInput.addEventListener("input",function() {
+        filterCertificateTable("");
+
+        showSuggestions(
+            tableSuggestions,
+            this.value,
+            "second",
+            function(student) {
+                searchInput.value = student.student_name;
+                tableDropdownBtn.classList.remove("active");
+                filterCertificateTable(student.student_name);
+            }
+        );
+
+        tableDropdownBtn.classList.add("active");
+    });
+
+    searchInput.addEventListener("focus",function() {
+        openSecondDropdown();
+    });
+
+    tableDropdownBtn.addEventListener("click",function(event) {
+        event.stopPropagation();
+
+        if (tableSuggestions.style.display === "block") {
+            closeDropdown(tableSuggestions,tableDropdownBtn);
+        } else {
+            openSecondDropdown();
+            searchInput.focus();
+        }
+    });
+
+    /* CLOSE DROPDOWNS WHEN CLICKING OUTSIDE */
+    document.addEventListener("click",function(event) {
+        if (!event.target.closest("#studentSearchInput") &&
+            !event.target.closest("#studentSuggestions") &&
+            !event.target.closest("#studentDropdownBtn")) {
+            closeDropdown(studentSuggestions,studentDropdownBtn);
+        }
+
+        if (!event.target.closest("#searchInput") &&
+            !event.target.closest("#tableSuggestions") &&
+            !event.target.closest("#tableDropdownBtn")) {
+            closeDropdown(tableSuggestions,tableDropdownBtn);
+        }
+    });
+
 });
-
 </script>
 
-
-<!-- =====================================================
-     BOOTSTRAP JS
-====================================================== -->
-
-<script
-    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
-</script>
-
-
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
-
 </html>

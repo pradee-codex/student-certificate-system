@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Admin Dashboard</title>
 
     <link rel="stylesheet"
@@ -15,17 +16,13 @@
 
 <body>
 
-<!-- ==================================================
-     SIDEBAR
-================================================== -->
+<!-- SIDEBAR -->
 
 <div class="sidebar">
 
     <div class="logo">
-        <img
-            src="{{ url_for('static', filename='images/logo.png') }}"
-            alt="Logo"
-        >
+        <img src="{{ url_for('static', filename='images/logo.png') }}"
+             alt="Logo">
 
         <h2>Certificate Portal</h2>
     </div>
@@ -85,9 +82,7 @@
 </div>
 
 
-<!-- ==================================================
-     MAIN
-================================================== -->
+<!-- MAIN -->
 
 <div class="main">
 
@@ -99,10 +94,8 @@
 
         <div class="admin-box">
 
-            <img
-                src="{{ url_for('static', filename='images/admin.png') }}"
-                alt="Admin"
-            >
+            <img src="{{ url_for('static', filename='images/admin.png') }}"
+                 alt="Admin">
 
             <div>
                 <h3>Administrator</h3>
@@ -116,9 +109,7 @@
 
     <div class="container">
 
-        <!-- ==================================================
-             WELCOME BANNER
-        ================================================== -->
+        <!-- WELCOME BANNER -->
 
         <div class="welcome-banner">
 
@@ -133,9 +124,7 @@
         </div>
 
 
-        <!-- ==================================================
-             STATISTICS
-        ================================================== -->
+        <!-- STATISTICS -->
 
         <div class="stats">
 
@@ -174,9 +163,7 @@
         </div>
 
 
-        <!-- ==================================================
-             STUDENTS TABLE
-        ================================================== -->
+        <!-- STUDENTS TABLE -->
 
         <div class="table-card" id="students">
 
@@ -193,17 +180,13 @@
             <table>
 
                 <thead>
-
                     <tr>
-
                         <th>Register No</th>
                         <th>Student Name</th>
                         <th>Department</th>
                         <th>Batch</th>
                         <th>Email</th>
-
                     </tr>
-
                 </thead>
 
 
@@ -238,9 +221,7 @@
         </div>
 
 
-        <!-- ==================================================
-             CERTIFICATE TABLE
-        ================================================== -->
+        <!-- CERTIFICATE TABLE -->
 
         <div class="table-card" id="certificates">
 
@@ -259,16 +240,29 @@
                     <input
                         type="text"
                         id="searchInput"
-                        placeholder="Search Student Name"
+                        list="studentList"
+                        placeholder="Search Student Name / Register No / Username"
                         autocomplete="off"
                     >
+
+                    <datalist id="studentList">
+
+                        {% for s in student_options %}
+
+                        <option
+                            value="{{ s.name }} | {{ s.register_no }} | {{ s.username }}"
+                        >
+
+                        {% endfor %}
+
+                    </datalist>
 
 
                     <a
                         href="/admin_export_zip"
                         id="downloadAllBtn"
                         class="download-all-btn"
-                        style="text-decoration: none;"
+                        style="text-decoration:none;"
                     >
                         <i class="bi bi-download"></i>
                         Download All
@@ -287,6 +281,7 @@
 
                     <tr>
 
+                        <th>S.No</th>
                         <th>Student</th>
                         <th>Department</th>
                         <th>Batch</th>
@@ -307,29 +302,42 @@
 
                     {% for certificate in certificates %}
 
-                    <tr>
+                    <tr
+                        data-search="{{ certificate[0] }} | {{ certificate[9] }} | {{ certificate[10] }} | {{ certificate[11] }}"
+                    >
+
+                        <!-- SERIAL NUMBER -->
+
+                        <td>{{ loop.index }}</td>
+
 
                         <!-- STUDENT -->
+
                         <td>{{ certificate[0] }}</td>
 
 
                         <!-- DEPARTMENT -->
+
                         <td>{{ certificate[1] }}</td>
 
 
                         <!-- BATCH -->
+
                         <td>{{ certificate[2] }}</td>
 
 
                         <!-- CERTIFICATE -->
+
                         <td>{{ certificate[3] }}</td>
 
 
                         <!-- CATEGORY -->
+
                         <td>{{ certificate[4] }}</td>
 
 
                         <!-- PARTICIPATION TYPE -->
+
                         <td>
 
                             {% set participation = certificate[8] %}
@@ -378,12 +386,12 @@
 
 
                         <!-- ACHIEVEMENT -->
-                        <td>
-                            {{ certificate[5] or '-' }}
-                        </td>
+
+                        <td>{{ certificate[5] or '-' }}</td>
 
 
-                        <!-- DATE ONLY -->
+                        <!-- DATE -->
+
                         <td>
 
                             {% if certificate[7] %}
@@ -408,6 +416,7 @@
 
 
                         <!-- VIEW -->
+
                         <td>
 
                             {% if certificate[6] %}
@@ -418,10 +427,8 @@
                                     target="_blank"
                                     rel="noopener noreferrer"
                                 >
-
                                     <i class="bi bi-eye-fill"></i>
                                     View
-
                                 </a>
 
                             {% else %}
@@ -434,6 +441,7 @@
 
 
                         <!-- DOWNLOAD -->
+
                         <td>
 
                             {% if certificate[6] %}
@@ -442,10 +450,8 @@
                                     class="download"
                                     href="{{ url_for('download', filename=certificate[6]) }}"
                                 >
-
                                     <i class="bi bi-download"></i>
                                     Download
-
                                 </a>
 
                             {% else %}
@@ -461,7 +467,7 @@
                     {% else %}
 
                     <tr>
-                        <td colspan="10" style="text-align:center;">
+                        <td colspan="11" style="text-align:center;">
                             No certificates found
                         </td>
                     </tr>
@@ -475,9 +481,7 @@
         </div>
 
 
-        <!-- ==================================================
-             FOOTER
-        ================================================== -->
+        <!-- FOOTER -->
 
         <footer class="admin-footer">
 
@@ -505,41 +509,44 @@
 </div>
 
 
-<!-- ==================================================
-     SEARCH + DOWNLOAD SCRIPT
-================================================== -->
+<!-- SEARCH + DOWNLOAD SCRIPT -->
 
 <script>
 
 const searchInput =
     document.getElementById("searchInput");
 
-
 const downloadAllBtn =
     document.getElementById("downloadAllBtn");
 
 
-/* SEARCH CERTIFICATES */
+/* SEARCH BY NAME / REGISTER NO / USERNAME */
 
 if (searchInput) {
 
-    searchInput.addEventListener("keyup", function () {
+    searchInput.addEventListener("input", function () {
 
-        const filter =
-            this.value.trim().toLowerCase();
+        const filter = this.value.trim().toLowerCase();
 
-        const rows =
-            document.querySelectorAll(
-                "#certificateTable tbody tr"
-            );
+        const rows = document.querySelectorAll(
+            "#certificateTable tbody tr[data-search]"
+        );
 
         rows.forEach(function (row) {
 
-            const text =
-                row.innerText.toLowerCase();
+            const searchableText =
+                row.getAttribute("data-search").toLowerCase();
 
-            row.style.display =
-                text.includes(filter) ? "" : "none";
+            const terms = filter
+                .split("|")
+                .map(item => item.trim())
+                .filter(item => item !== "");
+
+            const matches = terms.every(
+                term => searchableText.includes(term)
+            );
+
+            row.style.display = matches ? "" : "none";
 
         });
 
@@ -548,19 +555,17 @@ if (searchInput) {
 }
 
 
-/* DOWNLOAD CERTIFICATES */
+/* DOWNLOAD FILTERED CERTIFICATES */
 
 if (searchInput && downloadAllBtn) {
 
     searchInput.addEventListener("input", function () {
 
-        const searchText =
-            this.value.trim();
+        const searchText = this.value.trim();
 
         if (searchText === "") {
 
-            downloadAllBtn.href =
-                "/admin_export_zip";
+            downloadAllBtn.href = "/admin_export_zip";
 
         } else {
 

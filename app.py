@@ -544,6 +544,7 @@ def forgot_password():
 
 
 
+
 @app.route("/admin")
 def admin():
 
@@ -551,44 +552,60 @@ def admin():
         return redirect("/")
 
     try:
-        # ================= DASHBOARD COUNT =================
+        # ================= FETCH STUDENTS =================
 
         students_docs = db.collection("students").stream()
         students_data = [doc.to_dict() for doc in students_docs]
 
-        certificates_docs = db.collection("certificates").stream()
-        certificates_data = [doc.to_dict() for doc in certificates_docs]
+        # ================= FETCH USERS =================
 
-        total_students = len(students_data)
-        total_certificates = len(certificates_data)
+        users_docs = db.collection("users").stream()
+        users_data = [doc.to_dict() for doc in users_docs]
 
+        users_map = {
+            str(u.get("user_id")): u
+            for u in users_data
+        }
 
         # ================= STUDENT LIST =================
 
         students = []
+        student_options = []
 
         for s in students_data:
+
+            user = users_map.get(str(s.get("user_id")), {})
+
+            username = (
+                s.get("username")
+                or user.get("username")
+                or ""
+            )
+
             students.append((
                 s.get("student_id"),
                 s.get("register_no"),
                 s.get("student_name"),
                 s.get("department"),
-                s.get("batch"),          # YEAR -> BATCH
+                s.get("batch"),
                 s.get("email")
             ))
+
+            student_options.append({
+                "name": s.get("student_name") or "",
+                "register_no": s.get("register_no") or "",
+                "student_id": s.get("student_id") or "",
+                "username": username
+            })
 
         students.sort(
             key=lambda x: str(x[2] or "").lower()
         )
 
-
-        # ================= STUDENT MAP =================
-
         student_map = {
             str(s.get("student_id")): s
             for s in students_data
         }
-
 
         # ================= CATEGORY MAP =================
 
@@ -597,60 +614,69 @@ def admin():
         category_map = {}
 
         for doc in category_docs:
+
             c = doc.to_dict()
 
             category_map[str(c.get("category_id", doc.id))] = (
                 c.get("category_name")
             )
 
-
         # ================= CERTIFICATE LIST =================
 
         certificates = []
 
-        for c in certificates_data:
+        for c in db.collection("certificates").stream():
+
+            certificate_data = c.to_dict()
 
             student = student_map.get(
-                str(c.get("student_id"))
+                str(certificate_data.get("student_id"))
             )
 
             if not student:
                 continue
 
+            user = users_map.get(
+                str(student.get("user_id")), {}
+            )
+
+            username = (
+                student.get("username")
+                or user.get("username")
+                or ""
+            )
+
             category_name = category_map.get(
-                str(c.get("category_id")), ""
+                str(certificate_data.get("category_id")), ""
             )
 
             certificates.append((
 
-                student.get("student_name"),       # 0
-
-                student.get("department"),         # 1
-
-                student.get("batch"),              # 2
-
-                c.get("certificate_title"),        # 3
-
-                category_name,                     # 4
-
-                c.get("achievement"),              # 5
-
-                c.get("certificate_file"),         # 6
-
-                c.get("upload_date"),               # 7
-
-                c.get("participation_type") or "-" # 8
+                student.get("student_name"),                # 0
+                student.get("department"),                   # 1
+                student.get("batch"),                        # 2
+                certificate_data.get("certificate_title"),  # 3
+                category_name,                               # 4
+                certificate_data.get("achievement"),        # 5
+                certificate_data.get("certificate_file"),    # 6
+                certificate_data.get("upload_date"),        # 7
+                certificate_data.get("participation_type") or "-", # 8
+                student.get("register_no", ""),              # 9
+                username,                                    # 10
+                student.get("student_id", "")                # 11
 
             ))
 
-
-        # ================= SORT BY UPLOAD DATE =================
+        # ================= SORT BY DATE =================
 
         certificates.sort(
             key=lambda x: str(x[7] or ""),
             reverse=True
         )
 
+        # Count only certificates displayed in the table
+        total_students = len(students)
+        total_certificates = len(certificates)
 
         # ================= RENDER DASHBOARD =================
 
@@ -659,9 +685,9 @@ def admin():
             total_students=total_students,
             total_certificates=total_certificates,
             students=students,
-            certificates=certificates
+            certificates=certificates,
+            student_options=student_options
         )
-
 
     except Exception as e:
 
@@ -670,6 +696,7 @@ def admin():
         flash("Unable to load Admin Dashboard.")
 
         return redirect("/")
+
 
 
 # ==========================================
@@ -1745,8 +1772,16 @@ def tutor_tuple_date(value):
 @app.route("/tutor")
 def tutor():
 
+    # =========================================
+    # LOGIN CHECK
+    # =========================================
+
     if session.get("role") != "tutor":
         return redirect("/")
+
+    # =========================================
+    # GET TUTOR DETAILS
+    # =========================================
 
     tutor_data = tutor_get_details()
 
@@ -1755,18 +1790,22 @@ def tutor():
         return redirect("/logout")
 
     tutor_name = tutor_data.get("tutor_name", "")
-    department = str(tutor_data.get("department") or "").strip()
 
-    # BATCH instead of YEAR
+    department = str(
+        tutor_data.get("department") or ""
+    ).strip()
+
+    # BATCH INSTEAD OF YEAR
     tutor_batch = str(
         tutor_data.get("batch")
         or tutor_data.get("class_year")
         or ""
     ).strip()
 
-    section = str(tutor_data.get("section") or "").strip()
+    section = str(
+        tutor_data.get("section") or ""
+    ).strip()
 
-    # Backward compatibility for existing template variables
     class_year = tutor_batch
 
     tutor = (
@@ -1777,8 +1816,10 @@ def tutor():
         tutor_data.get("profile_photo", "")
     )
 
-    # Get students based on department and batch.
-    # Original dashboard ignores section.
+    # =========================================
+    # GET ALL STUDENTS
+    # =========================================
+
     all_students = [
         doc.to_dict() or {}
         for doc in db.collection("students").stream()
@@ -1793,21 +1834,53 @@ def tutor():
         ).strip()
 
         student_batch = str(
-            s.get("batch") or ""
+            s.get("batch")
+            or s.get("class_year")
+            or ""
         ).strip()
 
+        # DEPARTMENT FILTER
         if student_department.lower() != department.lower():
             continue
 
+        # BATCH FILTER
         if tutor_batch and student_batch.lower() != tutor_batch.lower():
             continue
 
+        # SECTION FILTER WHEN BOTH ARE AVAILABLE
+        student_section = str(
+            s.get("section") or ""
+        ).strip()
+
+        if section and student_section:
+            if student_section.lower() != section.lower():
+                continue
+
         students_data.append(s)
+
+    # =========================================
+    # SORT STUDENTS ALPHABETICALLY
+    # =========================================
+
+    students_data.sort(
+        key=lambda x: str(
+            x.get("student_name") or ""
+        ).strip().lower()
+    )
+
+    # =========================================
+    # GET CERTIFICATES
+    # =========================================
 
     cert_records = tutor_get_certificates(students_data)
 
     total_students = len(students_data)
+
     total_certificates = len(cert_records)
+
+    # =========================================
+    # STUDENT LIST
+    # =========================================
 
     students = [
         (
@@ -1817,13 +1890,44 @@ def tutor():
             s.get("batch", ""),
             s.get("email", "")
         )
-        for s in sorted(
-            students_data,
-            key=lambda x: str(
-                x.get("student_name", "")
-            ).lower()
-        )
+        for s in students_data
     ]
+
+    # =========================================
+    # AUTOCOMPLETE STUDENT OPTIONS
+    # FIRST SEARCH:
+    # NAME + REGISTER NUMBER
+    #
+    # SECOND SEARCH:
+    # NAME ONLY
+    # =========================================
+
+    student_options = []
+
+    for s in students_data:
+
+        student_name = str(
+            s.get("student_name") or ""
+        ).strip()
+
+        register_no = str(
+            s.get("register_no") or ""
+        ).strip()
+
+        if student_name and register_no:
+
+            student_options.append({
+                "student_name": student_name,
+                "register_no": register_no
+            })
+
+    student_options.sort(
+        key=lambda x: x["student_name"].lower()
+    )
+
+    # =========================================
+    # CERTIFICATE TABLE
+    # =========================================
 
     certificates = []
 
@@ -1833,25 +1937,33 @@ def tutor():
         c = item["certificate"]
 
         certificates.append((
-            s.get("student_name", ""),              # row[0]
-            s.get("department", ""),                # row[1]
-            s.get("batch", ""),                     # row[2]
-            c.get("certificate_title", ""),         # row[3]
-            item["category"],                       # row[4]
-            c.get("achievement", ""),               # row[5]
-            s.get("profile_photo", ""),              # row[6]
-            c.get("upload_date", ""),                # row[7]
-            c.get("certificate_file", ""),           # row[8]
 
-            # NEW: PARTICIPATION TYPE
-            c.get("participation_type") or "-"       # row[9]
+            s.get("student_name", ""),
+
+            s.get("department", ""),
+
+            s.get("batch", s.get("class_year", "")),
+
+            c.get("certificate_title", ""),
+
+            item.get("category", "Others"),
+
+            c.get("achievement", ""),
+
+            s.get("profile_photo", ""),
+
+            c.get("upload_date", ""),
+
+            c.get("certificate_file", ""),
+
+            c.get("participation_type") or "-"
+
         ))
 
-    student_lookup = {
-        str(s.get("student_name", "")).strip().lower():
-        s.get("register_no", "")
-        for s in students_data
-    }
+    # =========================================
+    # STUDENT CHART DATA
+    # REGISTER NUMBER DIRECTLY FROM STUDENT
+    # =========================================
 
     student_chart_data = []
 
@@ -1860,19 +1972,38 @@ def tutor():
         s = item["student"]
         c = item["certificate"]
 
-        student_name = s.get("student_name", "")
-
         student_chart_data.append({
-            "name": student_name,
-            "register_no": student_lookup.get(
-                str(student_name).strip().lower(), ""
-            ),
+
+            "name": s.get("student_name", ""),
+
+            "register_no": str(
+                s.get("register_no") or ""
+            ).strip(),
+
             "department": s.get("department", ""),
-            "batch": s.get("batch", ""),
-            "certificate": c.get("certificate_title", ""),
-            "category": item["category"] or "Others",
-            "achievement": c.get("achievement") or "Others"
+
+            "batch": s.get(
+                "batch",
+                s.get("class_year", "")
+            ),
+
+            "certificate": c.get(
+                "certificate_title", ""
+            ),
+
+            "category": item.get(
+                "category"
+            ) or "Others",
+
+            "achievement": c.get(
+                "achievement"
+            ) or "Others"
+
         })
+
+    # =========================================
+    # CERTIFICATE COUNTS
+    # =========================================
 
     count_map = {}
 
@@ -1881,15 +2012,22 @@ def tutor():
         sid = str(s.get("student_id"))
 
         count_map[sid] = {
+
             "name": s.get("student_name", ""),
+
             "register": s.get("register_no", ""),
+
             "department": s.get("department", ""),
+
             "count": 0
+
         }
 
     for item in cert_records:
 
-        sid = str(item["student"].get("student_id"))
+        sid = str(
+            item["student"].get("student_id")
+        )
 
         if sid in count_map:
             count_map[sid]["count"] += 1
@@ -1901,19 +2039,26 @@ def tutor():
     )
 
     student_certificate_counts = [
+
         (
             x["name"],
             x["register"],
             x["department"],
             x["count"]
         )
+
         for x in count_values
     ]
 
     top_students = student_certificate_counts[:10]
 
+    # =========================================
+    # CATEGORY AND ACHIEVEMENT REPORTS
+    # =========================================
+
     category_counts = {}
     achievement_counts = {}
+
     student_category_counts = {}
     student_achievement_counts = {}
 
@@ -1922,29 +2067,39 @@ def tutor():
         s = item["student"]
         c = item["certificate"]
 
-        category = item["category"] or "Others"
+        category = item.get("category") or "Others"
+
         achievement = c.get("achievement") or "Others"
+
         student_name = s.get("student_name", "")
 
+        # CATEGORY COUNT
         category_counts[category] = (
             category_counts.get(category, 0) + 1
         )
 
+        # ACHIEVEMENT COUNT
         achievement_counts[achievement] = (
             achievement_counts.get(achievement, 0) + 1
         )
 
+        # STUDENT CATEGORY COUNT
         key1 = (student_name, category)
 
         student_category_counts[key1] = (
             student_category_counts.get(key1, 0) + 1
         )
 
+        # STUDENT ACHIEVEMENT COUNT
         key2 = (student_name, achievement)
 
         student_achievement_counts[key2] = (
             student_achievement_counts.get(key2, 0) + 1
         )
+
+    # =========================================
+    # SORT CATEGORY REPORT
+    # =========================================
 
     category_report = sorted(
         category_counts.items(),
@@ -1959,44 +2114,82 @@ def tutor():
     )
 
     student_category_report = [
+
         (name, category, count)
+
         for (name, category), count
         in sorted(student_category_counts.items())
     ]
 
     student_achievement_report = [
+
         (name, achievement, count)
+
         for (name, achievement), count
         in sorted(student_achievement_counts.items())
     ]
 
+    # =========================================
+    # DEBUG
+    # =========================================
+
+    print("===================================")
     print("TUTOR:", tutor_name)
     print("DEPARTMENT:", department)
     print("BATCH:", tutor_batch)
     print("SECTION:", section)
     print("TOTAL STUDENTS:", total_students)
     print("TOTAL CERTIFICATES:", total_certificates)
+    print("STUDENT OPTIONS:", len(student_options))
+    print("CHART RECORDS:", len(student_chart_data))
+    print("===================================")
+
+    # =========================================
+    # RENDER TEMPLATE
+    # =========================================
 
     return render_template(
+
         "tutor/dashboard.html",
+
         tutor=tutor,
+
         tutor_name=tutor_name,
+
         department=department,
+
         batch=tutor_batch,
+
         class_year=class_year,
+
         section=section,
+
         total_students=total_students,
+
         total_certificates=total_certificates,
+
         students=students,
+
         certificates=certificates,
+
+        student_options=student_options,
+
+        student_chart_data=student_chart_data,
+
         top_students=top_students,
+
         student_certificate_counts=student_certificate_counts,
+
         category_report=category_report,
+
         achievement_report=achievement_report,
+
         student_category_report=student_category_report,
-        student_achievement_report=student_achievement_report,
-        student_chart_data=student_chart_data
+
+        student_achievement_report=student_achievement_report
+
     )
+
 
 # ============================================================
 # TUTOR PROFILE
@@ -2934,13 +3127,23 @@ def update_student(id):
 # DOWNLOAD ALL TUTOR CERTIFICATES - GOOGLE DRIVE ZIP
 # ============================================================
 
+
 @app.route("/download_all_tutor")
 def download_all_tutor():
+
+    # =====================================================
+    # LOGIN CHECK
+    # =====================================================
 
     if session.get("role") != "tutor":
         return redirect("/")
 
+    # Selected student name from dropdown
     search = request.args.get("student", "").strip()
+
+    # =====================================================
+    # TUTOR DETAILS
+    # =====================================================
 
     tutor_data = tutor_get_details()
 
@@ -2948,31 +3151,45 @@ def download_all_tutor():
         flash("Tutor details not found.")
         return redirect("/tutor")
 
+    # =====================================================
+    # GET TUTOR STUDENTS
+    # =====================================================
+
     students_data = tutor_get_students(
         tutor_data,
         use_year=True,
         use_section=False
     )
 
+    # =====================================================
+    # FILTER SELECTED STUDENT
+    # =====================================================
+
     if search:
+
         students_data = [
             s for s in students_data
-            if search.lower() in str(
-                s.get("student_name", "")
-            ).lower()
+            if str(s.get("student_name", "")).strip().lower()
+            == search.lower()
         ]
+
+    # =====================================================
+    # GET CERTIFICATES
+    # =====================================================
 
     cert_records = tutor_get_certificates(students_data)
 
     files = []
 
     for item in cert_records:
+
         c = item["certificate"]
         s = item["student"]
 
         certificate_url = c.get("certificate_file", "")
 
         if certificate_url:
+
             files.append((
                 s.get("student_name", "Student"),
                 s.get("register_no", ""),
@@ -2984,26 +3201,36 @@ def download_all_tutor():
         flash("No certificates found.")
         return redirect("/tutor")
 
+    # =====================================================
+    # GOOGLE DRIVE DOWNLOAD
+    # =====================================================
+
     from googleapiclient.http import MediaIoBaseDownload
     from drive_service import get_drive_service
 
     service = get_drive_service()
 
     temp = tempfile.NamedTemporaryFile(
-        delete=False, suffix=".zip"
+        delete=False,
+        suffix=".zip"
     )
+
     zip_path = temp.name
     temp.close()
 
     added_files = 0
 
     with zipfile.ZipFile(
-        zip_path, "w", compression=zipfile.ZIP_DEFLATED
+        zip_path,
+        "w",
+        compression=zipfile.ZIP_DEFLATED
     ) as zipf:
 
         for student_name, register_no, title, url in files:
 
             try:
+
+                # Extract Google Drive file ID
                 match = re.search(r"/file/d/([^/]+)", url)
 
                 if not match:
@@ -3017,44 +3244,61 @@ def download_all_tutor():
 
                 file_id = match.group(1)
 
+                # Get Drive file information
                 info = service.files().get(
                     fileId=file_id,
                     fields="id,name,mimeType"
                 ).execute()
 
-                original_name = info.get("name", "certificate.pdf")
+                original_name = info.get(
+                    "name",
+                    "certificate.pdf"
+                )
 
+                # Download from Google Drive
                 request_drive = service.files().get_media(
                     fileId=file_id
                 )
 
                 stream = BytesIO()
+
                 downloader = MediaIoBaseDownload(
-                    stream, request_drive
+                    stream,
+                    request_drive
                 )
 
                 done = False
+
                 while not done:
                     status, done = downloader.next_chunk()
 
                 stream.seek(0)
 
+                # Safe folder and file names
                 safe_student = re.sub(
-                    r'[<>:"/\\|?*]', "_", str(student_name)
+                    r'[<>:"/\\|?*]',
+                    "_",
+                    str(student_name)
                 ).strip() or "Student"
 
                 safe_register = re.sub(
-                    r'[<>:"/\\|?*]', "_", str(register_no)
+                    r'[<>:"/\\|?*]',
+                    "_",
+                    str(register_no)
                 ).strip()
 
                 safe_filename = re.sub(
-                    r'[<>:"/\\|?*]', "_", str(original_name)
+                    r'[<>:"/\\|?*]',
+                    "_",
+                    str(original_name)
                 ).strip() or "certificate.pdf"
 
                 folder = safe_student
+
                 if safe_register:
                     folder += "_" + safe_register
 
+                # Add certificate to ZIP
                 zipf.writestr(
                     folder + "/" + safe_filename,
                     stream.read()
@@ -3063,23 +3307,52 @@ def download_all_tutor():
                 added_files += 1
 
             except Exception as e:
-                print("SKIPPED DRIVE FILE:", str(e))
+
+                print(
+                    "SKIPPED DRIVE FILE:",
+                    str(e)
+                )
+
                 continue
 
+    # =====================================================
+    # CHECK DOWNLOADED FILES
+    # =====================================================
+
     if added_files == 0:
+
         try:
             os.remove(zip_path)
         except Exception:
             pass
 
-        flash("Google Drive certificates could not be downloaded.")
+        flash(
+            "Google Drive certificates could not be downloaded."
+        )
+
         return redirect("/tutor")
 
-    download_name = (
-        re.sub(r'[<>:"/\\|?*]', "_", search).strip()
-        + "_Certificates.zip"
-        if search else "Tutor_Certificates.zip"
-    )
+    # =====================================================
+    # ZIP DOWNLOAD NAME
+    # =====================================================
+
+    if search:
+
+        safe_search = re.sub(
+            r'[<>:"/\\|?*]',
+            "_",
+            search
+        ).strip()
+
+        download_name = safe_search + "_Certificates.zip"
+
+    else:
+
+        download_name = "Tutor_Certificates.zip"
+
+    # =====================================================
+    # SEND ZIP FILE
+    # =====================================================
 
     return send_file(
         zip_path,
