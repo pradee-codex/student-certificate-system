@@ -543,8 +543,6 @@ def forgot_password():
 # ==========================================
 
 
-
-
 @app.route("/admin")
 def admin():
 
@@ -563,7 +561,7 @@ def admin():
         users_data = [doc.to_dict() for doc in users_docs]
 
         users_map = {
-            str(u.get("user_id")): u
+            str(u.get("id")): u
             for u in users_data
         }
 
@@ -609,7 +607,9 @@ def admin():
 
         # ================= CATEGORY MAP =================
 
-        category_docs = db.collection("certificate_categories").stream()
+        category_docs = db.collection(
+            "certificate_categories"
+        ).stream()
 
         category_map = {}
 
@@ -617,21 +617,24 @@ def admin():
 
             c = doc.to_dict()
 
-            category_map[str(c.get("category_id", doc.id))] = (
-                c.get("category_name")
-            )
+            category_map[str(
+                c.get("category_id", doc.id)
+            )] = c.get("category_name")
 
-        # ================= CERTIFICATE LIST =================
+        # ================= CERTIFICATES =================
 
         certificates = []
+        certificates_by_student = {}
 
         for c in db.collection("certificates").stream():
 
             certificate_data = c.to_dict()
 
-            student = student_map.get(
-                str(certificate_data.get("student_id"))
+            student_id = str(
+                certificate_data.get("student_id")
             )
+
+            student = student_map.get(student_id)
 
             if not student:
                 continue
@@ -650,35 +653,142 @@ def admin():
                 str(certificate_data.get("category_id")), ""
             )
 
+            certificate = {
+                "certificate_title": certificate_data.get(
+                    "certificate_title", ""
+                ),
+                "category": category_name,
+                "achievement": certificate_data.get(
+                    "achievement", ""
+                ),
+                "certificate_file": certificate_data.get(
+                    "certificate_file", ""
+                ),
+                "upload_date": str(
+                    certificate_data.get("upload_date") or ""
+                ),
+                "participation_type": certificate_data.get(
+                    "participation_type"
+                ) or "-",
+                "student_name": student.get("student_name", ""),
+                "register_no": student.get("register_no", ""),
+                "username": username,
+                "student_id": student.get("student_id", "")
+            }
+
             certificates.append((
-
-                student.get("student_name"),                # 0
-                student.get("department"),                   # 1
-                student.get("batch"),                        # 2
-                certificate_data.get("certificate_title"),  # 3
-                category_name,                               # 4
-                certificate_data.get("achievement"),        # 5
-                certificate_data.get("certificate_file"),    # 6
-                certificate_data.get("upload_date"),        # 7
-                certificate_data.get("participation_type") or "-", # 8
-                student.get("register_no", ""),              # 9
-                username,                                    # 10
-                student.get("student_id", "")                # 11
-
+                student.get("student_name"),
+                student.get("department"),
+                student.get("batch"),
+                certificate_data.get("certificate_title"),
+                category_name,
+                certificate_data.get("achievement"),
+                certificate_data.get("certificate_file"),
+                certificate_data.get("upload_date"),
+                certificate_data.get("participation_type") or "-",
+                student.get("register_no", ""),
+                username,
+                student.get("student_id", "")
             ))
 
-        # ================= SORT BY DATE =================
+            certificates_by_student.setdefault(
+                student_id, []
+            ).append(certificate)
+
+        # ================= SORT CERTIFICATES =================
 
         certificates.sort(
             key=lambda x: str(x[7] or ""),
             reverse=True
         )
 
-        # Count only certificates displayed in the table
+        for cert_list in certificates_by_student.values():
+            cert_list.sort(
+                key=lambda x: str(x.get("upload_date") or ""),
+                reverse=True
+            )
+
+        # ================= DEPARTMENT HIERARCHY =================
+
+        department_hierarchy = {}
+
+        for s in students_data:
+
+            department = str(
+                s.get("department") or "Unknown Department"
+            ).strip()
+
+            batch = str(
+                s.get("batch") or "Unknown Batch"
+            ).strip()
+
+            section = str(
+                s.get("section") or "No Section"
+            ).strip().upper()
+
+            student_id = str(s.get("student_id", ""))
+
+            user = users_map.get(
+                str(s.get("user_id")), {}
+            )
+
+            student_info = {
+                "student_id": student_id,
+                "student_name": s.get("student_name") or "",
+                "register_no": s.get("register_no") or "",
+                "department": department,
+                "batch": batch,
+                "section": section,
+                "email": s.get("email") or user.get("email") or "",
+                "phone": s.get("phone") or user.get("phone") or "",
+                "username": s.get("username") or user.get("username") or "",
+                "certificates": certificates_by_student.get(
+                    student_id, []
+                )
+            }
+
+            department_hierarchy.setdefault(
+                department, {}
+            )
+
+            department_hierarchy[department].setdefault(
+                batch, {}
+            )
+
+            department_hierarchy[department][batch].setdefault(
+                section, []
+            )
+
+            # Students without certificates are also included
+            department_hierarchy[department][batch][section].append(
+                student_info
+            )
+
+        # ================= SORT HIERARCHY =================
+
+        for department in department_hierarchy:
+
+            for batch in department_hierarchy[department]:
+
+                for section in department_hierarchy[department][batch]:
+
+                    department_hierarchy[department][batch][section].sort(
+                        key=lambda x: str(
+                            x.get("student_name") or ""
+                        ).lower()
+                    )
+
+        departments = sorted(
+            department_hierarchy.keys(),
+            key=lambda x: x.lower()
+        )
+
+        # ================= DASHBOARD COUNTS =================
+
         total_students = len(students)
         total_certificates = len(certificates)
 
-        # ================= RENDER DASHBOARD =================
+        # ================= RENDER =================
 
         return render_template(
             "admin/dashboard.html",
@@ -686,7 +796,11 @@ def admin():
             total_certificates=total_certificates,
             students=students,
             certificates=certificates,
-            student_options=student_options
+            student_options=student_options,
+
+            # New dynamic explorer data
+            departments=departments,
+            department_hierarchy=department_hierarchy
         )
 
     except Exception as e:
@@ -6736,35 +6850,8 @@ def student_profile():
 # UPDATE STUDENT PROFILE
 # =========================================================
 
-@app.route("/update_student_profile", methods=["POST"])
-def update_student_profile():
 
-    if session.get("role") != "student":
-        return redirect("/")
-
-    result = st_find("students", "user_id", session["user_id"])
-
-    if not result:
-        flash("Student not found.")
-        return redirect("/student_profile")
-
-    _, ref, data = result
-
-    student_name = request.form.get("student_name", "").strip()
-    email = request.form.get("email", "").strip()
-    phone = request.form.get("phone", "").strip()
-
-    ref.update({
-        "student_name": student_name,
-        "email": email,
-        "phone": phone
-    })
-
-    flash("Profile Updated Successfully")
-
-    return redirect("/student_profile")
-
-
+                
 # =========================================================
 # UPLOAD CERTIFICATE
 # =========================================================
@@ -6779,6 +6866,10 @@ def upload_certificate():
 
     try:
 
+        # ==================================
+        # STUDENT VALIDATION
+        # ==================================
+
         student_result = st_find(
             "students",
             "user_id",
@@ -6791,21 +6882,81 @@ def upload_certificate():
 
         student_id = student_result[2].get("student_id")
 
-        category_id = request.form.get("category_id")
-        certificate_title = request.form.get("certificate_title")
-        achievement = request.form.get("achievement")
+        if not student_id:
+            flash("Invalid student details")
+            return redirect("/student")
 
         # ==================================
-        # PARTICIPATION TYPE
+        # FORM DATA
         # ==================================
+
+        category_id = request.form.get(
+            "category_id", ""
+        ).strip()
+
+        certificate_title = request.form.get(
+            "certificate_title", ""
+        ).strip()
+
+        achievement = request.form.get(
+            "achievement", ""
+        ).strip()
 
         participation_type = request.form.get(
-            "participation_type"
-        )
+            "participation_type", ""
+        ).strip()
 
-        if participation_type not in ["Internal", "External"]:
-            flash("Please select Internal or External participation")
+        # ==================================
+        # CERTIFICATE TITLE VALIDATION
+        # ==================================
+
+        if not certificate_title:
+            flash("Please enter certificate name")
             return redirect("/student")
+
+        # ==================================
+        # ACHIEVEMENT VALIDATION
+        # ==================================
+
+        if achievement == "Others":
+
+            achievement = request.form.get(
+                "other_achievement", ""
+            ).strip()
+
+            if not achievement:
+                flash("Please specify your achievement")
+                return redirect("/student")
+
+            if len(achievement) > 200:
+                flash("Achievement must not exceed 200 characters")
+                return redirect("/student")
+
+        elif achievement not in [
+            "Winner",
+            "Runner",
+            "Participated"
+        ]:
+
+            flash("Please select a valid achievement")
+            return redirect("/student")
+
+        # ==================================
+        # PARTICIPATION TYPE VALIDATION
+        # ==================================
+
+        if participation_type not in [
+            "Internal",
+            "External",
+            "Course"
+        ]:
+
+            flash("Please select a valid participation type")
+            return redirect("/student")
+
+        # ==================================
+        # FILE VALIDATION
+        # ==================================
 
         file = request.files.get("certificate_file")
 
@@ -6820,25 +6971,33 @@ def upload_certificate():
         MAX_FILE_SIZE = 5 * 1024 * 1024
 
         file.stream.seek(0, os.SEEK_END)
+
         file_size = file.stream.tell()
+
         file.stream.seek(0)
 
         if file_size > MAX_FILE_SIZE:
+
             flash("Certificate file size must not exceed 5 MB")
+
             return redirect("/student")
 
         if file_size == 0:
+
             flash("The selected certificate file is empty")
+
             return redirect("/student")
 
         # ==================================
-        # FILE VALIDATION
+        # FILE FORMAT VALIDATION
         # ==================================
 
         filename = secure_filename(file.filename)
 
         if not filename:
+
             flash("Invalid certificate filename")
+
             return redirect("/student")
 
         allowed_extensions = {
@@ -6851,7 +7010,9 @@ def upload_certificate():
         extension = os.path.splitext(filename)[1].lower()
 
         if extension not in allowed_extensions:
+
             flash("Only PDF, JPG, JPEG and PNG files are allowed")
+
             return redirect("/student")
 
         # ==================================
@@ -6865,7 +7026,9 @@ def upload_certificate():
         )
 
         if not category_result:
+
             flash("Invalid certificate category")
+
             return redirect("/student")
 
         # ==================================
@@ -6909,11 +7072,18 @@ def upload_certificate():
             drive_result
         )
 
+        if not isinstance(drive_result, dict):
+
+            raise Exception(
+                "Invalid Google Drive upload response"
+            )
+
         certificate_file = drive_result.get("url")
 
         if not certificate_file:
+
             raise Exception(
-                "Google Drive URL was not returned."
+                "Google Drive URL was not returned"
             )
 
         # ==================================
@@ -6926,14 +7096,23 @@ def upload_certificate():
         )
 
         certificate_data = {
+
             "certificate_id": certificate_id,
+
             "student_id": student_id,
+
             "category_id": int(category_id),
+
             "certificate_title": certificate_title,
+
             "participation_type": participation_type,
+
             "achievement": achievement,
+
             "certificate_file": certificate_file,
+
             "upload_date": datetime.now()
+
         }
 
         db.collection("certificates").document(
@@ -6963,9 +7142,14 @@ def upload_certificate():
 
     finally:
 
+        # ==================================
+        # DELETE TEMPORARY FILE
+        # ==================================
+
         if filepath and os.path.exists(filepath):
 
             try:
+
                 os.remove(filepath)
 
             except Exception as e:

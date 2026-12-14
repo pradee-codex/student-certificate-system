@@ -3,130 +3,88 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Student Dashboard</title>
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/student.css') }}">
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
-          rel="stylesheet">
-
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
 </head>
 
 <body>
 
 <!-- SIDEBAR -->
-
 <div class="sidebar">
 
     <div class="logo">
-
         <img
             src="{{ url_for('static', filename='images/logo.png') }}"
             onerror="this.src='{{ url_for('static', filename='images/default.png') }}'">
-
         <h2>Certificate Portal</h2>
-
     </div>
 
     <ul>
-
         <li class="active">
             <a href="/student">
-                <i class="bi bi-grid-fill"></i>
-                Dashboard
+                <i class="bi bi-grid-fill"></i> Dashboard
             </a>
         </li>
 
         <li>
             <a href="#upload">
-                <i class="bi bi-cloud-arrow-up-fill"></i>
-                Upload Certificate
+                <i class="bi bi-cloud-arrow-up-fill"></i> Upload Certificate
             </a>
         </li>
 
         <li>
             <a href="#certificates">
-                <i class="bi bi-file-earmark-text-fill"></i>
-                My Certificates
+                <i class="bi bi-file-earmark-text-fill"></i> My Certificates
             </a>
         </li>
 
         <li>
             <a href="#analytics">
-                <i class="bi bi-bar-chart-fill"></i>
-                Analytics
+                <i class="bi bi-bar-chart-fill"></i> Analytics
             </a>
         </li>
 
         <li>
             <a href="/student_profile">
-                <i class="bi bi-person-circle"></i>
-                My Profile
+                <i class="bi bi-person-circle"></i> My Profile
             </a>
         </li>
 
         <li>
             <a href="/logout">
-                <i class="bi bi-box-arrow-right"></i>
-                Logout
+                <i class="bi bi-box-arrow-right"></i> Logout
             </a>
         </li>
-
     </ul>
 
 </div>
 
 
 <!-- MAIN -->
-
 <div class="main">
 
-
     <!-- TOPBAR -->
-
     <div class="topbar">
 
         <div class="search">
-
-            <input
-                type="text"
-                placeholder="Search your certificates...">
-
+            <input type="text" placeholder="Search your certificates...">
         </div>
-
 
         <div class="user-box">
 
             {% if student[8] %}
-
-            <img
-                src="{{ url_for(
-                    'static',
-                    filename='uploads/profile/' + student[8]
-                ) }}">
-
+                <img src="{{ url_for('static', filename='uploads/profile/' + student[8]) }}">
             {% else %}
-
-            <img
-                src="{{ url_for(
-                    'static',
-                    filename='images/default.png'
-                ) }}">
-
+                <img src="{{ url_for('static', filename='images/default.png') }}">
             {% endif %}
 
-
             <div>
-
                 <h3>{{ student[3] }}</h3>
-
                 <small>Student Account</small>
-
             </div>
 
         </div>
@@ -135,54 +93,30 @@
 
 
     <!-- CONTAINER -->
-
     <div class="container">
 
-
         <!-- WELCOME BANNER -->
-
         <div class="welcome-banner">
 
             <div class="left">
-
                 <h1>👋 Welcome Back</h1>
-
                 <h2>{{ student[3] }}</h2>
-
-                <p>
-                    Manage your certificates easily from one dashboard.
-                </p>
-
+                <p>Manage your certificates easily from one dashboard.</p>
             </div>
-
 
             <div class="right">
 
                 {% if student[8] %}
-
-                <img
-                    src="{{ url_for(
-                        'static',
-                        filename='uploads/profile/' + student[8]
-                    ) }}"
-                    class="student-photo">
-
+                    <img
+                        src="{{ url_for('static', filename='uploads/profile/' + student[8]) }}"
+                        class="student-photo">
                 {% else %}
-
-                <img
-                    src="{{ url_for(
-                        'static',
-                        filename='images/default.png'
-                    ) }}"
-                    class="student-photo">
-
+                    <img
+                        src="{{ url_for('static', filename='images/default.png') }}"
+                        class="student-photo">
                 {% endif %}
 
-
-                <form
-                    action="/upload_student_photo"
-                    method="POST"
-                    enctype="multipart/form-data">
+                <form action="/upload_student_photo" method="POST" enctype="multipart/form-data">
 
                     <input
                         type="file"
@@ -191,14 +125,8 @@
                         accept=".jpg,.jpeg,.png"
                         required>
 
-                    <button
-                        type="submit"
-                        class="btn btn-success mt-2">
-
-                        <i class="bi bi-upload"></i>
-
-                        Upload Photo
-
+                    <button type="submit" class="btn btn-success mt-2">
+                        <i class="bi bi-upload"></i> Upload Photo
                     </button>
 
                 </form>
@@ -209,21 +137,14 @@
 
 
         <!-- UPLOAD CERTIFICATE -->
-
         <div class="card" id="upload">
 
             <div class="card-header">
-
                 <h2>
-
                     <i class="bi bi-cloud-arrow-up-fill"></i>
-
                     Upload Certificate
-
                 </h2>
-
             </div>
-
 
             <div class="card-body">
 
@@ -235,14 +156,10 @@
 
                     <div class="row">
 
-
-                        <!-- Certificate Name -->
-
+                        <!-- CERTIFICATE NAME -->
                         <div class="col-md-6 mb-3">
 
-                            <label class="form-label">
-                                Certificate Name
-                            </label>
+                            <label class="form-label">Certificate Name</label>
 
                             <input
                                 type="text"
@@ -254,29 +171,19 @@
                         </div>
 
 
-                        <!-- Category -->
-
+                        <!-- CATEGORY -->
                         <div class="col-md-6 mb-3">
 
-                            <label class="form-label">
-                                Certificate Category
-                            </label>
+                            <label class="form-label">Certificate Category</label>
 
-                            <select
-                                name="category_id"
-                                class="form-select"
-                                required>
+                            <select name="category_id" class="form-select" required>
 
-                                <option value="">
-                                    Select Category
-                                </option>
+                                <option value="">Select Category</option>
 
                                 {% for category in categories %}
-
-                                <option value="{{ category[0] }}">
-                                    {{ category[1] }}
-                                </option>
-
+                                    <option value="{{ category[0] }}">
+                                        {{ category[1] }}
+                                    </option>
                                 {% endfor %}
 
                             </select>
@@ -285,12 +192,9 @@
 
 
                         <!-- PARTICIPATION TYPE -->
-
                         <div class="col-md-6 mb-3">
 
-                            <label class="form-label">
-                                Participation Type
-                            </label>
+                            <label class="form-label">Participation Type</label>
 
                             <select
                                 name="participation_type"
@@ -298,68 +202,65 @@
                                 class="form-select"
                                 required>
 
-                                <option value="">
-                                    Select Participation Type
-                                </option>
-
-                                <option value="Internal">
-                                    Internal
-                                </option>
-
-                                <option value="External">
-                                    External
-                                </option>
+                                <option value="">Select Participation Type</option>
+                                <option value="Internal">Internal</option>
+                                <option value="External">External</option>
+                                <option value="Course">Course</option>
 
                             </select>
 
                         </div>
 
 
-                        <!-- Achievement -->
-
+                        <!-- ACHIEVEMENT -->
                         <div class="col-md-6 mb-3">
 
-                            <label class="form-label">
-                                Achievement
-                            </label>
+                            <label class="form-label">Achievement</label>
 
                             <select
                                 name="achievement"
+                                id="achievement"
                                 class="form-select"
                                 required>
 
-                                <option value="">
-                                    Select Achievement
-                                </option>
-
-                                <option value="Winner">
-                                    🏆 Winner
-                                </option>
-
-                                <option value="Runner">
-                                    🥈 Runner
-                                </option>
-
-                                <option value="Participated">
-                                    🎖 Participated
-                                </option>
-
-                                <option value="Others">
-                                    📜 Others
-                                </option>
+                                <option value="">Select Achievement</option>
+                                <option value="Winner">🏆 Winner</option>
+                                <option value="Runner">🥈 Runner</option>
+                                <option value="Participated">🎖 Participated</option>
+                                <option value="Others">📜 Others</option>
 
                             </select>
+
+
+                            <!-- OTHERS TEXTBOX -->
+                            <div
+                                id="otherAchievementBox"
+                                style="display:none; margin-top:12px;">
+
+                                <label class="form-label">Specify Achievement</label>
+
+                                <input
+                                    type="text"
+                                    name="other_achievement"
+                                    id="other_achievement"
+                                    class="form-control"
+                                    placeholder="Enter your achievement details"
+                                    maxlength="200">
+
+                                <small class="text-muted">
+                                    Example: Internship, Workshop, Best Project Award,
+                                    Paper Presentation
+                                </small>
+
+                            </div>
 
                         </div>
 
 
-                        <!-- Upload File -->
-
+                        <!-- UPLOAD FILE -->
                         <div class="col-md-12 mb-3">
 
-                            <label class="form-label">
-                                Upload Certificate
-                            </label>
+                            <label class="form-label">Upload Certificate</label>
 
                             <input
                                 type="file"
@@ -384,8 +285,7 @@
                         </div>
 
 
-                        <!-- Upload Button -->
-
+                        <!-- UPLOAD BUTTON -->
                         <div class="col-md-12 text-center">
 
                             <button
@@ -394,7 +294,6 @@
                                 id="uploadButton">
 
                                 <i class="bi bi-upload"></i>
-
                                 Upload Certificate
 
                             </button>
@@ -410,179 +309,15 @@
         </div>
 
 
-        <!-- CERTIFICATE PREVIEW AND SIZE VALIDATION -->
-
-        <script>
-
-        const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
-
-        function previewCertificate(event) {
-
-            let file = event.target.files[0];
-
-            let message =
-                document.getElementById("fileSizeMessage");
-
-            let uploadButton =
-                document.getElementById("uploadButton");
-
-            if (!file) {
-
-                message.textContent = "";
-
-                uploadButton.disabled = false;
-
-                return;
-
-            }
-
-            // Check file size
-
-            if (file.size > MAX_FILE_SIZE) {
-
-                alert(
-                    "Certificate file size must not exceed 5 MB!"
-                );
-
-                message.textContent =
-                    "File size exceeds 5 MB. Please select another file.";
-
-                message.style.color = "red";
-
-                event.target.value = "";
-
-                uploadButton.disabled = true;
-
-                return;
-
-            }
-
-            // Check allowed file formats
-
-            const allowedExtensions = [
-                ".pdf",
-                ".jpg",
-                ".jpeg",
-                ".png"
-            ];
-
-            let extension =
-                file.name.substring(
-                    file.name.lastIndexOf(".")
-                ).toLowerCase();
-
-            if (!allowedExtensions.includes(extension)) {
-
-                alert(
-                    "Only PDF, JPG, JPEG and PNG files are allowed."
-                );
-
-                message.textContent =
-                    "Invalid file format.";
-
-                message.style.color = "red";
-
-                event.target.value = "";
-
-                uploadButton.disabled = true;
-
-                return;
-
-            }
-
-            // Valid file
-
-            let sizeInMB =
-                (file.size / (1024 * 1024)).toFixed(2);
-
-            message.textContent =
-                "Selected: " + file.name +
-                " (" + sizeInMB + " MB)";
-
-            message.style.color = "green";
-
-            uploadButton.disabled = false;
-
-            // Image Preview
-
-            if (file.type.startsWith("image")) {
-
-                let reader = new FileReader();
-
-                reader.onload = function(e) {
-
-                    let preview =
-                        document.getElementById(
-                            "certificatePreview"
-                        );
-
-                    if (preview) {
-
-                        preview.src = e.target.result;
-
-                    }
-
-                };
-
-                reader.readAsDataURL(file);
-
-            }
-
-        }
-
-
-        // Final validation before submitting
-
-        document
-            .getElementById("certificateUploadForm")
-            .addEventListener("submit", function(event) {
-
-                let fileInput =
-                    document.getElementById("certificate_file");
-
-                let file = fileInput.files[0];
-
-                if (!file) {
-
-                    event.preventDefault();
-
-                    alert("Please select a certificate file.");
-
-                    return;
-
-                }
-
-                if (file.size > MAX_FILE_SIZE) {
-
-                    event.preventDefault();
-
-                    alert(
-                        "Certificate file size must not exceed 5 MB!"
-                    );
-
-                    return;
-
-                }
-
-            });
-
-        </script>
-
-
         <!-- MY CERTIFICATES -->
-
         <div class="card mt-4" id="certificates">
 
             <div class="card-header d-flex justify-content-between align-items-center">
 
                 <h2>
-
                     <i class="bi bi-folder2-open"></i>
-
                     My Certificates
-
                 </h2>
-
 
                 <input
                     type="text"
@@ -606,27 +341,15 @@
                         <thead class="table-success">
 
                             <tr>
-
                                 <th>S.No</th>
-
                                 <th>Certificate</th>
-
                                 <th>Category</th>
-
-                                <!-- NEW COLUMN -->
-
                                 <th>Participation Type</th>
-
                                 <th>Upload Date</th>
-
                                 <th>Achievement</th>
-
                                 <th>View</th>
-
                                 <th>Download</th>
-
                                 <th>Delete</th>
-
                             </tr>
 
                         </thead>
@@ -640,69 +363,41 @@
 
                             <tr>
 
-                                <!-- S.No -->
+                                <td>{{ loop.index }}</td>
 
-                                <td>
-                                    {{ loop.index }}
-                                </td>
+                                <td>{{ certificate[0] }}</td>
 
-
-                                <!-- Certificate -->
-
-                                <td>
-                                    {{ certificate[0] }}
-                                </td>
-
-
-                                <!-- Category -->
-
-                                <td>
-                                    {{ certificate[1] }}
-                                </td>
+                                <td>{{ certificate[1] }}</td>
 
 
                                 <!-- PARTICIPATION TYPE -->
-
                                 <td>
 
                                     {% if certificate[5] == "Internal" %}
-
-                                        <span class="badge bg-primary">
-                                            Internal
-                                        </span>
+                                        <span class="badge bg-primary">Internal</span>
 
                                     {% elif certificate[5] == "External" %}
+                                        <span class="badge bg-success">External</span>
 
-                                        <span class="badge bg-success">
-                                            External
-                                        </span>
+                                    {% elif certificate[5] == "Course" %}
+                                        <span class="badge bg-info text-dark">Course</span>
 
                                     {% else %}
-
-                                        <span class="text-muted">
-                                            -
-                                        </span>
-
+                                        <span class="text-muted">-</span>
                                     {% endif %}
 
                                 </td>
 
 
-                                <!-- Upload Date -->
-
+                                <!-- UPLOAD DATE -->
                                 <td>
-
                                     {% if certificate[2] %}
-
                                         {{ certificate[2].strftime('%d-%m-%Y') }}
-
                                     {% endif %}
-
                                 </td>
 
 
-                                <!-- Achievement -->
-
+                                <!-- ACHIEVEMENT -->
                                 <td>
 
                                     {% if certificate[3] == "Winner" %}
@@ -723,11 +418,15 @@
                                             🎖 Participated
                                         </span>
 
-                                    {% else %}
+                                    {% elif certificate[3] %}
 
                                         <span class="badge bg-secondary">
-                                            📜 Others
+                                            📜 {{ certificate[3] }}
                                         </span>
+
+                                    {% else %}
+
+                                        <span class="text-muted">-</span>
 
                                     {% endif %}
 
@@ -735,104 +434,73 @@
 
 
                                 <!-- VIEW -->
-
                                 <td>
 
                                     {% if certificate[4] %}
 
-                                    <a
-                                        href="{{ url_for(
-                                            'view',
-                                            filename=certificate[4]
-                                        ) }}"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        class="btn btn-success btn-sm">
+                                        <a
+                                            href="{{ url_for('view', filename=certificate[4]) }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="btn btn-success btn-sm">
 
-                                        <i class="bi bi-eye-fill"></i>
+                                            <i class="bi bi-eye-fill"></i> View
 
-                                        View
-
-                                    </a>
+                                        </a>
 
                                     {% else %}
-
-                                    <span class="text-muted">
-                                        No File
-                                    </span>
-
+                                        <span class="text-muted">No File</span>
                                     {% endif %}
 
                                 </td>
 
 
                                 <!-- DOWNLOAD -->
-
                                 <td>
 
                                     {% if certificate[4] %}
 
-                                    <a
-                                        href="{{ url_for(
-                                            'download',
-                                            filename=certificate[4]
-                                        ) }}"
-                                        class="btn btn-primary btn-sm">
+                                        <a
+                                            href="{{ url_for('download', filename=certificate[4]) }}"
+                                            class="btn btn-primary btn-sm">
 
-                                        <i class="bi bi-download"></i>
+                                            <i class="bi bi-download"></i> Download
 
-                                        Download
-
-                                    </a>
+                                        </a>
 
                                     {% else %}
-
-                                    <span class="text-muted">
-                                        No File
-                                    </span>
-
+                                        <span class="text-muted">No File</span>
                                     {% endif %}
 
                                 </td>
 
 
                                 <!-- DELETE -->
-
                                 <td>
 
                                     {% if certificate[4] %}
 
-                                    <form
-                                        action="{{ url_for(
-                                            'delete_certificate',
-                                            filename=certificate[4]
-                                        ) }}"
-                                        method="POST"
-                                        style="display:inline;">
+                                        <form
+                                            action="{{ url_for('delete_certificate', filename=certificate[4]) }}"
+                                            method="POST"
+                                            style="display:inline;">
 
-                                        <button
-                                            type="submit"
-                                            class="btn btn-danger btn-sm"
-                                            onclick="return confirm('Are you sure you want to delete this certificate?');">
+                                            <button
+                                                type="submit"
+                                                class="btn btn-danger btn-sm"
+                                                onclick="return confirm('Are you sure you want to delete this certificate?');">
 
-                                            <i class="bi bi-trash-fill"></i>
+                                                <i class="bi bi-trash-fill"></i> Delete
 
-                                            Delete
+                                            </button>
 
-                                        </button>
-
-                                    </form>
+                                        </form>
 
                                     {% else %}
-
-                                    <span class="text-muted">
-                                        No File
-                                    </span>
-
+                                        <span class="text-muted">No File</span>
                                     {% endif %}
 
                                 </td>
-
 
                             </tr>
 
@@ -840,34 +508,22 @@
 
                         {% else %}
 
-                            <!-- No Certificates -->
-
                             <tr>
-
-                                <td
-                                    colspan="9"
-                                    class="text-center p-5">
+                                <td colspan="9" class="text-center p-5">
 
                                     <img
-                                        src="{{ url_for(
-                                            'static',
-                                            filename='images/no_data.png'
-                                        ) }}"
+                                        src="{{ url_for('static', filename='images/no_data.png') }}"
                                         width="120">
 
-                                    <br>
-                                    <br>
+                                    <br><br>
 
-                                    <h4>
-                                        No Certificates Uploaded
-                                    </h4>
+                                    <h4>No Certificates Uploaded</h4>
 
                                     <p class="text-muted">
                                         Upload your first certificate.
                                     </p>
 
                                 </td>
-
                             </tr>
 
                         {% endif %}
@@ -883,62 +539,14 @@
         </div>
 
 
-        <!-- SEARCH SCRIPT -->
-
-        <script>
-
-        function searchTable() {
-
-            let input =
-                document.getElementById("searchInput")
-                    .value
-                    .toUpperCase();
-
-            let table =
-                document.getElementById("certificateTable");
-
-            let tr =
-                table.getElementsByTagName("tr");
-
-
-            for (let i = 1; i < tr.length; i++) {
-
-                let td =
-                    tr[i].getElementsByTagName("td")[1];
-
-                if (td) {
-
-                    let txt =
-                        td.textContent ||
-                        td.innerText;
-
-                    tr[i].style.display =
-                        txt.toUpperCase()
-                            .indexOf(input) > -1
-                            ? ""
-                            : "none";
-
-                }
-
-            }
-
-        }
-
-        </script>
-
-
         <!-- ANALYTICS -->
-
         <div class="card mt-4" id="analytics">
 
             <div class="card-header">
 
                 <h2>
-
                     <i class="bi bi-bar-chart-fill"></i>
-
                     Certificate Analytics
-
                 </h2>
 
             </div>
@@ -946,80 +554,141 @@
 
             <div class="card-body">
 
+                {% set ns = namespace(
+                    winner=0,
+                    runner=0,
+                    participated=0,
+                    others=0,
+                    technical=0
+                ) %}
+
+
+                {% for certificate in certificates %}
+
+                    {% set achievement = certificate[3] %}
+                    {% set category = certificate[1] %}
+
+                    {% if achievement == "Winner" %}
+
+                        {% set ns.winner = ns.winner + 1 %}
+
+                    {% elif achievement == "Runner" %}
+
+                        {% set ns.runner = ns.runner + 1 %}
+
+                    {% elif achievement == "Participated" %}
+
+                        {% set ns.participated = ns.participated + 1 %}
+
+                    {% elif achievement %}
+
+                        {% set ns.others = ns.others + 1 %}
+
+                    {% endif %}
+
+
+                    {% if category == "Technical" %}
+
+                        {% set ns.technical = ns.technical + 1 %}
+
+                    {% endif %}
+
+                {% endfor %}
+
+
                 <div class="row g-4">
 
 
-                    <!-- Total Certificates -->
-
-                    <div class="col-lg-4 col-md-4 col-sm-12">
+                    <!-- TOTAL CERTIFICATES -->
+                    <div class="col-lg-4 col-md-6 col-sm-12">
 
                         <div class="analytics-box">
 
                             <i class="bi bi-award-fill"></i>
 
-                            <h1>
-                                {{ certificates|length }}
-                            </h1>
+                            <h1>{{ certificates|length }}</h1>
 
-                            <p>
-                                Total Certificates
-                            </p>
+                            <p>Total Certificates</p>
 
                         </div>
 
                     </div>
 
 
-                    <!-- Technical -->
-
-                    <div class="col-lg-4 col-md-4 col-sm-12">
-
-                        <div class="analytics-box">
-
-                            <i class="bi bi-cpu-fill"></i>
-
-                            <h1>
-
-                                {{
-                                    certificates
-                                    |selectattr("1","equalto","Technical")
-                                    |list
-                                    |length
-                                }}
-
-                            </h1>
-
-                            <p>
-                                Technical Certificates
-                            </p>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- Other -->
-
-                    <div class="col-lg-4 col-md-4 col-sm-12">
+                    <!-- WINNER -->
+                    <div class="col-lg-4 col-md-6 col-sm-12">
 
                         <div class="analytics-box">
 
                             <i class="bi bi-trophy-fill"></i>
 
-                            <h1>
+                            <h1>{{ ns.winner }}</h1>
 
-                                {{
-                                    certificates
-                                    |rejectattr("1","equalto","Technical")
-                                    |list
-                                    |length
-                                }}
+                            <p>Winner</p>
 
-                            </h1>
+                        </div>
 
-                            <p>
-                                Other Certificates
-                            </p>
+                    </div>
+
+
+                    <!-- RUNNER -->
+                    <div class="col-lg-4 col-md-6 col-sm-12">
+
+                        <div class="analytics-box">
+
+                            <i class="bi bi-award"></i>
+
+                            <h1>{{ ns.runner }}</h1>
+
+                            <p>Runner</p>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- PARTICIPATED -->
+                    <div class="col-lg-4 col-md-6 col-sm-12">
+
+                        <div class="analytics-box">
+
+                            <i class="bi bi-people-fill"></i>
+
+                            <h1>{{ ns.participated }}</h1>
+
+                            <p>Participated</p>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- OTHERS -->
+                    <div class="col-lg-4 col-md-6 col-sm-12">
+
+                        <div class="analytics-box">
+
+                            <i class="bi bi-file-earmark-text-fill"></i>
+
+                            <h1>{{ ns.others }}</h1>
+
+                            <p>Others</p>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- TECHNICAL -->
+                    <div class="col-lg-4 col-md-6 col-sm-12">
+
+                        <div class="analytics-box">
+
+                            <i class="bi bi-cpu-fill"></i>
+
+                            <h1>{{ ns.technical }}</h1>
+
+                            <p>Technical Certificates</p>
 
                         </div>
 
@@ -1033,24 +702,259 @@
 
 
         <!-- FOOTER -->
-
         <footer class="footer">
 
             &copy; 2026 Student Certificate Management System
-
             | Designed by Pradeep From AIDS
 
         </footer>
-
 
     </div>
 
 </div>
 
 
-<!-- PAGE LOAD -->
-
+<!-- JAVASCRIPT -->
 <script>
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+
+// =====================================
+// OTHERS ACHIEVEMENT TEXTBOX
+// =====================================
+
+document.addEventListener("DOMContentLoaded", function() {
+
+    const achievementSelect =
+        document.getElementById("achievement");
+
+    const otherBox =
+        document.getElementById("otherAchievementBox");
+
+    const otherInput =
+        document.getElementById("other_achievement");
+
+
+    function toggleOtherBox() {
+
+        if (achievementSelect.value === "Others") {
+
+            otherBox.style.display = "block";
+            otherInput.required = true;
+
+        } else {
+
+            otherBox.style.display = "none";
+            otherInput.required = false;
+            otherInput.value = "";
+
+        }
+
+    }
+
+    achievementSelect.addEventListener("change", toggleOtherBox);
+
+    toggleOtherBox();
+
+});
+
+
+// =====================================
+// FILE SIZE AND FORMAT VALIDATION
+// NO IMAGE PREVIEW
+// =====================================
+
+function previewCertificate(event) {
+
+    let file = event.target.files[0];
+
+    let message =
+        document.getElementById("fileSizeMessage");
+
+    let uploadButton =
+        document.getElementById("uploadButton");
+
+
+    if (!file) {
+
+        message.textContent = "";
+        uploadButton.disabled = false;
+
+        return;
+
+    }
+
+
+    // FILE SIZE CHECK
+
+    if (file.size > MAX_FILE_SIZE) {
+
+        alert("Certificate file size must not exceed 5 MB!");
+
+        message.textContent =
+            "File size exceeds 5 MB. Please select another file.";
+
+        message.style.color = "red";
+
+        event.target.value = "";
+
+        uploadButton.disabled = true;
+
+        return;
+
+    }
+
+
+    // FILE FORMAT CHECK
+
+    const allowedExtensions = [
+        ".pdf",
+        ".jpg",
+        ".jpeg",
+        ".png"
+    ];
+
+    let extension = file.name.substring(
+        file.name.lastIndexOf(".")
+    ).toLowerCase();
+
+
+    if (!allowedExtensions.includes(extension)) {
+
+        alert("Only PDF, JPG, JPEG and PNG files are allowed.");
+
+        message.textContent = "Invalid file format.";
+
+        message.style.color = "red";
+
+        event.target.value = "";
+
+        uploadButton.disabled = true;
+
+        return;
+
+    }
+
+
+    // VALID FILE
+
+    let sizeInMB =
+        (file.size / (1024 * 1024)).toFixed(2);
+
+    message.textContent =
+        "Selected: " + file.name +
+        " (" + sizeInMB + " MB)";
+
+    message.style.color = "green";
+
+    uploadButton.disabled = false;
+
+}
+
+
+// =====================================
+// FINAL FORM VALIDATION
+// =====================================
+
+document
+    .getElementById("certificateUploadForm")
+    .addEventListener("submit", function(event) {
+
+        let fileInput =
+            document.getElementById("certificate_file");
+
+        let file = fileInput.files[0];
+
+
+        if (!file) {
+
+            event.preventDefault();
+
+            alert("Please select a certificate file.");
+
+            return;
+
+        }
+
+
+        if (file.size > MAX_FILE_SIZE) {
+
+            event.preventDefault();
+
+            alert("Certificate file size must not exceed 5 MB!");
+
+            return;
+
+        }
+
+
+        // OTHERS VALIDATION
+
+        let achievement =
+            document.getElementById("achievement").value;
+
+        let otherAchievement =
+            document.getElementById("other_achievement").value.trim();
+
+
+        if (achievement === "Others" && otherAchievement === "") {
+
+            event.preventDefault();
+
+            alert("Please specify your achievement.");
+
+            document.getElementById("other_achievement").focus();
+
+            return;
+
+        }
+
+    });
+
+
+// =====================================
+// CERTIFICATE TABLE SEARCH
+// =====================================
+
+function searchTable() {
+
+    let input =
+        document.getElementById("searchInput")
+            .value
+            .toUpperCase();
+
+    let table =
+        document.getElementById("certificateTable");
+
+    let rows =
+        table.getElementsByTagName("tr");
+
+
+    for (let i = 1; i < rows.length; i++) {
+
+        let td = rows[i].getElementsByTagName("td")[1];
+
+        if (td) {
+
+            let txt =
+                td.textContent || td.innerText;
+
+            rows[i].style.display =
+                txt.toUpperCase().indexOf(input) > -1
+                ? ""
+                : "none";
+
+        }
+
+    }
+
+}
+
+
+// =====================================
+// PAGE LOAD
+// =====================================
 
 window.onload = function() {
 
@@ -1061,5 +965,4 @@ window.onload = function() {
 </script>
 
 </body>
-
 </html>
