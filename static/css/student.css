@@ -1,6 +1,8 @@
+
 /* ======================================
    STUDENT DASHBOARD CSS
-   COMPACT VERSION
+   GREEN THEME - COMPLETE VERSION
+   DESIGN ONLY - NO FUNCTIONALITY CHANGE
 ====================================== */
 
 * {
@@ -15,12 +17,11 @@ html {
 }
 
 body {
-    background: #eef4fb;
+    background: #eef3f7;
     color: #222;
     font-size: 12px;
     overflow-x: hidden;
 }
-
 
 /* ======================================
    SIDEBAR
@@ -32,16 +33,14 @@ body {
     top: 0;
     width: 220px;
     height: 100vh;
-    background: linear-gradient(180deg, #0f172a, #1e3a8a);
+    background: linear-gradient(180deg, #168653, #117346);
     color: #fff;
     overflow: auto;
-    box-shadow: 6px 0 20px rgba(0,0,0,.15);
+    box-shadow: 6px 0 20px rgba(0,0,0,.12);
+    z-index: 1000;
 }
 
-
-/* ======================================
-   LOGO
-====================================== */
+/* LOGO */
 
 .logo {
     text-align: center;
@@ -64,6 +63,7 @@ body {
     font-size: 20px;
     font-weight: 700;
     line-height: 1.3;
+    color: #fff;
 }
 
 .sidebar ul {
@@ -82,7 +82,7 @@ body {
     gap: 9px;
     text-decoration: none;
     color: #fff;
-    padding: 10px 12px;
+    padding: 11px 12px;
     border-radius: 8px;
     font-size: 12px;
     font-weight: 600;
@@ -90,17 +90,25 @@ body {
     cursor: pointer;
 }
 
-.sidebar ul li a i,
-.sidebar ul li i {
-    font-size: 13px;
+.sidebar ul li a {
+    width: 100%;
+}
+
+.sidebar ul li a i {
+    font-size: 14px;
 }
 
 .sidebar ul li:hover,
 .sidebar ul li.active {
-    background: #2563eb;
+    background: #d9f3e4;
+    color: #126b45;
     transform: translateX(3px);
 }
 
+.sidebar ul li:hover a,
+.sidebar ul li.active a {
+    color: #126b45;
+}
 
 /* ======================================
    MAIN
@@ -111,35 +119,35 @@ body {
     min-height: 100vh;
 }
 
-
 /* ======================================
    TOP BAR
 ====================================== */
 
 .topbar {
-    height: 65px;
+    min-height: 65px;
     background: #fff;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0 22px;
+    padding: 10px 22px;
     box-shadow: 0 4px 15px rgba(0,0,0,.06);
 }
 
 .search input {
     width: 350px;
     padding: 9px 14px;
-    border: none;
+    border: 1px solid #dce7e1;
     outline: none;
     border-radius: 25px;
-    background: #edf2ff;
+    background: #f5faf7;
     font-size: 11px;
     transition: .3s;
 }
 
 .search input:focus {
     background: #fff;
-    box-shadow: 0 0 0 2px rgba(37,99,235,.25);
+    border-color: #20a166;
+    box-shadow: 0 0 0 2px rgba(32,161,102,.15);
 }
 
 .user-box {
@@ -152,7 +160,7 @@ body {
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    border: 2px solid #2563eb;
+    border: 2px solid #198754;
     object-fit: cover;
 }
 
@@ -165,7 +173,6 @@ body {
     color: #777;
 }
 
-
 /* ======================================
    CONTAINER
 ====================================== */
@@ -173,7 +180,6 @@ body {
 .container {
     padding: 20px;
 }
-
 
 /* ======================================
    DASHBOARD STATS
@@ -201,7 +207,7 @@ body {
 
 .stat-card h2 {
     font-size: 28px;
-    color: #2563eb;
+    color: #198754;
     margin-bottom: 5px;
 }
 
@@ -209,7 +215,6 @@ body {
     font-size: 11px;
     color: #666;
 }
-
 
 /* ======================================
    PROFILE CARD
@@ -221,7 +226,7 @@ body {
     gap: 14px;
     padding: 15px;
     border-radius: 12px;
-    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    background: linear-gradient(135deg, #168653, #20a166);
     color: white;
     box-shadow: 0 7px 18px rgba(0,0,0,.10);
     margin-bottom: 18px;
@@ -230,21 +235,15 @@ body {
 .profile-card img {
     width: 75px !important;
     height: 75px !important;
-
     min-width: 75px !important;
     max-width: 75px !important;
-
     min-height: 75px !important;
     max-height: 75px !important;
-
     border-radius: 50% !important;
     object-fit: cover !important;
-
     border: 3px solid #fff !important;
-
     padding: 0 !important;
     margin: 0 !important;
-
     display: block !important;
 }
 
@@ -263,13 +262,57 @@ body {
     line-height: 1.4;
 }
 
+/* ======================================
+   WELCOME BANNER
+====================================== */
+
+.welcome-banner {
+    position: relative;
+    min-height: 185px;
+}
+
+.welcome-banner .right {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.welcome-banner .right form {
+    position: relative !important;
+    width: 100% !important;
+    margin-top: 80px !important;
+    padding: 0 !important;
+}
+
+.welcome-banner .right .student-photo {
+    position: absolute !important;
+    left: 25px !important;
+    top: 75px !important;
+    width: 60px !important;
+    height: 60px !important;
+    min-width: 60px !important;
+    max-width: 60px !important;
+    min-height: 60px !important;
+    max-height: 60px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    border: 3px solid #fff !important;
+    background: #fff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+    z-index: 5 !important;
+}
 
 /* ======================================
    GENERAL CARDS
 ====================================== */
 
 .card {
-    background: #ffffff;
+    background: #fff;
+    border: 0;
     border-radius: 14px;
     padding: 20px;
     margin-bottom: 20px;
@@ -278,16 +321,15 @@ body {
 }
 
 .card:hover {
-    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(18,107,69,.08);
 }
 
 .card h2 {
     font-size: 20px;
-    color: #1e3a8a;
+    color: #168052;
     margin-bottom: 16px;
     font-weight: 700;
 }
-
 
 /* ======================================
    FORM
@@ -302,7 +344,7 @@ select {
     width: 100%;
     padding: 9px 11px;
     margin-bottom: 12px;
-    border: 1px solid #dbe4ff;
+    border: 1px solid #dce7e1;
     border-radius: 7px;
     font-size: 11px;
     outline: none;
@@ -312,21 +354,20 @@ select {
 
 input:focus,
 select:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 2px rgba(37,99,235,.15);
+    border-color: #20a166;
+    box-shadow: 0 0 0 2px rgba(32,161,102,.15);
 }
 
 input[type=file] {
     padding: 8px;
 }
 
-
 /* ======================================
    BUTTON
 ====================================== */
 
 button {
-    background: linear-gradient(135deg,#2563eb,#4f46e5);
+    background: linear-gradient(135deg,#198754,#20a166);
     color: white;
     border: none;
     padding: 8px 18px;
@@ -338,10 +379,16 @@ button {
 }
 
 button:hover {
+    background: linear-gradient(135deg,#146c43,#198754);
     transform: translateY(-2px);
-    box-shadow: 0 7px 18px rgba(37,99,235,.25);
+    box-shadow: 0 7px 18px rgba(25,135,84,.25);
 }
 
+button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+    transform: none;
+}
 
 /* ======================================
    TABLE
@@ -356,31 +403,30 @@ table {
 }
 
 table th {
-    background: linear-gradient(135deg,#2563eb,#4f46e5);
-    color: white;
-    padding: 9px 8px;
+    background: #d9f3e4;
+    color: #164b34;
+    padding: 10px 8px;
     font-size: 10px;
-    font-weight: 600;
+    font-weight: 700;
     white-space: nowrap;
 }
 
 table td {
-    padding: 8px;
+    padding: 9px 8px;
     font-size: 10px;
     text-align: center;
-    border-bottom: 1px solid #e6ecff;
+    border-bottom: 1px solid #e6eee9;
     vertical-align: middle;
 }
 
 table tr:nth-child(even) {
-    background: #f8fbff;
+    background: #f7fbf8;
 }
 
 table tr:hover {
-    background: #edf4ff;
+    background: #edf8f1;
     transition: .2s;
 }
-
 
 /* ======================================
    VIEW / DOWNLOAD / DELETE
@@ -389,94 +435,54 @@ table tr:hover {
 #certificateTable .view,
 #certificateTable .download,
 #certificateTable .delete {
-
     display: inline-flex;
-
     align-items: center;
     justify-content: center;
-
     gap: 6px;
-
     min-width: 88px;
     height: 36px;
-
     padding: 8px 14px;
-
-    background: linear-gradient(
-        135deg,
-        #2563eb,
-        #4f46e5
-    );
-
-    color: #ffffff !important;
-
+    background: linear-gradient(135deg,#198754,#20a166);
+    color: #fff !important;
     border: none;
     border-radius: 8px;
-
     font-size: 11px;
     font-weight: 600;
-
     text-decoration: none;
-
     cursor: pointer;
-
     transition: .3s;
-
     white-space: nowrap;
 }
-
-
-/* Icons */
 
 #certificateTable .view i,
 #certificateTable .download i,
 #certificateTable .delete i {
-    color: #ffffff !important;
+    color: #fff !important;
     font-size: 12px;
 }
-
-
-/* Hover */
 
 #certificateTable .view:hover,
 #certificateTable .download:hover,
 #certificateTable .delete:hover {
-
-    background: linear-gradient(
-        135deg,
-        #1d4ed8,
-        #4338ca
-    );
-
-    color: #ffffff !important;
-
+    background: linear-gradient(135deg,#146c43,#198754);
+    color: #fff !important;
     transform: translateY(-2px);
-
-    box-shadow:
-        0 6px 15px rgba(37,99,235,.25);
+    box-shadow: 0 6px 15px rgba(25,135,84,.25);
 }
 
-
 /* ======================================
-   CERTIFICATE ACTION COLUMNS
+   ACTION COLUMNS
 ====================================== */
 
 #certificateTable th:nth-last-child(3),
 #certificateTable th:nth-last-child(2),
 #certificateTable th:nth-last-child(1),
-
 #certificateTable td:nth-last-child(3),
 #certificateTable td:nth-last-child(2),
 #certificateTable td:nth-last-child(1) {
-
     text-align: center;
     white-space: nowrap;
 }
-
-
-/* ======================================
-   DELETE FORM
-====================================== */
 
 #certificateTable td form {
     display: inline;
@@ -484,6 +490,58 @@ table tr:hover {
     padding: 0;
 }
 
+/* FORCE ACTION BUTTON STYLE */
+
+#certificateTable td:nth-last-child(3) a,
+#certificateTable td:nth-last-child(3) button,
+#certificateTable td:nth-last-child(3) input[type="submit"],
+#certificateTable td:nth-last-child(2) a,
+#certificateTable td:nth-last-child(2) button,
+#certificateTable td:nth-last-child(2) input[type="submit"],
+#certificateTable td:nth-last-child(1) a,
+#certificateTable td:nth-last-child(1) button,
+#certificateTable td:nth-last-child(1) input[type="submit"] {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    min-width: 88px !important;
+    height: 36px !important;
+    padding: 8px 14px !important;
+    background: linear-gradient(135deg,#198754,#20a166) !important;
+    color: #fff !important;
+    border: none !important;
+    border-radius: 8px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    text-decoration: none !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+#certificateTable td:nth-last-child(3) i,
+#certificateTable td:nth-last-child(2) i,
+#certificateTable td:nth-last-child(1) i {
+    color: #fff !important;
+    font-size: 12px !important;
+}
+
+#certificateTable td:nth-last-child(3) a:hover,
+#certificateTable td:nth-last-child(3) button:hover,
+#certificateTable td:nth-last-child(3) input[type="submit"]:hover,
+#certificateTable td:nth-last-child(2) a:hover,
+#certificateTable td:nth-last-child(2) button:hover,
+#certificateTable td:nth-last-child(2) input[type="submit"]:hover,
+#certificateTable td:nth-last-child(1) a:hover,
+#certificateTable td:nth-last-child(1) button:hover,
+#certificateTable td:nth-last-child(1) input[type="submit"]:hover {
+    background: linear-gradient(135deg,#146c43,#198754) !important;
+    color: #fff !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 15px rgba(25,135,84,.25) !important;
+}
 
 /* ======================================
    SEARCH BOX
@@ -494,53 +552,14 @@ table tr:hover {
     padding: 9px 11px;
     margin-bottom: 15px;
     border-radius: 8px;
-    border: 1px solid #dbe4ff;
+    border: 1px solid #dce7e1;
     font-size: 11px;
 }
 
-
-/* ======================================
-   SCROLLBAR
-====================================== */
-
-::-webkit-scrollbar {
-    width: 7px;
+#searchInput:focus {
+    border-color: #20a166;
+    box-shadow: 0 0 0 2px rgba(32,161,102,.15);
 }
-
-::-webkit-scrollbar-track {
-    background: #edf2ff;
-}
-
-::-webkit-scrollbar-thumb {
-    background: #2563eb;
-    border-radius: 8px;
-}
-
-
-/* ======================================
-   ANIMATION
-====================================== */
-
-.profile-card,
-.card,
-.stat-card {
-    animation: fadeIn .5s ease;
-}
-
-@keyframes fadeIn {
-
-    from {
-        opacity: 0;
-        transform: translateY(15px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-
-}
-
 
 /* ======================================
    ANALYTICS
@@ -563,14 +582,11 @@ table tr:hover {
     padding: 18px;
     height: auto;
     min-height: 130px;
-
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-
     box-shadow: 0 6px 18px rgba(0,0,0,.06);
-
     transition: .3s;
 }
 
@@ -583,206 +599,43 @@ table tr:hover {
     color: #198754;
 }
 
-
-/* =====================================================
-   FORCE VIEW / DOWNLOAD / DELETE BUTTON STYLE
-===================================================== */
-
-#certificateTable td:nth-last-child(3) a,
-#certificateTable td:nth-last-child(3) button,
-#certificateTable td:nth-last-child(3) input[type="submit"],
-
-#certificateTable td:nth-last-child(2) a,
-#certificateTable td:nth-last-child(2) button,
-#certificateTable td:nth-last-child(2) input[type="submit"],
-
-#certificateTable td:nth-last-child(1) a,
-#certificateTable td:nth-last-child(1) button,
-#certificateTable td:nth-last-child(1) input[type="submit"] {
-
-    display: inline-flex !important;
-
-    align-items: center !important;
-    justify-content: center !important;
-
-    gap: 6px !important;
-
-    min-width: 88px !important;
-    height: 36px !important;
-
-    padding: 8px 14px !important;
-
-    background: linear-gradient(
-        135deg,
-        #2563eb,
-        #4f46e5
-    ) !important;
-
-    color: #ffffff !important;
-
-    border: none !important;
-    border-radius: 8px !important;
-
-    font-size: 11px !important;
-    font-weight: 600 !important;
-
-    text-decoration: none !important;
-
-    cursor: pointer !important;
-
-    white-space: nowrap !important;
-
-    box-shadow: none !important;
-
-    transform: none !important;
-}
-
-
-/* Icons */
-
-#certificateTable td:nth-last-child(3) i,
-#certificateTable td:nth-last-child(2) i,
-#certificateTable td:nth-last-child(1) i {
-
-    color: #ffffff !important;
-    font-size: 12px !important;
-}
-
-
-/* Hover */
-
-#certificateTable td:nth-last-child(3) a:hover,
-#certificateTable td:nth-last-child(3) button:hover,
-#certificateTable td:nth-last-child(3) input[type="submit"]:hover,
-
-#certificateTable td:nth-last-child(2) a:hover,
-#certificateTable td:nth-last-child(2) button:hover,
-#certificateTable td:nth-last-child(2) input[type="submit"]:hover,
-
-#certificateTable td:nth-last-child(1) a:hover,
-#certificateTable td:nth-last-child(1) button:hover,
-#certificateTable td:nth-last-child(1) input[type="submit"]:hover {
-
-    background: linear-gradient(
-        135deg,
-        #1d4ed8,
-        #4338ca
-    ) !important;
-
-    color: #ffffff !important;
-
-    transform: translateY(-2px) !important;
-
-    box-shadow:
-        0 6px 15px rgba(37,99,235,.25) !important;
-}
-
-
-/* Action columns */
-
-#certificateTable td:nth-last-child(3),
-#certificateTable td:nth-last-child(2),
-#certificateTable td:nth-last-child(1) {
-
-    text-align: center !important;
-    vertical-align: middle !important;
-    white-space: nowrap !important;
-}
-
-
 /* ======================================
-   DASHBOARD WELCOME BANNER
+   SCROLLBAR
 ====================================== */
 
-.welcome-banner {
-    position: relative;
-
-    /*
-       Extra space for the profile photo
-       so it will not overlap the upload area.
-    */
-    min-height: 185px;
+::-webkit-scrollbar {
+    width: 7px;
 }
 
+::-webkit-scrollbar-track {
+    background: #edf5ef;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #198754;
+    border-radius: 8px;
+}
 
 /* ======================================
-   WELCOME BANNER RIGHT SECTION
+   ANIMATION
 ====================================== */
 
-/*
-   IMPORTANT:
-   Do NOT make .right absolute.
-   This keeps the Upload Photo form
-   in its normal position.
-*/
-
-.welcome-banner .right {
-    position: static !important;
-
-    display: block !important;
-
-    width: 100% !important;
-
-    margin: 0 !important;
-
-    padding: 0 !important;
+.profile-card,
+.card,
+.stat-card {
+    animation: fadeIn .5s ease;
 }
 
-
-/* ======================================
-   UPLOAD PHOTO FORM
-====================================== */
-
-.welcome-banner .right form {
-    position: relative !important;
-
-    width: 100% !important;
-
-    margin-top: 80px !important;
-
-    padding: 0 !important;
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
-
-
-/* ======================================
-   STUDENT PHOTO
-   PHOTO ONLY MOVES
-====================================== */
-
-.welcome-banner .right .student-photo {
-
-    position: absolute !important;
-
-    left: 20px !important;
-
-    top: 65px !important;
-
-    width: 70px !important;
-    height: 70px !important;
-
-    min-width: 70px !important;
-    max-width: 70px !important;
-
-    min-height: 70px !important;
-    max-height: 70px !important;
-
-    border-radius: 50% !important;
-
-    object-fit: cover !important;
-
-    border: 3px solid #ffffff !important;
-
-    background: #ffffff !important;
-
-    padding: 0 !important;
-
-    margin: 0 !important;
-
-    display: block !important;
-
-    z-index: 5 !important;
-}
-
 
 /* ======================================
    RESPONSIVE
@@ -807,7 +660,6 @@ table tr:hover {
     }
 }
 
-
 @media (max-width: 650px) {
 
     .sidebar {
@@ -824,12 +676,25 @@ table tr:hover {
         height: 55px;
     }
 
+    .sidebar ul {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .sidebar ul li,
+    .sidebar ul li a {
+        justify-content: center;
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
     .main {
         margin-left: 70px;
     }
 
     .topbar {
         padding: 0 12px;
+        gap: 10px;
     }
 
     .search input {
@@ -847,32 +712,4 @@ table tr:hover {
     .welcome-banner .right .student-photo {
         left: 15px !important;
     }
-}
-.welcome-banner .right .student-photo {
-    position: absolute !important;
-
-    left: 25px !important;
-    top: 75px !important;
-
-    width: 60px !important;
-    height: 60px !important;
-
-    min-width: 60px !important;
-    max-width: 60px !important;
-
-    min-height: 60px !important;
-    max-height: 60px !important;
-
-    border-radius: 50% !important;
-    object-fit: cover !important;
-
-    border: 3px solid #ffffff !important;
-
-    background: #ffffff !important;
-
-    padding: 0 !important;
-    margin: 0 !important;
-
-    display: block !important;
-    z-index: 5 !important;
 }

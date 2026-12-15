@@ -1,98 +1,519 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manage Students</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage Students</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutor.css') }}">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-    <style>
-        .manage-page { font-size: 13px; }
-        .manage-page .topbar { padding: 14px 18px; margin-bottom: 15px; border-radius: 12px; }
-        .manage-page .topbar h2 { font-size: 21px; margin-bottom: 3px; }
-        .manage-page .topbar small { font-size: 10px; }
-        .manage-page .stats-row { margin-top: 5px !important; margin-bottom: 15px; }
-        .manage-page .stat-card { padding: 15px !important; min-height: 105px; border-radius: 12px; }
-        .manage-page .stat-card i { font-size: 24px !important; }
-        .manage-page .stat-card h3 { font-size: 22px !important; margin: 5px 0; }
-        .manage-page .stat-card p { font-size: 10px !important; margin-bottom: 0; }
-        .manage-page .card { margin-top: 15px !important; border-radius: 12px; }
-        .manage-page .card-header { padding: 11px 15px; }
-        .manage-page .card-header h4 { font-size: 15px; margin: 0; }
-        .manage-page .card-body { padding: 15px; }
-        .manage-page .form-label { font-size: 11px; font-weight: 600; margin-bottom: 4px; }
-        .manage-page .form-control, .manage-page .form-select {
-            min-height: 36px; padding: 6px 10px; font-size: 11px; border-radius: 6px;
-        }
-        .manage-page .form-control::placeholder { font-size: 10px; }
-        .manage-page .mb-4, .manage-page .mb-3 { margin-bottom: 12px !important; }
-        .manage-page .btn-lg { padding: 7px 20px !important; font-size: 11px !important; border-radius: 6px; }
-        .manage-page .card-body small { font-size: 9px; }
-        .manage-page hr { margin: 12px 0; }
-        .manage-page .btn { font-size: 10px; }
-        .manage-page .btn-success { padding: 8px 12px; border-radius: 6px; }
-        .manage-page #searchStudent { width: 250px !important; height: 34px; padding: 6px 10px; font-size: 10px; border-radius: 6px; }
-        .manage-page .table { font-size: 10px; }
-        .manage-page .table th { font-size: 10px; padding: 8px 7px; white-space: nowrap; }
-        .manage-page .table td { font-size: 10px; padding: 7px; white-space: nowrap; }
-        .manage-page .table tbody tr { height: 38px; }
-        .manage-page .table .btn-sm { padding: 4px 7px; font-size: 9px; border-radius: 5px; }
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
+}
 
-        @media (max-width: 768px) {
-            .manage-page .topbar { padding: 12px; }
-            .manage-page .topbar h2 { font-size: 18px; }
-            .manage-page #searchStudent { width: 180px !important; }
-            .manage-page .card-body { padding: 12px; }
-        }
+body {
+    background: #eef2f7;
+    font-size: 13px;
+}
 
-        @media (max-width: 576px) {
-            .manage-page #searchStudent { width: 100% !important; margin-top: 8px; }
-            .manage-page .card-header { flex-direction: column; align-items: flex-start !important; gap: 8px; }
-            .manage-page .topbar h2 { font-size: 17px; }
-        }
-    </style>
+.wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* =================================
+   SAME DASHBOARD SIDEBAR
+================================= */
+
+.sidebar {
+    width: 220px;
+    min-width: 220px;
+    background: #198754;
+    color: white;
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    box-shadow: 4px 0 15px rgba(0,0,0,.1);
+    z-index: 1000;
+}
+
+.logo {
+    padding: 18px;
+    text-align: center;
+}
+
+.logo-img {
+    width: 60px;
+    height: 60px;
+    object-fit: contain;
+}
+
+.logo h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-top: 7px;
+    color: white;
+}
+
+.logo p {
+    font-size: 10px;
+    opacity: .8;
+    margin-bottom: 0;
+    color: white;
+}
+
+.sidebar .profile {
+    text-align: center;
+    padding: 8px 15px;
+    color: white;
+}
+
+.profile-img {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    border: 3px solid white;
+    object-fit: cover;
+    background: white;
+}
+
+.sidebar .profile h4 {
+    margin-top: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 5px;
+    color: white;
+}
+
+.sidebar .profile .badge {
+    font-size: 9px;
+    padding: 5px 8px;
+}
+
+.sidebar .profile p {
+    margin-top: 6px;
+    margin-bottom: 0;
+    font-size: 10px;
+    color: white;
+}
+
+.sidebar ul {
+    list-style: none;
+    padding: 0;
+    margin-top: 15px;
+}
+
+.sidebar ul li {
+    margin: 4px 12px;
+}
+
+.sidebar ul li a {
+    display: block;
+    padding: 10px 13px;
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    font-size: 12px;
+    transition: .3s;
+}
+
+.sidebar ul li a:hover,
+.sidebar ul li.active a {
+    background: white;
+    color: #198754;
+    font-weight: 600;
+}
+
+.sidebar ul li a i {
+    margin-right: 8px;
+    font-size: 13px;
+}
+
+/* =================================
+   MAIN CONTENT
+================================= */
+
+.main-content {
+    margin-left: 220px;
+    width: calc(100% - 220px);
+    min-width: 0;
+    padding: 20px;
+}
+
+/* TOPBAR */
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: white;
+    padding: 14px 20px;
+    border-radius: 12px;
+    box-shadow: 0 5px 18px rgba(0,0,0,.07);
+    margin-bottom: 15px;
+}
+
+.topbar h2 {
+    font-size: 21px;
+    font-weight: 600;
+    color: #198754;
+    margin-bottom: 3px;
+}
+
+.topbar small {
+    font-size: 10px;
+}
+
+.topbar .profile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+}
+
+/* STATISTICS */
+
+.stats-row {
+    margin-top: 5px !important;
+    margin-bottom: 15px;
+}
+
+.stat-card {
+    padding: 15px !important;
+    min-height: 105px;
+    border-radius: 12px;
+    color: white;
+    text-align: center;
+    box-shadow: 0 5px 15px rgba(0,0,0,.08);
+}
+
+.stat-card i {
+    font-size: 24px !important;
+}
+
+.stat-card h3 {
+    font-size: 22px !important;
+    margin: 5px 0;
+}
+
+.stat-card p {
+    font-size: 10px !important;
+    margin-bottom: 0;
+}
+
+.green { background: #198754; }
+.blue { background: #2563eb; }
+.orange { background: #f59e0b; }
+
+/* CARDS */
+
+.manage-page {
+    font-size: 13px;
+}
+
+.manage-page .card {
+    margin-top: 15px !important;
+    border-radius: 12px;
+    background: white;
+}
+
+.manage-page .card-header {
+    padding: 11px 15px;
+}
+
+.manage-page .card-header h4 {
+    font-size: 15px;
+    margin: 0;
+    font-weight: 600;
+}
+
+.manage-page .card-body {
+    padding: 15px;
+}
+
+/* FORMS */
+
+.manage-page .form-label {
+    font-size: 11px;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.manage-page .form-control,
+.manage-page .form-select {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 11px;
+    border-radius: 6px;
+}
+
+.manage-page .form-control::placeholder {
+    font-size: 10px;
+}
+
+.manage-page .mb-4,
+.manage-page .mb-3 {
+    margin-bottom: 12px !important;
+}
+
+.manage-page .btn-lg {
+    padding: 7px 20px !important;
+    font-size: 11px !important;
+    border-radius: 6px;
+}
+
+.manage-page .card-body small {
+    font-size: 9px;
+}
+
+.manage-page .btn {
+    font-size: 10px;
+}
+
+.manage-page .btn-success {
+    padding: 8px 12px;
+    border-radius: 6px;
+}
+
+/* TABLE */
+
+.manage-page #searchStudent {
+    width: 250px !important;
+    height: 34px;
+    padding: 6px 10px;
+    font-size: 10px;
+    border-radius: 6px;
+}
+
+.manage-page .table {
+    font-size: 10px;
+}
+
+.manage-page .table th {
+    font-size: 10px;
+    padding: 8px 7px;
+    white-space: nowrap;
+}
+
+.manage-page .table td {
+    font-size: 10px;
+    padding: 7px;
+    white-space: nowrap;
+}
+
+.manage-page .table tbody tr {
+    height: 38px;
+}
+
+.manage-page .table .btn-sm {
+    padding: 4px 7px;
+    font-size: 9px;
+    border-radius: 5px;
+}
+
+/* FOOTER */
+
+.page-footer {
+    text-align: center;
+    margin-top: 15px;
+    margin-bottom: 15px;
+}
+
+.page-footer small {
+    font-size: 10px;
+}
+
+/* RESPONSIVE
+   SIDEBAR REMAINS FIXED
+*/
+
+@media(max-width: 992px) {
+    .main-content {
+        margin-left: 220px;
+        width: calc(100% - 220px);
+        padding: 15px;
+    }
+}
+
+@media(max-width: 768px) {
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 220px;
+        min-width: 220px;
+        height: 100vh;
+    }
+
+    .wrapper {
+        display: flex;
+        min-height: 100vh;
+    }
+
+    .main-content {
+        margin-left: 220px;
+        width: calc(100% - 220px);
+        min-width: 0;
+        padding: 12px;
+    }
+
+    .topbar {
+        padding: 12px;
+    }
+
+    .topbar h2 {
+        font-size: 18px;
+    }
+
+    .manage-page #searchStudent {
+        width: 180px !important;
+    }
+
+    .manage-page .card-body {
+        padding: 12px;
+    }
+}
+
+@media(max-width: 576px) {
+    .manage-page #searchStudent {
+        width: 100% !important;
+        margin-top: 8px;
+    }
+
+    .manage-page .card-header {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 8px;
+    }
+
+    .manage-page .topbar h2 {
+        font-size: 17px;
+    }
+}
+</style>
 </head>
 
 <body>
 
-<div class="wrapper manage-page">
+<div class="wrapper">
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
-        <div class="logo">
-            <i class="bi bi-mortarboard-fill"></i>
-            <h3>Tutor Panel</h3>
-            <p>Student Certificate System</p>
+    <!-- SAME SIDEBAR AS DASHBOARD -->
+
+    <div class="sidebar">
+
+        <div class="logo text-center">
+            <img src="{{ url_for('static', filename='uploads/hod/logo.png') }}"
+                 class="logo-img"
+                 alt="Logo"
+                 onerror="this.style.display='none';">
+
+            <h2>SCMS</h2>
+            <p>Certificate Management</p>
+        </div>
+
+        <div class="profile">
+
+            {% if tutor[4] %}
+                <img src="{{ url_for('static', filename='uploads/profile/' ~ tutor[4]) }}"
+                     class="profile-img"
+                     onerror="this.src='{{ url_for('static', filename='uploads/profile/default.png') }}';">
+            {% else %}
+                <img src="{{ url_for('static', filename='uploads/profile/default.png') }}"
+                     class="profile-img">
+            {% endif %}
+
+            <h4>{{ tutor[0] }}</h4>
+
+            <span class="badge bg-light text-success">Tutor</span>
+
+            <p>{{ tutor[1] }}</p>
+
         </div>
 
         <ul>
-            <li><a href="/tutor"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
-            <li class="active"><a href="/manage_student"><i class="bi bi-person-plus-fill"></i> Manage Students</a></li>
-            <li><a href="/logout"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
-        </ul>
-    </aside>
+            <li>
+                <a href="/tutor">
+                    <i class="bi bi-speedometer2"></i> Dashboard
+                </a>
+            </li>
 
-    <!-- MAIN CONTENT -->
-    <main class="main-content">
+            <li class="active">
+                <a href="/manage_student">
+                    <i class="bi bi-people-fill"></i> Students
+                </a>
+            </li>
+
+            <li>
+                <a href="/leaderboard">
+                    <i class="bi bi-trophy-fill"></i> Leaderboard
+                </a>
+            </li>
+
+            <li>
+                <a href="/tutor_reports">
+                    <i class="bi bi-bar-chart-fill"></i> Reports
+                </a>
+            </li>
+
+            <li>
+                <a href="/certificate_categories">
+                    <i class="bi bi-grid-fill"></i> Categories
+                </a>
+            </li>
+
+            <li>
+                <a href="/tutor_profile">
+                    <i class="bi bi-person-circle"></i> Profile
+                </a>
+            </li>
+
+            <li>
+                <a href="/logout">
+                    <i class="bi bi-box-arrow-right"></i> Logout
+                </a>
+            </li>
+        </ul>
+
+    </div>
+
+    <!-- RIGHT SIDE CONTENT ONLY -->
+
+    <main class="main-content manage-page">
+
+        <!-- TOPBAR -->
 
         <div class="topbar">
+
             <div>
-                <h2><i class="bi bi-people-fill"></i> Manage Students</h2>
-                <small>Create Student Login Accounts</small>
+                <h2>
+                    <i class="bi bi-people-fill"></i>
+                    Manage Students
+                </h2>
+
+                <small class="text-muted">
+                    Create Student Login Accounts
+                </small>
             </div>
 
             <div class="profile">
                 <i class="bi bi-person-circle"></i>
                 <span>{{ session.username }}</span>
             </div>
+
         </div>
 
         <!-- STATISTICS -->
+
         <div class="row g-3 stats-row">
 
             <div class="col-md-4">
@@ -122,10 +543,14 @@
         </div>
 
         <!-- CREATE STUDENT -->
+
         <div class="card shadow-lg border-0">
 
             <div class="card-header">
-                <h4><i class="bi bi-person-plus-fill"></i> Create Student Account</h4>
+                <h4>
+                    <i class="bi bi-person-plus-fill"></i>
+                    Create Student Account
+                </h4>
             </div>
 
             <div class="card-body">
@@ -152,23 +577,21 @@
                                    class="form-control" value="{{ department }}" readonly>
                         </div>
 
-                        <!-- DYNAMIC BATCH -->
                         <div class="col-lg-6 mb-4">
                             <label class="form-label" for="batch">Batch</label>
                             <input type="text" id="batch" name="batch"
-                                   class="form-control"
-                                   placeholder="Example: 2026-2030"
+                                   class="form-control" placeholder="Example: 2026-2030"
                                    pattern="[0-9]{4}-[0-9]{4}"
-                                   title="Enter batch like 2026-2030"
-                                   required>
+                                   title="Enter batch like 2026-2030" required>
+
                             <small class="text-muted">
                                 Enter any four-year batch. Example: 2026-2030.
                             </small>
                         </div>
 
-                        <!-- SECTION -->
                         <div class="col-lg-6 mb-4">
                             <label class="form-label" for="section">Section</label>
+
                             <select id="section" name="section" class="form-select" required>
                                 <option value="">Select Section</option>
                                 <option value="A">Section A</option>
@@ -187,7 +610,8 @@
                         <div class="col-lg-6 mb-4">
                             <label class="form-label" for="phone">Phone Number</label>
                             <input type="text" id="phone" name="phone"
-                                   class="form-control" placeholder="Enter 10 Digit Mobile Number"
+                                   class="form-control"
+                                   placeholder="Enter 10 Digit Mobile Number"
                                    maxlength="10" pattern="[0-9]{10}" required>
                         </div>
 
@@ -204,67 +628,96 @@
                         </div>
 
                         <div class="col-12 text-center">
+
                             <button type="submit" class="btn btn-success btn-lg">
-                                <i class="bi bi-person-plus-fill"></i> Create Student
+                                <i class="bi bi-person-plus-fill"></i>
+                                Create Student
                             </button>
 
                             <a href="/tutor" class="btn btn-secondary btn-lg ms-2">
-                                <i class="bi bi-arrow-left-circle"></i> Back
+                                <i class="bi bi-arrow-left-circle"></i>
+                                Back
                             </a>
+
                         </div>
 
                     </div>
+
                 </form>
 
             </div>
         </div>
 
         <!-- EXCEL IMPORT -->
+
         <div class="card shadow-lg border-0">
 
             <div class="card-header bg-success text-white">
-                <h4><i class="bi bi-file-earmark-excel-fill"></i> Import Students From Excel</h4>
+                <h4>
+                    <i class="bi bi-file-earmark-excel-fill"></i>
+                    Import Students From Excel
+                </h4>
             </div>
 
             <div class="card-body">
 
-                <form action="/upload_students" method="POST" enctype="multipart/form-data">
+                <form action="/upload_students"
+                      method="POST"
+                      enctype="multipart/form-data">
 
                     <div class="row align-items-end">
 
                         <div class="col-lg-8">
-                            <label class="form-label" for="excel_file">Select Excel File</label>
+
+                            <label class="form-label" for="excel_file">
+                                Select Excel File
+                            </label>
 
                             <input type="file" id="excel_file" name="excel_file"
                                    class="form-control" accept=".xlsx" required>
 
-                            <small class="text-muted">Supported format: .xlsx</small>
+                            <small class="text-muted">
+                                Supported format: .xlsx
+                            </small>
+
                             <small class="d-block text-muted">
                                 Excel sheet-la Batch and Section columns irukkanum.
                                 Example: 2026-2030 and A.
                             </small>
+
                         </div>
 
                         <div class="col-lg-4">
+
                             <button type="submit" class="btn btn-success w-100">
-                                <i class="bi bi-upload"></i> Upload &amp; Import Students
+                                <i class="bi bi-upload"></i>
+                                Upload &amp; Import Students
                             </button>
+
                         </div>
 
                     </div>
+
                 </form>
 
             </div>
         </div>
 
         <!-- STUDENT LIST -->
+
         <div class="card shadow-lg border-0">
 
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h4><i class="bi bi-people-fill"></i> Student List</h4>
+
+                <h4>
+                    <i class="bi bi-people-fill"></i>
+                    Student List
+                </h4>
 
                 <input type="text" id="searchStudent"
-                       class="form-control" placeholder="Search Student">
+                       class="form-control"
+                       placeholder="Search Student">
+
             </div>
 
             <div class="card-body p-0">
@@ -289,7 +742,9 @@
                         </thead>
 
                         <tbody>
+
                             {% for student in students %}
+
                             <tr>
                                 <td>{{ student[0] }}</td>
                                 <td>{{ student[1] }}</td>
@@ -301,8 +756,10 @@
                                 <td>{{ student[7] }}</td>
 
                                 <td class="text-center">
+
                                     <a href="/edit_student/{{ student[0] }}"
-                                       class="btn btn-warning btn-sm" title="Edit Student">
+                                       class="btn btn-warning btn-sm"
+                                       title="Edit Student">
                                         <i class="bi bi-pencil-square"></i>
                                     </a>
 
@@ -312,15 +769,20 @@
                                        onclick="return confirm('Are you sure you want to delete this student?');">
                                         <i class="bi bi-trash-fill"></i>
                                     </a>
+
                                 </td>
                             </tr>
+
                             {% else %}
+
                             <tr>
                                 <td colspan="9" class="text-center text-muted">
                                     No students found.
                                 </td>
                             </tr>
+
                             {% endfor %}
+
                         </tbody>
 
                     </table>
@@ -330,7 +792,8 @@
         </div>
 
         <!-- FOOTER -->
-        <div class="text-center mt-3 mb-3">
+
+        <div class="page-footer">
             <small class="text-muted">
                 © 2026 Student Certificate Management System |
                 Designed By PRADEEP From AIDS
@@ -338,16 +801,32 @@
         </div>
 
     </main>
+
 </div>
 
+<!-- STUDENT SEARCH -->
+
 <script>
-document.getElementById("searchStudent").addEventListener("input", function () {
+document.addEventListener("DOMContentLoaded", function () {
 
-    const value = this.value.toLowerCase();
+    const searchStudent = document.getElementById("searchStudent");
 
-    document.querySelectorAll("#studentTable tbody tr").forEach(function (row) {
-        row.style.display = row.innerText.toLowerCase().includes(value) ? "" : "none";
-    });
+    if (searchStudent) {
+
+        searchStudent.addEventListener("input", function () {
+
+            const value = this.value.toLowerCase();
+
+            document.querySelectorAll("#studentTable tbody tr").forEach(function (row) {
+
+                row.style.display =
+                    row.innerText.toLowerCase().includes(value) ? "" : "none";
+
+            });
+
+        });
+
+    }
 
 });
 </script>

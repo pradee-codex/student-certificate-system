@@ -1,665 +1,669 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Student Profile</title>
-
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet">
-
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
-      rel="stylesheet">
-
-
-<style>
-
-/* =====================================================
-   GLOBAL
-===================================================== */
-
-*{
-    box-sizing:border-box;
-}
-
-body{
-    background:#eef3f8;
-    font-family:"Segoe UI",Arial,sans-serif;
-    font-size:12px;
-    margin:0;
-}
-
-
-/* =====================================================
-   MAIN PROFILE CARD
-===================================================== */
-
-.profile-card{
-    max-width:1000px;
-    margin:20px auto;
-    border:none;
-    border-radius:14px;
-    overflow:hidden;
-    box-shadow:0 8px 22px rgba(0,0,0,.12);
-}
-
-
-/* =====================================================
-   PROFILE HEADER
-===================================================== */
-
-.profile-header{
-    background:#198754;
-    color:white;
-    padding:22px 25px;
-}
-
-.profile-header .row{
-    margin:0;
-}
-
-
-/* =====================================================
-   STUDENT PROFILE IMAGE
-   PERFECT CIRCLE
-===================================================== */
-
-.profile-img{
-
-    width:115px !important;
-    height:115px !important;
-
-    min-width:115px !important;
-    min-height:115px !important;
-
-    max-width:115px !important;
-    max-height:115px !important;
-
-    aspect-ratio:1 / 1 !important;
-
-    border-radius:50% !important;
-
-    object-fit:cover !important;
-
-    display:block !important;
-
-    overflow:hidden !important;
-
-    border:4px solid #fff !important;
-
-    background:#fff;
-
-    box-sizing:border-box !important;
-
-    flex-shrink:0 !important;
-
-    margin:0 auto !important;
-
-}
-
-
-/* =====================================================
-   PROFILE HEADER TEXT
-===================================================== */
-
-.profile-header h2{
-    font-size:21px;
-    font-weight:600;
-    margin-bottom:8px;
-}
-
-.profile-header h3{
-    font-size:16px;
-    font-weight:500;
-    margin-bottom:6px;
-}
-
-.profile-header h5{
-    font-size:11px;
-    font-weight:400;
-    margin:0;
-}
-
-
-/* =====================================================
-   PHOTO UPLOAD
-===================================================== */
-
-.profile-header .mt-3{
-    margin-top:10px !important;
-}
-
-.profile-header .form-control{
-    height:34px;
-    padding:5px 8px;
-    font-size:10px;
-    border-radius:6px;
-}
-
-.upload-btn{
-    margin-top:8px;
-    padding:6px 12px;
-    font-size:10px;
-    border-radius:6px;
-}
-
-
-/* =====================================================
-   PROFILE BODY
-===================================================== */
-
-.profile-card .card-body{
-    padding:22px 25px !important;
-}
-
-
-/* =====================================================
-   FORM LABEL
-===================================================== */
-
-.form-label{
-    font-size:11px;
-    font-weight:600;
-    margin-bottom:5px;
-    color:#333;
-}
-
-
-/* =====================================================
-   FORM INPUT
-===================================================== */
-
-.form-control{
-    height:36px;
-    padding:6px 10px;
-    font-size:11px;
-    border-radius:6px;
-}
-
-.form-control:focus{
-    box-shadow:none;
-    border-color:#198754;
-}
-
-
-/* =====================================================
-   FORM SPACING
-===================================================== */
-
-.profile-card .mb-4{
-    margin-bottom:13px !important;
-}
-
-
-/* =====================================================
-   SAVE BUTTON
-===================================================== */
-
-.btn-save{
-    background:#198754;
-    color:white;
-    border:none;
-    padding:7px 20px;
-    border-radius:7px;
-    font-size:11px;
-    font-weight:600;
-}
-
-.btn-save:hover{
-    background:#157347;
-    color:white;
-}
-
-
-/* =====================================================
-   BACK BUTTON
-===================================================== */
-
-.btn-back{
-    padding:7px 20px;
-    border-radius:7px;
-    font-size:11px;
-}
-
-
-/* =====================================================
-   BUTTON AREA
-===================================================== */
-
-.profile-card .text-center{
-    margin-top:10px !important;
-}
-
-
-/* =====================================================
-   MOBILE
-===================================================== */
-
-@media(max-width:768px){
-
-    .profile-card{
-        margin:12px;
-        border-radius:12px;
-    }
-
-
-    .profile-header{
-        padding:18px;
-    }
-
-
-    /* MOBILE PERFECT CIRCLE */
-
-    .profile-img{
-
-        width:95px !important;
-        height:95px !important;
-
-        min-width:95px !important;
-        min-height:95px !important;
-
-        max-width:95px !important;
-        max-height:95px !important;
-
-        aspect-ratio:1 / 1 !important;
-
-        border-radius:50% !important;
-
-        object-fit:cover !important;
-
-        display:block !important;
-
-        overflow:hidden !important;
-
-        border:4px solid #fff !important;
-
-        margin:0 auto !important;
-
-    }
-
-
-    .profile-header h2{
-        font-size:19px;
-    }
-
-    .profile-header h3{
-        font-size:14px;
-    }
-
-    .profile-header h5{
-        font-size:10px;
-    }
-
-
-    .profile-card .card-body{
-        padding:18px !important;
-    }
-
-
-    .btn-save,
-    .btn-back{
-        padding:7px 15px;
-        font-size:10px;
-    }
-
-}
-
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Profile</title>
+
+    <!-- SAME DASHBOARD CSS -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/student.css') }}">
+
+    <!-- ICONS ONLY -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+          rel="stylesheet">
+
+    <style>
+        /* =====================================
+           PROFILE PAGE ONLY
+           SIDEBAR STYLE FROM student.css
+        ===================================== */
+
+        .main {
+            margin-left: 220px;
+            min-height: 100vh;
+        }
+
+        /* TOPBAR */
+
+        .topbar {
+            min-height: 65px;
+            background: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 22px;
+            box-shadow: 0 4px 15px rgba(0,0,0,.06);
+        }
+
+        .topbar h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #168052;
+            margin: 0;
+        }
+
+        .user-box {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .user-box img {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2px solid #198754;
+            object-fit: cover;
+        }
+
+        .user-box h3 {
+            font-size: 14px;
+            margin: 0;
+            color: #222;
+        }
+
+        .user-box small {
+            font-size: 9px;
+            color: #777;
+        }
+
+        /* PROFILE CONTENT */
+
+        .student-profile-content {
+            padding: 25px;
+        }
+
+        /* PROFILE CARD */
+
+        .student-profile-card {
+            width: 100%;
+            max-width: 1450px;
+            min-height: 550px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 330px minmax(0, 1fr);
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 22px rgba(0,0,0,.06);
+        }
+
+        /* LEFT PANEL */
+
+        .student-profile-left {
+            margin: 12px;
+            padding: 25px 22px;
+            border-radius: 12px;
+            background: linear-gradient(145deg, #168653, #20a166);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .student-profile-img {
+            width: 120px !important;
+            height: 120px !important;
+            min-width: 120px !important;
+            max-width: 120px !important;
+            min-height: 120px !important;
+            max-height: 120px !important;
+            border-radius: 50% !important;
+            object-fit: cover !important;
+            border: 4px solid white !important;
+            background: white;
+            padding: 0 !important;
+            margin-bottom: 15px !important;
+        }
+
+        .student-profile-left h2 {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 8px;
+            color: white;
+        }
+
+        .student-profile-left h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 18px;
+            color: white;
+        }
+
+        .student-register-box {
+            width: 100%;
+            padding: 12px 5px;
+            margin-bottom: 15px;
+            border-top: 1px solid rgba(255,255,255,.4);
+            border-bottom: 1px solid rgba(255,255,255,.4);
+        }
+
+        .student-register-box p {
+            margin: 0;
+            font-size: 12px;
+        }
+
+        .student-register-box strong {
+            display: block;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        /* PHOTO UPLOAD */
+
+        .student-photo-upload {
+            width: 100%;
+        }
+
+        .student-photo-upload input[type="file"] {
+            width: 100%;
+            padding: 8px;
+            background: white;
+            color: #222;
+            border-radius: 8px;
+            font-size: 11px;
+            margin-bottom: 8px;
+        }
+
+        .student-photo-upload button {
+            width: 100%;
+            padding: 9px;
+            margin-top: 5px;
+            border: none;
+            border-radius: 8px;
+            background: #d9f3e4;
+            color: #126b45;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .student-photo-upload button:hover {
+            background: white;
+        }
+
+        /* RIGHT PANEL */
+
+        .student-profile-right {
+            padding: 40px 35px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        .student-details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 25px 25px;
+        }
+
+        .student-field-group {
+            min-width: 0;
+        }
+
+        .student-field-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #164b34;
+            margin-bottom: 8px;
+        }
+
+        .student-field-group label i {
+            color: #198754;
+            font-size: 14px;
+            margin-right: 7px;
+        }
+
+        .student-field-group input {
+            width: 100%;
+            height: 42px;
+            padding: 9px 12px;
+            margin-bottom: 0;
+            border: 1px solid #dce7e1;
+            border-radius: 8px;
+            outline: none;
+            font-size: 12px;
+            color: #333;
+            background: #f5faf7;
+        }
+
+        .student-field-group input:focus {
+            border-color: #20a166;
+            box-shadow: 0 0 0 2px rgba(32,161,102,.15);
+        }
+
+        .student-field-group input[readonly] {
+            background: #eeeeee;
+            color: #555;
+        }
+
+        /* BUTTONS */
+
+        .student-profile-actions {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        .student-btn-save {
+            background: linear-gradient(135deg,#198754,#20a166);
+            color: white;
+            border: none;
+            padding: 9px 18px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .student-btn-save:hover {
+            background: #146c43;
+            color: white;
+        }
+
+        .student-btn-back {
+            display: inline-block;
+            background: #6c757d;
+            color: white;
+            padding: 9px 18px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .student-btn-back:hover {
+            background: #565e64;
+            color: white;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 900px) {
+
+            .main {
+                margin-left: 190px;
+            }
+
+            .student-profile-card {
+                grid-template-columns: 280px minmax(0, 1fr);
+            }
+
+            .student-profile-right {
+                padding: 25px 18px;
+            }
+
+            .student-details-grid {
+                gap: 20px 15px;
+            }
+        }
+
+        @media (max-width: 650px) {
+
+            .main {
+                margin-left: 70px;
+            }
+
+            .student-profile-content {
+                padding: 12px;
+            }
+
+            .student-profile-card {
+                grid-template-columns: 1fr;
+            }
+
+            .student-profile-left {
+                min-height: 350px;
+            }
+
+            .student-profile-right {
+                padding: 22px 15px;
+            }
+
+            .student-details-grid {
+                grid-template-columns: 1fr;
+                gap: 18px;
+            }
+
+            .student-profile-actions {
+                flex-direction: column;
+            }
+
+            .student-profile-actions button,
+            .student-profile-actions a {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
 
 </head>
 
-
 <body>
 
+    <!-- SIDEBAR: SAME DESIGN FROM student.css -->
 
-<div class="card profile-card">
+    <div class="sidebar">
+
+        <div class="logo">
+
+            <img
+                src="{{ url_for('static', filename='images/logo.png') }}"
+                onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/default.png') }}'">
+
+            <h2>Certificate Portal</h2>
+
+        </div>
+
+        <ul>
+
+            <li>
+                <a href="/student">
+                    <i class="bi bi-grid-fill"></i>
+                    Dashboard
+                </a>
+            </li>
+
+            <li>
+                <a href="/student#upload">
+                    <i class="bi bi-cloud-arrow-up-fill"></i>
+                    Upload Certificate
+                </a>
+            </li>
+
+            <li>
+                <a href="/student#certificates">
+                    <i class="bi bi-file-earmark-text-fill"></i>
+                    My Certificates
+                </a>
+            </li>
+
+            <li>
+                <a href="/student#analytics">
+                    <i class="bi bi-bar-chart-fill"></i>
+                    Analytics
+                </a>
+            </li>
+
+            <li class="active">
+                <a href="/student_profile">
+                    <i class="bi bi-person-circle"></i>
+                    My Profile
+                </a>
+            </li>
+
+            <li>
+                <a href="/logout">
+                    <i class="bi bi-box-arrow-right"></i>
+                    Logout
+                </a>
+            </li>
+
+        </ul>
+
+    </div>
 
 
-    <!-- =====================================================
-         PROFILE HEADER
-    ====================================================== -->
+    <!-- MAIN CONTENT -->
 
-    <div class="profile-header">
+    <div class="main">
 
+        <!-- TOPBAR -->
 
-        <div class="row align-items-center">
+        <div class="topbar">
 
+            <h1>My Profile</h1>
 
-            <!-- =================================================
-                 PROFILE PHOTO
-            ================================================== -->
-
-            <div class="col-md-3 text-center">
-
+            <div class="user-box">
 
                 {% if student[7] %}
 
-                <img
-                    src="{{ url_for(
-                        'static',
-                        filename='uploads/profile/' + student[7]
-                    ) }}"
-                    class="profile-img"
-                    alt="Student Profile">
+                    <img
+                        src="{{ url_for('static', filename='uploads/profile/' + student[7]) }}"
+                        onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/default.png') }}'">
 
                 {% else %}
 
-                <img
-                    src="{{ url_for(
-                        'static',
-                        filename='uploads/default.png'
-                    ) }}"
-                    class="profile-img"
-                    alt="Default Profile">
+                    <img src="{{ url_for('static', filename='images/default.png') }}">
 
                 {% endif %}
 
+                <div>
+                    <h3>{{ student[2] }}</h3>
+                    <small>Student Account</small>
+                </div>
 
-                <!-- PHOTO UPLOAD -->
+            </div>
 
-                <form
-                    action="/upload_student_photo"
-                    method="POST"
-                    enctype="multipart/form-data">
+        </div>
 
 
-                    <div class="mt-3">
+        <!-- PROFILE CONTENT -->
 
-                        <input
-                            type="file"
-                            name="profile_photo"
-                            class="form-control"
-                            accept=".jpg,.jpeg,.png"
-                            required>
+        <div class="student-profile-content">
+
+            <div class="student-profile-card">
+
+                <!-- LEFT PROFILE PANEL -->
+
+                <div class="student-profile-left">
+
+                    {% if student[7] %}
+
+                        <img
+                            src="{{ url_for('static', filename='uploads/profile/' + student[7]) }}"
+                            class="student-profile-img"
+                            alt="Student Profile"
+                            onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/default.png') }}'">
+
+                    {% else %}
+
+                        <img
+                            src="{{ url_for('static', filename='images/default.png') }}"
+                            class="student-profile-img"
+                            alt="Default Profile">
+
+                    {% endif %}
+
+                    <h2>Student Profile</h2>
+
+                    <h3>Welcome, {{ student[2] }}</h3>
+
+                    <div class="student-register-box">
+
+                        <p>
+                            <i class="bi bi-mortarboard-fill"></i>
+                            Register No :
+                        </p>
+
+                        <strong>{{ student[1] }}</strong>
 
                     </div>
 
 
-                    <button
-                        type="submit"
-                        class="btn btn-light upload-btn">
+                    <!-- PHOTO UPLOAD -->
 
-                        <i class="bi bi-upload"></i>
+                    <form
+                        action="/upload_student_photo"
+                        method="POST"
+                        enctype="multipart/form-data"
+                        class="student-photo-upload">
 
-                        Upload Photo
+                        <input
+                            type="file"
+                            name="profile_photo"
+                            accept=".jpg,.jpeg,.png"
+                            required>
 
-                    </button>
+                        <button type="submit">
+                            <i class="bi bi-upload"></i>
+                            Upload Photo
+                        </button>
 
-                </form>
+                    </form>
+
+                </div>
+
+
+                <!-- RIGHT PROFILE FORM -->
+
+                <div class="student-profile-right">
+
+                    <form
+                        action="/update_student_profile"
+                        method="POST">
+
+                        <div class="student-details-grid">
+
+                            <!-- STUDENT NAME -->
+
+                            <div class="student-field-group">
+
+                                <label>
+                                    <i class="bi bi-person-fill"></i>
+                                    Student Name
+                                </label>
+
+                                <input
+                                    type="text"
+                                    name="student_name"
+                                    value="{{ student[2] }}"
+                                    required>
+
+                            </div>
+
+
+                            <!-- REGISTER NUMBER -->
+
+                            <div class="student-field-group">
+
+                                <label>
+                                    <i class="bi bi-hash"></i>
+                                    Register Number
+                                </label>
+
+                                <input
+                                    type="text"
+                                    value="{{ student[1] }}"
+                                    readonly>
+
+                            </div>
+
+
+                            <!-- DEPARTMENT -->
+
+                            <div class="student-field-group">
+
+                                <label>
+                                    <i class="bi bi-bank"></i>
+                                    Department
+                                </label>
+
+                                <input
+                                    type="text"
+                                    value="{{ student[3] }}"
+                                    readonly>
+
+                            </div>
+
+
+                            <!-- YEAR -->
+
+                            <div class="student-field-group">
+
+                                <label>
+                                    <i class="bi bi-calendar3"></i>
+                                    Year
+                                </label>
+
+                                <input
+                                    type="text"
+                                    value="{{ student[4] }}"
+                                    readonly>
+
+                            </div>
+
+
+                            <!-- EMAIL -->
+
+                            <div class="student-field-group">
+
+                                <label>
+                                    <i class="bi bi-envelope-fill"></i>
+                                    Email
+                                </label>
+
+                                <input
+                                    type="email"
+                                    name="email"
+                                    value="{{ student[5] }}">
+
+                            </div>
+
+
+                            <!-- PHONE -->
+
+                            <div class="student-field-group">
+
+                                <label>
+                                    <i class="bi bi-telephone-fill"></i>
+                                    Phone Number
+                                </label>
+
+                                <input
+                                    type="text"
+                                    name="phone"
+                                    value="{{ student[6] }}">
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- BUTTONS -->
+
+                        <div class="student-profile-actions">
+
+                            <button
+                                type="submit"
+                                class="student-btn-save">
+
+                                <i class="bi bi-check-circle-fill"></i>
+                                Update Profile
+
+                            </button>
+
+                            <a
+                                href="/student"
+                                class="student-btn-back">
+
+                                <i class="bi bi-arrow-left-circle-fill"></i>
+                                Back
+
+                            </a>
+
+                        </div>
+
+                    </form>
+
+                </div>
 
             </div>
-
-
-
-            <!-- =================================================
-                 PROFILE DETAILS
-            ================================================== -->
-
-            <div class="col-md-9">
-
-
-                <h2>
-
-                    <i class="bi bi-person-circle"></i>
-
-                    Student Profile
-
-                </h2>
-
-
-                <h3>
-
-                    Welcome,
-
-                    {{ student[2] }}
-
-                </h3>
-
-
-                <h5>
-
-                    Register No :
-
-                    {{ student[1] }}
-
-                </h5>
-
-
-            </div>
-
 
         </div>
 
     </div>
 
-
-
-    <!-- =====================================================
-         PROFILE FORM
-    ====================================================== -->
-
-    <div class="card-body">
-
-
-        <form
-            action="/update_student_profile"
-            method="POST">
-
-
-            <div class="row">
-
-
-                <!-- =================================================
-                     STUDENT NAME
-                ================================================== -->
-
-                <div class="col-md-6 mb-4">
-
-
-                    <label class="form-label">
-
-                        Student Name
-
-                    </label>
-
-
-                    <input
-                        type="text"
-                        name="student_name"
-                        class="form-control"
-                        value="{{ student[2] }}"
-                        required>
-
-
-                </div>
-
-
-
-                <!-- =================================================
-                     REGISTER NUMBER
-                ================================================== -->
-
-                <div class="col-md-6 mb-4">
-
-
-                    <label class="form-label">
-
-                        Register Number
-
-                    </label>
-
-
-                    <input
-                        type="text"
-                        class="form-control"
-                        value="{{ student[1] }}"
-                        readonly>
-
-
-                </div>
-
-
-
-                <!-- =================================================
-                     DEPARTMENT
-                ================================================== -->
-
-                <div class="col-md-6 mb-4">
-
-
-                    <label class="form-label">
-
-                        Department
-
-                    </label>
-
-
-                    <input
-                        type="text"
-                        class="form-control"
-                        value="{{ student[3] }}"
-                        readonly>
-
-
-                </div>
-
-
-
-                <!-- =================================================
-                     YEAR
-                ================================================== -->
-
-                <div class="col-md-6 mb-4">
-
-
-                    <label class="form-label">
-
-                        Year
-
-                    </label>
-
-
-                    <input
-                        type="text"
-                        class="form-control"
-                        value="{{ student[4] }}"
-                        readonly>
-
-
-                </div>
-
-
-
-                <!-- =================================================
-                     EMAIL
-                ================================================== -->
-
-                <div class="col-md-6 mb-4">
-
-
-                    <label class="form-label">
-
-                        Email
-
-                    </label>
-
-
-                    <input
-                        type="email"
-                        name="email"
-                        class="form-control"
-                        value="{{ student[5] }}">
-
-
-                </div>
-
-
-
-                <!-- =================================================
-                     PHONE
-                ================================================== -->
-
-                <div class="col-md-6 mb-4">
-
-
-                    <label class="form-label">
-
-                        Phone Number
-
-                    </label>
-
-
-                    <input
-                        type="text"
-                        name="phone"
-                        class="form-control"
-                        value="{{ student[6] }}">
-
-
-                </div>
-
-
-            </div>
-
-
-
-            <!-- =================================================
-                 ACTION BUTTONS
-            ================================================== -->
-
-            <div class="text-center mt-4">
-
-
-                <button
-                    type="submit"
-                    class="btn btn-save">
-
-
-                    <i class="bi bi-check-circle-fill"></i>
-
-                    Update Profile
-
-
-                </button>
-
-
-
-                <a
-                    href="/student"
-                    class="btn btn-secondary btn-back ms-2">
-
-
-                    <i class="bi bi-arrow-left-circle-fill"></i>
-
-                    Back
-
-
-                </a>
-
-
-            </div>
-
-
-        </form>
-
-
-    </div>
-
-
-</div>
-
-
-
-<!-- =====================================================
-     BOOTSTRAP JS
-====================================================== -->
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-
 </body>
-
 </html>

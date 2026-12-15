@@ -2950,6 +2950,27 @@ def manage_student():
         flash("Tutor not assigned.")
         return redirect("/tutor")
 
+    # SAME TUTOR DETAILS AS DASHBOARD
+    tutor_name = tutor_data.get("tutor_name", "")
+    department = str(tutor_data.get("department") or "").strip()
+
+    tutor_batch = str(
+        tutor_data.get("batch")
+        or tutor_data.get("class_year")
+        or ""
+    ).strip()
+
+    section = str(tutor_data.get("section") or "").strip()
+
+    tutor = (
+        tutor_name,
+        department,
+        tutor_batch,
+        section,
+        tutor_data.get("profile_photo", "")
+    )
+
+    # GET STUDENTS
     students_data = tutor_get_students(
         tutor_data,
         use_year=True,
@@ -2964,7 +2985,9 @@ def manage_student():
     }
 
     students_data.sort(
-        key=lambda x: str(x.get("student_name", "")).lower()
+        key=lambda x: str(
+            x.get("student_name", "")
+        ).lower()
     )
 
     students = [
@@ -2983,12 +3006,14 @@ def manage_student():
 
     return render_template(
         "tutor/manage_student.html",
+        tutor=tutor,
+        tutor_name=tutor_name,
         students=students,
-        department=tutor_data.get("department"),
-        class_year=tutor_data.get("class_year"),
-        section=tutor_data.get("section")
+        department=department,
+        batch=tutor_batch,
+        class_year=tutor_batch,
+        section=section
     )
-
 
 # ============================================================
 # ADD STUDENT
@@ -6713,21 +6738,28 @@ def student():
 # LEADERBOARD
 # =========================================================
 
+
+
+
 @app.route("/leaderboard")
 def leaderboard():
 
     role = session.get("role")
 
+    # Check user role
     if role not in ["admin", "hod", "tutor"]:
         return redirect("/")
 
+    # Get all students
     all_students = [
         data for _, _, data in st_docs("students")
     ]
 
     departments = []
     selected_students = []
+    tutor = None
 
+    # ADMIN
     if role == "admin":
 
         selected_students = all_students
@@ -6738,6 +6770,7 @@ def leaderboard():
             if s.get("department")
         ))
 
+    # HOD
     elif role == "hod":
 
         hod_result = st_get_hod(session["user_id"])
@@ -6755,7 +6788,8 @@ def leaderboard():
 
         departments = [department] if department else []
 
-    else:
+    # TUTOR
+    elif role == "tutor":
 
         tutor_result = st_get_tutor(session["user_id"])
 
@@ -6765,50 +6799,64 @@ def leaderboard():
 
         tutor = tutor_result[2]
 
-        tutor_name = tutor.get("tutor_name")
         department = tutor.get("department")
         class_year = tutor.get("class_year")
         section = tutor.get("section")
 
-        print("========================================")
-        print("TUTOR LEADERBOARD")
-        print("USER ID:", session["user_id"])
-        print("TUTOR NAME:", tutor_name)
-        print("DEPARTMENT:", department)
-        print("CLASS YEAR:", class_year)
-        print("SECTION:", section)
-        print("========================================")
+        for student in all_students:
 
-        for s in all_students:
-
-            if not st_same(s.get("department"), department):
+            if not st_same(student.get("department"), department):
                 continue
 
-            if class_year and not st_same(s.get("year"), class_year):
+            if class_year and not st_same(student.get("year"), class_year):
                 continue
 
-            if section and not st_same(s.get("section"), section):
+            if section and not st_same(student.get("section"), section):
                 continue
 
-            selected_students.append(s)
+            selected_students.append(student)
 
         departments = [department] if department else []
 
-        print("LEADERBOARD STUDENT COUNT:", len(selected_students))
-
+    # Prepare leaderboard data
     leaderboard_data = st_make_leaderboard(selected_students)
 
+    # Select template
     if role == "admin":
+
         template = "admin/leaderboard.html"
+
     elif role == "hod":
+
         template = "hod/leaderboard.html"
+
     else:
+
         template = "tutor/leaderboard.html"
 
+    # TUTOR AJAX REQUEST
+    if role == "tutor" and request.args.get("partial") == "1":
+
+        return render_template(
+            "tutor/leaderboard.html",
+            students=leaderboard_data,
+            departments=departments,
+            tutor=tutor,
+            active_page="leaderboard"
+        )
+
+    # TUTOR NORMAL REQUEST
+    if role == "tutor":
+
+        return redirect("/tutor")
+
+    # ADMIN AND HOD
     return render_template(
         template,
         students=leaderboard_data,
-        departments=departments
+        departments=departments,
+        tutor=tutor,
+        active_page="leaderboard"
     )
 
 
