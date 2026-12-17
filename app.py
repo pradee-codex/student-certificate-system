@@ -2385,6 +2385,7 @@ def update_tutor_profile():
 # ============================================================
 
 
+
 @app.route("/tutor_reports")
 def tutor_reports():
 
@@ -2405,29 +2406,22 @@ def tutor_reports():
     all_years = not class_year or class_year.lower() == "all"
     all_sections = not section or section.lower() == "all"
 
-    # GET STUDENTS
     students_data = tutor_get_students(
         tutor_data,
         use_year=not all_years,
         use_section=not all_sections
     )
 
-    # GET CERTIFICATES
     cert_records = tutor_get_certificates(students_data)
 
     total_students = len(students_data)
     total_certificates = len(cert_records)
 
-    # --------------------------------------------------------
     # DEPARTMENT REPORT
-    # --------------------------------------------------------
-
     department_counts = {}
 
     for s in students_data:
-
         dep = str(s.get("department") or "Not Assigned").strip()
-
         department_counts[dep] = department_counts.get(dep, 0) + 1
 
     department_report = sorted(
@@ -2435,14 +2429,10 @@ def tutor_reports():
         key=lambda x: str(x[0]).lower()
     )
 
-    # --------------------------------------------------------
     # BATCH REPORT
-    # --------------------------------------------------------
-
     batch_counts = {}
 
     for s in students_data:
-
         batch = str(s.get("batch") or "").strip()
 
         if not batch:
@@ -2458,21 +2448,7 @@ def tutor_reports():
         )
     )
 
-    # --------------------------------------------------------
     # CERTIFICATE REPORT
-    # Correct order for HTML table:
-    # 0 Register No
-    # 1 Student Name
-    # 2 Department
-    # 3 Batch
-    # 4 Certificate
-    # 5 Category
-    # 6 Achievement
-    # 7 Participation Type
-    # 8 Certificate File
-    # 9 Upload Date
-    # --------------------------------------------------------
-
     certificates = []
 
     for item in cert_records:
@@ -2486,30 +2462,19 @@ def tutor_reports():
             batch = "Not Assigned"
 
         certificates.append((
-
             s.get("register_no", ""),
-
             s.get("student_name", ""),
-
             s.get("department", ""),
-
             batch,
-
             c.get("certificate_title", ""),
-
             item.get("category", ""),
-
             c.get("achievement", ""),
-
             c.get("participation_type") or "-",
-
             c.get("certificate_file", ""),
-
             c.get("upload_date", "")
-
         ))
 
-    # Recent uploads first
+    # RECENT UPLOADS FIRST
     from datetime import datetime
 
     def report_date_key(row):
@@ -2547,13 +2512,10 @@ def tutor_reports():
         tutor_data.get("profile_photo", "")
     )
 
-    print("====================================")
-    print("TUTOR REPORT")
-    print("TUTOR NAME:", tutor_name)
+    print("TUTOR REPORT REQUEST")
+    print("PARTIAL:", request.args.get("partial"))
     print("TOTAL STUDENTS:", total_students)
     print("TOTAL CERTIFICATES:", total_certificates)
-    print("BATCH REPORT:", batch_report)
-    print("====================================")
 
     return render_template(
         "tutor/report.html",
@@ -3688,6 +3650,7 @@ def upload_tutor_photo():
 # CERTIFICATE CATEGORIES
 # ============================================================
 
+
 @app.route("/certificate_categories")
 def certificate_categories():
 
@@ -3714,6 +3677,7 @@ def certificate_categories():
 
     for cert in tutor_all("certificates"):
         sid = str(cert.get("student_id"))
+
         if sid in student_ids:
             cid = str(cert.get("category_id"))
             counts[cid] = counts.get(cid, 0) + 1
@@ -3735,136 +3699,6 @@ def certificate_categories():
         "tutor/certificate_categories.html",
         categories=categories
     )
-
-
-# ============================================================
-# ADD CATEGORY
-# ============================================================
-
-@app.route("/add_category", methods=["POST"])
-def add_category():
-
-    if session.get("role") != "tutor":
-        return redirect("/")
-
-    category_name = request.form.get(
-        "category_name", ""
-    ).strip()
-
-    if not category_name:
-        flash("Please enter category name.")
-        return redirect("/certificate_categories")
-
-    existing = tutor_all("certificate_categories")
-
-    if any(
-        tutor_same(x.get("category_name"), category_name)
-        for x in existing
-    ):
-        flash("Category already exists.")
-        return redirect("/certificate_categories")
-
-    category_id = tutor_next_id(
-        "certificate_categories", "category_id"
-    )
-
-    db.collection("certificate_categories").document(
-        str(category_id)
-    ).set({
-        "category_id": category_id,
-        "category_name": category_name
-    })
-
-    flash("Category Added Successfully")
-    return redirect("/certificate_categories")
-
-
-# ============================================================
-# EDIT CATEGORY
-# ============================================================
-
-@app.route("/edit_category/<int:id>")
-def edit_category(id):
-
-    if session.get("role") != "tutor":
-        return redirect("/")
-
-    category = tutor_find(
-        "certificate_categories", "category_id", id
-    )
-
-    if not category:
-        flash("Category not found.")
-        return redirect("/certificate_categories")
-
-    category_tuple = (
-        category.get("category_id"),
-        category.get("category_name", "")
-    )
-
-    return render_template(
-        "tutor/edit_category.html",
-        category=category_tuple
-    )
-
-
-# ============================================================
-# UPDATE CATEGORY
-# ============================================================
-
-@app.route("/update_category/<int:id>", methods=["POST"])
-def update_category(id):
-
-    if session.get("role") != "tutor":
-        return redirect("/")
-
-    category = tutor_find(
-        "certificate_categories", "category_id", id
-    )
-
-    if not category:
-        flash("Category not found.")
-        return redirect("/certificate_categories")
-
-    category_name = request.form.get(
-        "category_name", ""
-    ).strip()
-
-    if not category_name:
-        flash("Please enter category name.")
-        return redirect(f"/edit_category/{id}")
-
-    tutor_ref("certificate_categories", category).update({
-        "category_name": category_name
-    })
-
-    flash("Category Updated Successfully")
-    return redirect("/certificate_categories")
-
-
-# ============================================================
-# DELETE CATEGORY
-# ============================================================
-
-@app.route("/delete_category/<int:id>")
-def delete_category(id):
-
-    if session.get("role") != "tutor":
-        return redirect("/")
-
-    category = tutor_find(
-        "certificate_categories", "category_id", id
-    )
-
-    if not category:
-        flash("Category not found.")
-        return redirect("/certificate_categories")
-
-    tutor_ref("certificate_categories", category).delete()
-
-    flash("Category Deleted Successfully")
-    return redirect("/certificate_categories")
-
 
 # ============================================================
 # IMPORT STUDENTS FROM EXCEL

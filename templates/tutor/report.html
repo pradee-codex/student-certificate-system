@@ -1,540 +1,505 @@
 
+{% if request.args.get('partial') != '1' %}
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Tutor Reports Dashboard</title>
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/report.css') }}">
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
-          rel="stylesheet">
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: "Segoe UI", Arial, sans-serif;
-            font-size: 12px;
-        }
-
-        .container {
-            max-width: 1200px !important;
-            padding: 18px !important;
-        }
-
-        .topbar {
-            padding: 14px 18px !important;
-            border-radius: 12px !important;
-            margin-bottom: 14px !important;
-        }
-
-        .topbar h1 {
-            font-size: 21px !important;
-            margin-bottom: 4px !important;
-        }
-
-        .topbar p {
-            font-size: 10px !important;
-            margin: 0 !important;
-        }
-
-        .top-buttons {
-            display: flex;
-            gap: 6px !important;
-            flex-wrap: wrap;
-        }
-
-        .top-buttons .btn {
-            padding: 6px 10px !important;
-            font-size: 10px !important;
-            border-radius: 6px !important;
-            text-decoration: none;
-        }
-
-        .top-buttons .btn i {
-            font-size: 10px;
-        }
-
-        .cards {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 12px !important;
-            margin-bottom: 14px !important;
-        }
-
-        .cards .card {
-            padding: 15px !important;
-            border-radius: 12px !important;
-        }
-
-        .cards .card i {
-            font-size: 23px !important;
-        }
-
-        .cards .card h2 {
-            font-size: 23px !important;
-            margin: 5px 0 !important;
-        }
-
-        .cards .card p {
-            font-size: 10px !important;
-            margin: 0 !important;
-        }
-
-        .report-box {
-            padding: 15px !important;
-            margin-bottom: 14px !important;
-            border-radius: 12px !important;
-            overflow-x: auto;
-        }
-
-        .box-header {
-            margin-bottom: 8px !important;
-        }
-
-        .box-header h2 {
-            font-size: 17px !important;
-            margin: 0 !important;
-        }
-
-        .box-header h2 i {
-            font-size: 15px;
-        }
-
-        .report-box table {
-            width: 100%;
-            font-size: 10px !important;
-            border-collapse: collapse;
-        }
-
-        .report-box table th {
-            font-size: 10px !important;
-            padding: 7px 8px !important;
-            white-space: nowrap;
-        }
-
-        .report-box table td {
-            font-size: 10px !important;
-            padding: 7px 8px !important;
-            vertical-align: middle;
-        }
-
-        .report-box .badge {
-            font-size: 8px !important;
-            padding: 4px 6px !important;
-            border-radius: 5px;
-        }
-
-        .empty-row {
-            text-align: center;
-            padding: 15px !important;
-        }
-
-        .footer {
-            padding: 14px !important;
-            margin-top: 14px !important;
-            border-radius: 10px !important;
-            text-align: center;
-        }
-
-        .footer p {
-            font-size: 9px !important;
-            margin: 0 !important;
-        }
-
-        @media(max-width:768px) {
-            .container {
-                width: 100% !important;
-                padding: 10px !important;
-            }
-
-            .topbar {
-                padding: 12px 14px !important;
-            }
-
-            .topbar h1 {
-                font-size: 18px !important;
-            }
-
-            .topbar p {
-                font-size: 9px !important;
-            }
-
-            .top-buttons {
-                margin-top: 8px;
-            }
-
-            .top-buttons .btn {
-                padding: 5px 8px !important;
-                font-size: 9px !important;
-            }
-
-            .cards {
-                grid-template-columns: repeat(2, 1fr);
-                gap: 8px !important;
-            }
-
-            .cards .card {
-                padding: 12px !important;
-            }
-
-            .cards .card i {
-                font-size: 20px !important;
-            }
-
-            .cards .card h2 {
-                font-size: 20px !important;
-            }
-
-            .cards .card p {
-                font-size: 9px !important;
-            }
-
-            .report-box {
-                padding: 12px !important;
-            }
-
-            .box-header h2 {
-                font-size: 15px !important;
-            }
-
-            .report-box table th,
-            .report-box table td {
-                font-size: 9px !important;
-                padding: 6px !important;
-            }
-
-            .footer {
-                padding: 12px !important;
-            }
-        }
-
-        @media print {
-            .top-buttons {
-                display: none !important;
-            }
-
-            body {
-                background: white !important;
-                font-size: 10px !important;
-            }
-
-            .container {
-                width: 100% !important;
-                max-width: 100% !important;
-                margin: 0 !important;
-                padding: 0 !important;
-            }
-
-            .report-box {
-                page-break-inside: avoid;
-                box-shadow: none !important;
-            }
-
-            table {
-                width: 100% !important;
-                border-collapse: collapse;
-            }
-
-            table th,
-            table td {
-                border: 1px solid #000 !important;
-                padding: 6px !important;
-            }
-        }
-    </style>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/report.css') }}">
 </head>
-
 <body>
+{% endif %}
 
-<div class="container">
+<style>
+.reports-content,
+.reports-content * {
+    box-sizing: border-box;
+}
 
-    <!-- HEADER -->
+.reports-content {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 12px;
+    color: #333;
+}
 
-    <div class="topbar">
+.reports-content .container {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
 
-        <div>
-            <h1>
-                <i class="bi bi-bar-chart-fill"></i>
-                Tutor Reports Dashboard
-            </h1>
+.reports-content .topbar {
+    width: 100%;
+    max-width: 100%;
+    padding: 14px 18px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    background: white;
+    box-shadow: 0 3px 12px rgba(0,0,0,.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
 
+.reports-content .topbar h1 {
+    font-size: 21px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: #198754;
+}
+
+.reports-content .topbar p {
+    font-size: 10px;
+    margin: 0;
+    color: #777;
+}
+
+.reports-content .top-buttons {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.reports-content .top-buttons .btn {
+    padding: 6px 10px;
+    font-size: 10px;
+    border-radius: 6px;
+    text-decoration: none;
+    border: none;
+}
+
+.reports-content .btn.back {
+    background: #6c757d;
+    color: white;
+}
+
+.reports-content .btn.excel {
+    background: #198754;
+    color: white;
+}
+
+.reports-content .btn.pdf {
+    background: #dc3545;
+    color: white;
+}
+
+.reports-content .btn.print {
+    background: #0d6efd;
+    color: white;
+}
+
+.reports-content .cards {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.reports-content .cards .card {
+    min-width: 0;
+    padding: 15px;
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0,0,0,.05);
+}
+
+.reports-content .cards .card i {
+    font-size: 23px;
+}
+
+.reports-content .cards .card h2 {
+    font-size: 23px;
+    margin: 5px 0;
+    font-weight: 700;
+}
+
+.reports-content .cards .card p {
+    font-size: 10px;
+    margin: 0;
+}
+
+.reports-content .cards .blue {
+    background: #e7f1ff;
+    color: #0d6efd;
+}
+
+.reports-content .cards .green {
+    background: #e4f5eb;
+    color: #198754;
+}
+
+.reports-content .cards .orange {
+    background: #fff0dc;
+    color: #fd7e14;
+}
+
+.reports-content .report-box {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 15px;
+    margin-bottom: 14px;
+    border-radius: 12px;
+    overflow-x: auto;
+    background: white;
+    box-shadow: 0 3px 12px rgba(0,0,0,.05);
+}
+
+.reports-content .box-header {
+    margin-bottom: 8px;
+}
+
+.reports-content .box-header h2 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0;
+    color: #198754;
+}
+
+.reports-content .box-header h2 i {
+    font-size: 15px;
+}
+
+.reports-content .report-box table {
+    width: 100%;
+    font-size: 10px;
+    border-collapse: collapse;
+    margin-bottom: 0;
+}
+
+.reports-content .report-box table th {
+    font-size: 10px;
+    padding: 7px 8px;
+    white-space: nowrap;
+    background: #198754;
+    color: white;
+}
+
+.reports-content .report-box table td {
+    font-size: 10px;
+    padding: 7px 8px;
+    vertical-align: middle;
+}
+
+.reports-content .report-box table tbody tr:nth-child(even) {
+    background: #f8f9fa;
+}
+
+.reports-content .report-box .badge {
+    font-size: 8px;
+    padding: 4px 6px;
+    border-radius: 5px;
+}
+
+.reports-content .empty-row {
+    text-align: center;
+    padding: 15px;
+}
+
+.reports-content .footer {
+    width: 100%;
+    padding: 14px;
+    margin-top: 14px;
+    border-radius: 10px;
+    text-align: center;
+    background: white;
+}
+
+.reports-content .footer p {
+    font-size: 9px;
+    margin: 0;
+    color: #777;
+}
+
+@media(max-width:768px) {
+    .reports-content .topbar {
+        padding: 12px 14px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .reports-content .topbar h1 {
+        font-size: 18px;
+    }
+
+    .reports-content .topbar p {
+        font-size: 9px;
+    }
+
+    .reports-content .top-buttons {
+        margin-top: 8px;
+    }
+
+    .reports-content .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .reports-content .cards .card {
+        padding: 12px;
+    }
+
+    .reports-content .cards .card h2 {
+        font-size: 20px;
+    }
+
+    .reports-content .report-box {
+        padding: 12px;
+    }
+
+    .reports-content .report-box table {
+        min-width: 600px;
+    }
+
+    .reports-content .box-header h2 {
+        font-size: 15px;
+    }
+
+    .reports-content .report-box table th,
+    .reports-content .report-box table td {
+        font-size: 9px;
+        padding: 6px;
+    }
+
+    .reports-content .footer {
+        padding: 12px;
+    }
+}
+
+@media print {
+    .reports-content .top-buttons {
+        display: none !important;
+    }
+
+    .reports-content .container {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .reports-content .report-box {
+        page-break-inside: avoid;
+        box-shadow: none !important;
+    }
+
+    .reports-content table {
+        width: 100% !important;
+        border-collapse: collapse;
+    }
+
+    .reports-content table th,
+    .reports-content table td {
+        border: 1px solid #000 !important;
+        padding: 6px !important;
+    }
+}
+</style>
+
+<div class="reports-content">
+    <div class="container">
+
+        <div class="topbar">
+            <div>
+                <h1>
+                    <i class="bi bi-bar-chart-fill"></i>
+                    Tutor Reports Dashboard
+                </h1>
+                <p>Student Certificate Management System</p>
+            </div>
+
+            <div class="top-buttons">
+                <a href="/tutor" class="btn back">
+                    <i class="bi bi-arrow-left-circle"></i> Dashboard
+                </a>
+
+                <a href="{{ url_for('tutor_export_excel') }}" class="btn excel">
+                    <i class="bi bi-file-earmark-excel-fill"></i> Excel
+                </a>
+
+                <a href="{{ url_for('tutor_export_pdf') }}" class="btn pdf">
+                    <i class="bi bi-file-earmark-pdf-fill"></i> PDF
+                </a>
+
+                <button onclick="window.print()" class="btn print">
+                    <i class="bi bi-printer-fill"></i> Print
+                </button>
+            </div>
+        </div>
+
+        <div class="cards">
+            <div class="card blue">
+                <i class="bi bi-people-fill"></i>
+                <h2>{{ total_students }}</h2>
+                <p>Total Students</p>
+            </div>
+
+            <div class="card green">
+                <i class="bi bi-award-fill"></i>
+                <h2>{{ total_certificates }}</h2>
+                <p>Total Certificates</p>
+            </div>
+
+            <div class="card orange">
+                <i class="bi bi-building"></i>
+                <h2>{{ department_report|length }}</h2>
+                <p>Departments</p>
+            </div>
+        </div>
+
+        <div class="report-box">
+            <div class="box-header">
+                <h2>
+                    <i class="bi bi-building"></i>
+                    Department Wise Report
+                </h2>
+            </div>
+
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>Department</th>
+                        <th>Total Students</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for dept in department_report %}
+                    <tr>
+                        <td>{{ dept[0] }}</td>
+                        <td>{{ dept[1] }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="2" class="empty-row">No department records found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="report-box">
+            <div class="box-header">
+                <h2>
+                    <i class="bi bi-calendar3"></i>
+                    Batch Wise Report
+                </h2>
+            </div>
+
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>Batch</th>
+                        <th>Total Students</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for batch in batch_report %}
+                    <tr>
+                        <td>{{ batch[0] }}</td>
+                        <td>{{ batch[1] }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="2" class="empty-row">No batch records found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="report-box">
+            <div class="box-header">
+                <h2>
+                    <i class="bi bi-clock-history"></i>
+                    Recent Certificate Uploads
+                </h2>
+            </div>
+
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>Roll No</th>
+                        <th>Student</th>
+                        <th>Department</th>
+                        <th>Batch</th>
+                        <th>Certificate</th>
+                        <th>Category</th>
+                        <th>Participation Type</th>
+                        <th>Achievements</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for certificate in certificates %}
+                    <tr>
+                        <td>{{ certificate[0] or '-' }}</td>
+                        <td>{{ certificate[1] or '-' }}</td>
+                        <td>{{ certificate[2] or '-' }}</td>
+                        <td>{{ certificate[3] or 'Not Assigned' }}</td>
+                        <td>{{ certificate[4] or '-' }}</td>
+                        <td>{{ certificate[5] or '-' }}</td>
+                        <td>
+                            {% set participation = certificate[7] %}
+                            {% if participation == "Internal" %}
+                                <span class="badge bg-info text-dark">Internal</span>
+                            {% elif participation == "External" %}
+                                <span class="badge bg-warning text-dark">External</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ participation or '-' }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% set achievement = certificate[6] %}
+                            {% if achievement == "Winner" %}
+                                <span class="badge bg-success">🥇 Winner</span>
+                            {% elif achievement == "Runner Up" %}
+                                <span class="badge bg-warning text-dark">🥈 Runner Up</span>
+                            {% elif achievement == "Participated" %}
+                                <span class="badge bg-primary">🏅 Participated</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ achievement or 'Others' }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="empty-row">No certificate records found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="footer">
             <p>
-                Student Certificate Management System
+                © 2026 Student Certificate Management System |
+                Designed By PRADEEP From AIDS
             </p>
         </div>
 
-        <div class="top-buttons">
-
-            <a href="/tutor" class="btn back">
-                <i class="bi bi-arrow-left-circle"></i>
-                Dashboard
-            </a>
-
-            <a href="{{ url_for('tutor_export_excel') }}"
-               class="btn excel">
-                <i class="bi bi-file-earmark-excel-fill"></i>
-                Excel
-            </a>
-
-            <a href="{{ url_for('tutor_export_pdf') }}"
-               class="btn pdf">
-                <i class="bi bi-file-earmark-pdf-fill"></i>
-                PDF
-            </a>
-
-            <button onclick="window.print()" class="btn print">
-                <i class="bi bi-printer-fill"></i>
-                Print
-            </button>
-
-        </div>
-
     </div>
-
-
-    <!-- SUMMARY CARDS -->
-
-    <div class="cards">
-
-        <div class="card blue">
-            <i class="bi bi-people-fill"></i>
-            <h2>{{ total_students }}</h2>
-            <p>Total Students</p>
-        </div>
-
-        <div class="card green">
-            <i class="bi bi-award-fill"></i>
-            <h2>{{ total_certificates }}</h2>
-            <p>Total Certificates</p>
-        </div>
-
-        <div class="card orange">
-            <i class="bi bi-building"></i>
-            <h2>{{ department_report|length }}</h2>
-            <p>Departments</p>
-        </div>
-
-    </div>
-
-
-    <!-- DEPARTMENT REPORT -->
-
-    <div class="report-box">
-
-        <div class="box-header">
-            <h2>
-                <i class="bi bi-building"></i>
-                Department Wise Report
-            </h2>
-        </div>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Department</th>
-                    <th>Total Students</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                {% for dept in department_report %}
-                <tr>
-                    <td>{{ dept[0] }}</td>
-                    <td>{{ dept[1] }}</td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="2" class="empty-row">
-                        No department records found.
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-
-    </div>
-
-
-    <!-- BATCH REPORT -->
-
-    <div class="report-box">
-
-        <div class="box-header">
-            <h2>
-                <i class="bi bi-calendar3"></i>
-                Batch Wise Report
-            </h2>
-        </div>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Batch</th>
-                    <th>Total Students</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                {% for batch in batch_report %}
-                <tr>
-                    <td>{{ batch[0] }}</td>
-                    <td>{{ batch[1] }}</td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="2" class="empty-row">
-                        No batch records found.
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-
-    </div>
-
-
-    <!-- RECENT CERTIFICATES -->
-
-    <div class="report-box">
-
-        <div class="box-header">
-            <h2>
-                <i class="bi bi-clock-history"></i>
-                Recent Certificate Uploads
-            </h2>
-        </div>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Roll No</th>
-                    <th>Student</th>
-                    <th>Department</th>
-                    <th>Batch</th>
-                    <th>Certificate</th>
-                    <th>Category</th>
-                    <th>Participation Type</th>
-                    <th>Achievements</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                {% for certificate in certificates %}
-
-                <tr>
-
-                    <td>{{ certificate[0] or '-' }}</td>
-
-                    <td>{{ certificate[1] or '-' }}</td>
-
-                    <td>{{ certificate[2] or '-' }}</td>
-
-                    <td>{{ certificate[3] or 'Not Assigned' }}</td>
-
-                    <td>{{ certificate[4] or '-' }}</td>
-
-                    <td>{{ certificate[5] or '-' }}</td>
-
-                    <!-- PARTICIPATION TYPE -->
-
-                    <td>
-
-                        {% set participation = certificate[7] %}
-
-                        {% if participation == "Internal" %}
-
-                            <span class="badge bg-info text-dark">
-                                Internal
-                            </span>
-
-                        {% elif participation == "External" %}
-
-                            <span class="badge bg-warning text-dark">
-                                External
-                            </span>
-
-                        {% else %}
-
-                            <span class="badge bg-secondary">
-                                {{ participation or '-' }}
-                            </span>
-
-                        {% endif %}
-
-                    </td>
-
-
-                    <!-- ACHIEVEMENTS -->
-
-                    <td>
-
-                        {% set achievement = certificate[6] %}
-
-                        {% if achievement == "Winner" %}
-
-                            <span class="badge bg-success">
-                                🥇 Winner
-                            </span>
-
-                        {% elif achievement == "Runner Up" %}
-
-                            <span class="badge bg-warning text-dark">
-                                🥈 Runner Up
-                            </span>
-
-                        {% elif achievement == "Participated" %}
-
-                            <span class="badge bg-primary">
-                                🏅 Participated
-                            </span>
-
-                        {% else %}
-
-                            <span class="badge bg-secondary">
-                                {{ achievement or 'Others' }}
-                            </span>
-
-                        {% endif %}
-
-                    </td>
-
-                </tr>
-
-                {% else %}
-
-                <tr>
-                    <td colspan="8" class="empty-row">
-                        No certificate records found.
-                    </td>
-                </tr>
-
-                {% endfor %}
-
-            </tbody>
-        </table>
-
-    </div>
-
-
-    <!-- FOOTER -->
-
-    <div class="footer">
-        <p>
-            © 2026 Student Certificate Management System |
-            Designed By PRADEEP From AIDS
-        </p>
-    </div>
-
 </div>
 
+{% if request.args.get('partial') != '1' %}
 </body>
 </html>
+{% endif %}

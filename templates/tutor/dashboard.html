@@ -17,7 +17,18 @@ body{background:#eef2f7;font-size:13px}
 .wrapper{display:flex;min-height:100vh}
 
 /* SIDEBAR */
-.sidebar{width:220px;background:#198754;color:white;position:fixed;height:100vh;overflow-y:auto;box-shadow:4px 0 15px rgba(0,0,0,.1);z-index:1000}
+.sidebar{
+    width:220px;
+    background:#198754;
+    color:white;
+    position:fixed;
+    top:0;
+    left:0;
+    height:100vh;
+    overflow-y:auto;
+    box-shadow:4px 0 15px rgba(0,0,0,.1);
+    z-index:1000;
+}
 .logo{padding:18px}
 .logo-img{width:60px;height:60px;object-fit:contain}
 .logo h2{font-size:20px;font-weight:700;margin-top:7px}
@@ -34,7 +45,12 @@ body{background:#eef2f7;font-size:13px}
 .sidebar ul li a i{margin-right:8px;font-size:13px}
 
 /* MAIN */
-.main-content{margin-left:220px;width:calc(100% - 220px);padding:20px;min-width:0}
+.main-content{
+    margin-left:220px;
+    width:calc(100% - 220px);
+    padding:20px;
+    min-width:0;
+}
 .topbar{display:flex;justify-content:space-between;align-items:center;background:white;padding:14px 20px;border-radius:12px;box-shadow:0 5px 18px rgba(0,0,0,.07)}
 .topbar h1{font-size:22px;font-weight:600;color:#198754;margin-bottom:3px}
 .topbar p{font-size:11px}
@@ -119,23 +135,28 @@ footer small{font-size:9px}
 .rounded-4{border-radius:12px!important}
 .shadow-lg{box-shadow:0 5px 18px rgba(0,0,0,.07)!important}
 
+/* LOADING */
+.view-loading{text-align:center;padding:70px 20px;color:#198754}
+.view-loading i{font-size:35px}
+.view-loading p{margin-top:10px;font-size:13px}
+
 /* RESPONSIVE */
 @media(max-width:992px){
-.sidebar{width:200px}
-.main-content{margin-left:200px;width:calc(100% - 200px);padding:15px}
+    .sidebar{width:200px}
+    .main-content{margin-left:200px;width:calc(100% - 200px);padding:15px}
 }
 @media(max-width:768px){
-.sidebar{position:relative;width:100%;height:auto}
-.wrapper{display:block}
-.main-content{margin-left:0;width:100%;padding:12px}
-.topbar{flex-direction:column;gap:10px;align-items:flex-start}
-.topbar h1{font-size:20px}
-.certificate-header{flex-direction:column;gap:10px;align-items:stretch!important}
-#searchInput{width:100%}
-.student-mini-stats{grid-template-columns:1fr}
-.student-charts{grid-template-columns:1fr}
-.student-search-title{flex-direction:column;align-items:flex-start;gap:5px}
-.certificate-header>div:last-child{flex-direction:column;align-items:stretch!important;gap:8px}
+    .sidebar{position:relative;width:100%;height:auto}
+    .wrapper{display:block}
+    .main-content{margin-left:0;width:100%;padding:12px}
+    .topbar{flex-direction:column;gap:10px;align-items:flex-start}
+    .topbar h1{font-size:20px}
+    .certificate-header{flex-direction:column;gap:10px;align-items:stretch!important}
+    #searchInput{width:100%}
+    .student-mini-stats{grid-template-columns:1fr}
+    .student-charts{grid-template-columns:1fr}
+    .student-search-title{flex-direction:column;align-items:flex-start;gap:5px}
+    .certificate-header>div:last-child{flex-direction:column;align-items:stretch!important;gap:8px}
 }
 </style>
 </head>
@@ -166,45 +187,25 @@ footer small{font-size:9px}
 
     <ul>
         <li class="active">
-            <a href="/tutor">
-                <i class="bi bi-speedometer2"></i> Dashboard
-            </a>
+            <a href="/tutor"><i class="bi bi-speedometer2"></i> Dashboard</a>
         </li>
-
         <li>
-            <a href="/manage_student">
-                <i class="bi bi-people-fill"></i> Students
-            </a>
+            <a href="/manage_student"><i class="bi bi-people-fill"></i> Students</a>
         </li>
-
         <li>
-            <a href="/leaderboard">
-                <i class="bi bi-trophy-fill"></i> Leaderboard
-            </a>
+            <a href="/leaderboard"><i class="bi bi-trophy-fill"></i> Leaderboard</a>
         </li>
-
         <li>
-            <a href="/tutor_reports">
-                <i class="bi bi-bar-chart-fill"></i> Reports
-            </a>
+            <a href="/tutor_reports"><i class="bi bi-bar-chart-fill"></i> Reports</a>
         </li>
-
         <li>
-            <a href="/certificate_categories">
-                <i class="bi bi-grid-fill"></i> Categories
-            </a>
+            <a href="/certificate_categories"><i class="bi bi-grid-fill"></i> Categories</a>
         </li>
-
         <li>
-            <a href="/tutor_profile">
-                <i class="bi bi-person-circle"></i> Profile
-            </a>
+            <a href="/tutor_profile"><i class="bi bi-person-circle"></i> Profile</a>
         </li>
-
         <li>
-            <a href="/logout">
-                <i class="bi bi-box-arrow-right"></i> Logout
-            </a>
+            <a href="/logout"><i class="bi bi-box-arrow-right"></i> Logout</a>
         </li>
     </ul>
 </div>
@@ -220,7 +221,6 @@ footer small{font-size:9px}
             <h1>Tutor Dashboard</h1>
             <p class="text-muted mb-0">Welcome, <b>{{ tutor[0] }}</b></p>
         </div>
-
         <div class="top-icons">
             <div class="icon-box"><i class="bi bi-bell-fill"></i></div>
             <div class="icon-box"><i class="bi bi-person-circle"></i></div>
@@ -229,7 +229,6 @@ footer small{font-size:9px}
 
     <!-- DASHBOARD CARDS -->
     <div class="row mt-3 g-3">
-
         <div class="col-lg-3 col-md-6">
             <div class="dashboard-card">
                 <div class="icon students"><i class="bi bi-people-fill"></i></div>
@@ -261,22 +260,18 @@ footer small{font-size:9px}
             <div class="dashboard-card">
                 <div class="icon progress"><i class="bi bi-graph-up-arrow"></i></div>
                 <h3>Completion</h3>
-
                 {% if total_students == 0 %}
                     <h1>0%</h1>
                 {% else %}
                     <h1>{{ ((total_certificates / total_students) * 100) | round | int }}%</h1>
                 {% endif %}
-
                 <p class="text-muted">Certificate Status</p>
             </div>
         </div>
-
     </div>
 
     <!-- STUDENT ANALYTICS SEARCH -->
     <div class="student-search-card">
-
         <div class="student-search-title">
             <div>
                 <h2><i class="bi bi-person-vcard-fill"></i> Student Certificate Search</h2>
@@ -286,63 +281,51 @@ footer small{font-size:9px}
 
         <div class="student-search-box autocomplete-box">
             <i class="bi bi-search"></i>
-
             <input type="text" id="studentSearchInput" class="autocomplete-input"
                    placeholder="Search student name or register number..." autocomplete="off">
-
             <button type="button" class="dropdown-arrow" id="studentDropdownBtn" aria-label="Show students">
                 <i class="bi bi-chevron-down"></i>
             </button>
-
             <div id="studentSuggestions" class="autocomplete-suggestions"></div>
         </div>
 
-        <!-- ANALYTICS -->
         <div id="studentAnalytics">
-
             <div class="student-result">
                 <h4 id="studentResultName">Student Name</h4>
                 <p>Register No: <strong id="studentResultRegister">-</strong></p>
             </div>
 
             <div class="student-mini-stats">
-
                 <div class="student-mini-stat stat-total">
                     <i class="bi bi-award-fill"></i>
                     <h3 id="totalCertificates">0</h3>
                     <p>Total Certificates</p>
                 </div>
-
                 <div class="student-mini-stat stat-winner">
                     <i class="bi bi-trophy-fill"></i>
                     <h3 id="winnerCount">0</h3>
                     <p>Winner</p>
                 </div>
-
                 <div class="student-mini-stat stat-participated">
                     <i class="bi bi-people-fill"></i>
                     <h3 id="participatedCount">0</h3>
                     <p>Participated</p>
                 </div>
-
             </div>
 
             <div class="student-charts">
-
                 <div class="student-chart-box">
                     <h5><i class="bi bi-pie-chart-fill"></i> Certificate Category Distribution</h5>
                     <div class="student-chart-container">
                         <canvas id="categoryChart"></canvas>
                     </div>
                 </div>
-
                 <div class="student-chart-box">
                     <h5><i class="bi bi-bar-chart-fill"></i> Achievement Type</h5>
                     <div class="student-chart-container">
                         <canvas id="achievementChart"></canvas>
                     </div>
                 </div>
-
             </div>
         </div>
 
@@ -350,16 +333,12 @@ footer small{font-size:9px}
             <i class="bi bi-person-x"></i>
             <p>No student found. Please select a valid student.</p>
         </div>
-
     </div>
 
     <!-- CERTIFICATE TABLE -->
     <div class="card mt-3 shadow-lg border-0 rounded-4">
-
         <div class="card-body">
-
             <div class="d-flex justify-content-between align-items-center mb-3 certificate-header">
-
                 <div>
                     <h2 class="text-success fw-bold">
                         <i class="bi bi-award-fill"></i> Student Certificates
@@ -368,36 +347,26 @@ footer small{font-size:9px}
                 </div>
 
                 <div class="d-flex align-items-center">
-
                     <div class="autocomplete-box me-2">
-
                         <div class="search-control">
-                            <input type="text" id="searchInput"
-                                   class="form-control rounded-pill"
+                            <input type="text" id="searchInput" class="form-control rounded-pill"
                                    placeholder="Search student name, certificate or register no..."
                                    autocomplete="off">
-
                             <button type="button" class="dropdown-arrow" id="tableDropdownBtn" aria-label="Show students">
                                 <i class="bi bi-chevron-down"></i>
                             </button>
                         </div>
-
                         <div id="tableSuggestions" class="autocomplete-suggestions"></div>
-
                     </div>
 
                     <a href="/download_all_tutor" id="exportZipBtn" class="btn btn-success rounded-pill px-3">
                         <i class="bi bi-download"></i> Export ZIP
                     </a>
-
                 </div>
-
             </div>
 
             <div class="table-responsive">
-
                 <table class="table table-hover align-middle" id="certificateTable">
-
                     <thead class="table-success">
                         <tr>
                             <th>S.No</th>
@@ -413,32 +382,23 @@ footer small{font-size:9px}
                             <th>Delete</th>
                         </tr>
                     </thead>
-
                     <tbody>
-
                     {% if certificates %}
-
                         {% for row in certificates %}
-
                         <tr>
                             <td>{{ loop.index }}</td>
-
                             <td>
                                 <div>
                                     <h6 class="mb-0 fw-bold">{{ row[0] }}</h6>
                                     <small class="text-muted">
-                                        {% if row[7] %}
-                                            {{ row[7].strftime('%d-%m-%Y') }}
-                                        {% endif %}
+                                        {% if row[7] %}{{ row[7].strftime('%d-%m-%Y') }}{% endif %}
                                     </small>
                                 </div>
                             </td>
-
                             <td><span class="badge bg-primary">{{ row[1] }}</span></td>
                             <td>{{ row[2] }}</td>
                             <td><b>{{ row[3] }}</b></td>
                             <td><span class="badge bg-success">{{ row[4] }}</span></td>
-
                             <td>
                                 {% if row|length > 9 and row[9] == "Internal" %}
                                     <span class="badge bg-info text-dark">Internal</span>
@@ -450,7 +410,6 @@ footer small{font-size:9px}
                                     <span class="badge bg-secondary">-</span>
                                 {% endif %}
                             </td>
-
                             <td>
                                 {% if row[5] == "Winner" %}
                                     <span class="badge bg-success">🏆 Winner</span>
@@ -462,11 +421,9 @@ footer small{font-size:9px}
                                     <span class="badge bg-secondary">📜 {{ row[5] or 'Others' }}</span>
                                 {% endif %}
                             </td>
-
                             <td>
                                 {% if row[8] %}
-                                    <a href="{{ url_for('view', filename=row[8]) }}"
-                                       class="btn btn-primary btn-sm"
+                                    <a href="{{ url_for('view', filename=row[8]) }}" class="btn btn-primary btn-sm"
                                        target="_blank" rel="noopener noreferrer">
                                         <i class="bi bi-eye-fill"></i> View
                                     </a>
@@ -474,40 +431,31 @@ footer small{font-size:9px}
                                     <span class="text-muted">No File</span>
                                 {% endif %}
                             </td>
-
                             <td>
                                 {% if row[8] %}
-                                    <a href="{{ url_for('download', filename=row[8]) }}"
-                                       class="btn btn-success btn-sm">
+                                    <a href="{{ url_for('download', filename=row[8]) }}" class="btn btn-success btn-sm">
                                         <i class="bi bi-download"></i> Download
                                     </a>
                                 {% else %}
                                     <span class="text-muted">No File</span>
                                 {% endif %}
                             </td>
-
                             <td>
                                 {% if row[8] %}
                                     <form action="{{ url_for('delete_certificate', filename=row[8]) }}"
                                           method="POST" style="display:inline;"
                                           onsubmit="return confirm('Are you sure you want to delete this certificate?');">
-
                                         <button type="submit" class="btn btn-danger btn-sm" title="Delete Certificate">
                                             <i class="bi bi-trash-fill"></i> Delete
                                         </button>
-
                                     </form>
                                 {% else %}
                                     <span class="text-muted">No File</span>
                                 {% endif %}
                             </td>
-
                         </tr>
-
                         {% endfor %}
-
                     {% else %}
-
                         <tr>
                             <td colspan="11" class="text-center p-4">
                                 <img src="{{ url_for('static', filename='images/no_data.png') }}" width="120">
@@ -516,24 +464,18 @@ footer small{font-size:9px}
                                 <p class="text-muted" style="font-size:10px;">No student certificates have been uploaded.</p>
                             </td>
                         </tr>
-
                     {% endif %}
-
                     </tbody>
                 </table>
-
             </div>
         </div>
     </div>
 
     <!-- FOOTER -->
     <footer class="mt-4">
-
         <div class="card border-0 shadow-sm">
             <div class="card-body">
-
                 <div class="row align-items-center">
-
                     <div class="col-md-6">
                         <h5 class="text-success mb-1">
                             <i class="bi bi-award-fill"></i>
@@ -541,18 +483,14 @@ footer small{font-size:9px}
                         </h5>
                         <small class="text-muted">Tutor Dashboard</small>
                     </div>
-
                     <div class="col-md-6 text-end">
                         <small class="text-muted">
                             © 2026 Student Certificate Management System | Designed By PRADEEP From AIDS
                         </small>
                     </div>
-
                 </div>
-
             </div>
         </div>
-
     </footer>
 
 </div>
@@ -561,9 +499,14 @@ footer small{font-size:9px}
 <!-- LEADERBOARD VIEW -->
 <div id="leaderboardView" style="display:none;"></div>
 
+<!-- REPORTS VIEW -->
+<div id="reportsView" style="display:none;"></div>
+
+<!-- CATEGORIES VIEW -->
+<div id="categoriesView" style="display:none;"></div>
+
 </div>
 <!-- END MAIN CONTENT -->
-
 </div>
 <!-- END WRAPPER -->
 
@@ -663,7 +606,6 @@ document.addEventListener("DOMContentLoaded", function () {
             categoryChart.destroy();
             categoryChart = null;
         }
-
         if (achievementChart) {
             achievementChart.destroy();
             achievementChart = null;
@@ -687,14 +629,12 @@ document.addEventListener("DOMContentLoaded", function () {
             let category = getValue(record,[
                 "category","certificate_category","Certificate_Type","type"
             ]);
-
             category = category ? String(category) : "Other";
             categoryCounts[category] = (categoryCounts[category] || 0) + 1;
 
             let achievement = getValue(record,[
                 "achievement","achievement_type","Achievement","result","position"
             ]);
-
             achievement = achievement ? String(achievement) : "Participated";
             achievementCounts[achievement] = (achievementCounts[achievement] || 0) + 1;
         });
@@ -795,7 +735,6 @@ document.addEventListener("DOMContentLoaded", function () {
         const matches = sortedStudents.filter(function(student) {
             const name = String(student.student_name || "").toLowerCase();
             const register = String(student.register_no || "").toLowerCase();
-
             return !query || name.includes(query) || register.includes(query);
         });
 
@@ -849,12 +788,10 @@ document.addEventListener("DOMContentLoaded", function () {
             function(student) {
                 studentSearchInput.value =
                     student.student_name + " - " + student.register_no;
-
                 studentDropdownBtn.classList.remove("active");
                 performStudentSearch(student.register_no);
             }
         );
-
         studentDropdownBtn.classList.add("active");
     }
 
@@ -867,7 +804,6 @@ document.addEventListener("DOMContentLoaded", function () {
             function(student) {
                 studentSearchInput.value =
                     student.student_name + " - " + student.register_no;
-
                 studentDropdownBtn.classList.remove("active");
                 performStudentSearch(student.register_no);
             }
@@ -943,7 +879,6 @@ document.addEventListener("DOMContentLoaded", function () {
             searchInput.value,
             function(student) {
                 searchInput.value = student.student_name;
-
                 tableDropdownBtn.classList.remove("active");
                 filterCertificateTable(student.student_name);
 
@@ -954,13 +889,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             }
         );
-
         tableDropdownBtn.classList.add("active");
     }
 
     searchInput.addEventListener("input",function() {
         const query = this.value.trim();
-
         filterCertificateTable(query);
 
         showSuggestions(
@@ -968,7 +901,6 @@ document.addEventListener("DOMContentLoaded", function () {
             query,
             function(student) {
                 searchInput.value = student.student_name;
-
                 tableDropdownBtn.classList.remove("active");
                 filterCertificateTable(student.student_name);
 
@@ -1021,17 +953,20 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 
 
-<!-- LEADERBOARD AJAX NAVIGATION -->
-
-<!-- LEADERBOARD AJAX NAVIGATION -->
+<!-- AJAX NAVIGATION -->
 <script>
 document.addEventListener("DOMContentLoaded", function () {
 
     const dashboardView = document.getElementById("dashboardView");
     const leaderboardView = document.getElementById("leaderboardView");
+    const reportsView = document.getElementById("reportsView");
+    const categoriesView = document.getElementById("categoriesView");
+
     const sidebarLinks = document.querySelectorAll(".sidebar ul li a");
 
-    if (!dashboardView || !leaderboardView) return;
+    if (!dashboardView || !leaderboardView || !reportsView || !categoriesView) {
+        return;
+    }
 
     function setActiveLink(url) {
         sidebarLinks.forEach(function(link) {
@@ -1042,9 +977,72 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    function hideAllViews() {
+        dashboardView.style.display = "none";
+        leaderboardView.style.display = "none";
+        reportsView.style.display = "none";
+        categoriesView.style.display = "none";
+    }
+
+    // LOAD CSS FROM FETCHED PAGE
+    function loadPageStyles(parsedPage, styleId) {
+
+        parsedPage.querySelectorAll('link[rel="stylesheet"]').forEach(function(link) {
+
+            const href = link.href;
+
+            const alreadyLoaded = Array.from(
+                document.querySelectorAll('link[rel="stylesheet"]')
+            ).some(function(existingLink) {
+                return existingLink.href === href;
+            });
+
+            if (!alreadyLoaded) {
+                const newLink = document.createElement("link");
+                newLink.rel = "stylesheet";
+                newLink.href = href;
+                document.head.appendChild(newLink);
+            }
+        });
+
+        const oldStyle = document.getElementById(styleId);
+        if (oldStyle) {
+            oldStyle.remove();
+        }
+
+        const newStyle = document.createElement("style");
+        newStyle.id = styleId;
+
+        parsedPage.querySelectorAll("style").forEach(function(style) {
+            newStyle.textContent += style.textContent + "\n";
+        });
+
+        if (newStyle.textContent.trim()) {
+            document.head.appendChild(newStyle);
+        }
+    }
+
+    // LOAD LEADERBOARD
     async function showLeaderboard() {
+
+        hideAllViews();
+
+        leaderboardView.innerHTML = `
+            <div class="view-loading">
+                <i class="bi bi-arrow-repeat"></i>
+                <p>Loading Leaderboard...</p>
+            </div>
+        `;
+
+        leaderboardView.style.display = "block";
+
         try {
-            const response = await fetch("/leaderboard?partial=1");
+            const response = await fetch("/leaderboard?partial=1", {
+                method: "GET",
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
 
             if (!response.ok) {
                 throw new Error("Server response: " + response.status);
@@ -1060,37 +1058,13 @@ document.addEventListener("DOMContentLoaded", function () {
             const content = parsedPage.querySelector(".leaderboard-content");
 
             if (!content) {
-                throw new Error("Leaderboard content not found");
+                throw new Error("Leaderboard content not found. Check .leaderboard-content in leaderboard template.");
             }
 
-            // Remove old leaderboard CSS
-            const oldStyle = document.getElementById(
-                "leaderboardDynamicStyle"
-            );
+            loadPageStyles(parsedPage, "leaderboardDynamicStyle");
 
-            if (oldStyle) oldStyle.remove();
-
-            // Load leaderboard CSS
-            const styles = content.querySelectorAll("style");
-
-            const newStyle = document.createElement("style");
-            newStyle.id = "leaderboardDynamicStyle";
-
-            styles.forEach(function(style) {
-                newStyle.textContent += style.textContent + "\n";
-            });
-
-            document.head.appendChild(newStyle);
-
-            // Display leaderboard
             leaderboardView.innerHTML = content.outerHTML;
 
-            dashboardView.style.display = "none";
-            leaderboardView.style.display = "block";
-
-            setActiveLink("/leaderboard");
-
-            // Search and department filter
             const search = leaderboardView.querySelector("#searchInput");
             const department = leaderboardView.querySelector("#departmentFilter");
             const table = leaderboardView.querySelector("#leaderboardTable");
@@ -1125,14 +1099,133 @@ document.addEventListener("DOMContentLoaded", function () {
                 department.addEventListener("change", filterLeaderboard);
             }
 
+            setActiveLink("/leaderboard");
             window.scrollTo(0, 0);
 
         } catch (error) {
             console.error("Leaderboard Error:", error);
-            alert("Unable to load leaderboard. Check the browser console.");
+            leaderboardView.innerHTML = "";
+            dashboardView.style.display = "block";
+            setActiveLink("/tutor");
+            alert("Unable to load Leaderboard. Check browser console.");
         }
     }
 
+    // LOAD REPORTS
+    async function showReports() {
+
+        hideAllViews();
+
+        reportsView.innerHTML = `
+            <div class="view-loading">
+                <i class="bi bi-arrow-repeat"></i>
+                <p>Loading Reports...</p>
+            </div>
+        `;
+
+        reportsView.style.display = "block";
+
+        try {
+            const response = await fetch("/tutor_reports?partial=1", {
+                method: "GET",
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error("Server response: " + response.status);
+            }
+
+            const html = await response.text();
+
+            const parsedPage = new DOMParser().parseFromString(
+                html,
+                "text/html"
+            );
+
+            const content = parsedPage.querySelector(".reports-content");
+
+            if (!content) {
+                throw new Error("Reports content not found. Check reports template for .reports-content.");
+            }
+
+            loadPageStyles(parsedPage, "reportsDynamicStyle");
+
+            reportsView.innerHTML = content.outerHTML;
+
+            setActiveLink("/tutor_reports");
+            window.scrollTo(0, 0);
+
+        } catch (error) {
+            console.error("Reports Error:", error);
+            reportsView.innerHTML = `
+                <div class="alert alert-danger">
+                    Unable to load Reports. Please check the browser console.
+                </div>
+            `;
+            setActiveLink("/tutor_reports");
+        }
+    }
+
+    // LOAD CATEGORIES
+    async function showCategories() {
+
+        hideAllViews();
+
+        categoriesView.innerHTML = `
+            <div class="view-loading">
+                <i class="bi bi-arrow-repeat"></i>
+                <p>Loading Categories...</p>
+            </div>
+        `;
+
+        categoriesView.style.display = "block";
+
+        try {
+            const response = await fetch("/certificate_categories?partial=1", {
+                method: "GET",
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error("Server response: " + response.status);
+            }
+
+            const html = await response.text();
+
+            const parsedPage = new DOMParser().parseFromString(
+                html,
+                "text/html"
+            );
+
+            const content = parsedPage.querySelector(".categories-content");
+
+            if (!content) {
+                throw new Error("Categories content not found. Check categories template for .categories-content.");
+            }
+
+            loadPageStyles(parsedPage, "categoriesDynamicStyle");
+
+            categoriesView.innerHTML = content.outerHTML;
+
+            setActiveLink("/certificate_categories");
+            window.scrollTo(0, 0);
+
+        } catch (error) {
+            console.error("Categories Error:", error);
+            categoriesView.innerHTML = `
+                <div class="alert alert-danger">
+                    Unable to load Categories. Please check the browser console.
+                </div>
+            `;
+            setActiveLink("/certificate_categories");
+        }
+    }
+
+    // SIDEBAR CLICK EVENTS
     sidebarLinks.forEach(function(link) {
 
         link.addEventListener("click", function(event) {
@@ -1144,21 +1237,33 @@ document.addEventListener("DOMContentLoaded", function () {
                 showLeaderboard();
             }
 
+            else if (url === "/tutor_reports") {
+                event.preventDefault();
+                showReports();
+            }
+
+            else if (url === "/certificate_categories") {
+                event.preventDefault();
+                showCategories();
+            }
+
             else if (url === "/tutor") {
                 event.preventDefault();
 
-                leaderboardView.style.display = "none";
+                hideAllViews();
                 dashboardView.style.display = "block";
 
                 setActiveLink("/tutor");
                 window.scrollTo(0, 0);
             }
+
+            // Students, Profile and Logout normal navigation
         });
+
     });
 
 });
 </script>
-
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
