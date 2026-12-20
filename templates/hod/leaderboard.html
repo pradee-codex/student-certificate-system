@@ -1,948 +1,434 @@
+
+{% if request.args.get('partial') != '1' %}
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HOD Leaderboard</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-          rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+{% endif %}
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
-          rel="stylesheet">
-
+<div class="leaderboard-content">
 
     <style>
-
-        * {
-            margin: 0;
-            padding: 0;
+        .leaderboard-content {
+            font-family: 'Poppins', sans-serif;
+            color: #26352c;
+            width: 100%;
+            min-height: 100vh;
+            background: #f4f7f5;
+            padding: 20px;
             box-sizing: border-box;
         }
 
-
-        body {
-
-            font-family: "Poppins", sans-serif;
-
-            background:
-                linear-gradient(
-                    135deg,
-                    #f8f7ff,
-                    #f0efff
-                );
-
-            color: #202038;
-
-            min-height: 100vh;
-
+        .leaderboard-content * {
+            box-sizing: border-box;
         }
 
-
-        /* ================= NAVBAR ================= */
-
-        .navbar {
-
-            height: 78px;
-
+        .leaderboard-content .leaderboard-topbar {
             background: #ffffff;
-
-            border-bottom: 1px solid #eceaf5;
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: space-between;
-
-            padding: 0 12%;
-
+            padding: 20px 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
         }
 
-
-        .logo {
-
-            display: flex;
-
-            align-items: center;
-
-            gap: 12px;
-
-        }
-
-
-        .logo-icon {
-
-            font-size: 25px;
-
-        }
-
-
-        .logo h2 {
-
-            font-size: 21px;
-
-            color: #22223b;
-
-        }
-
-
-        .logo span {
-
-            color: #7357d9;
-
-        }
-
-
-        .nav-links {
-
-            display: flex;
-
-            gap: 35px;
-
-        }
-
-
-        .nav-links a {
-
-            text-decoration: none;
-
-            color: #37374d;
-
-            font-size: 14px;
-
-            font-weight: 500;
-
-        }
-
-
-        .nav-links a:hover {
-
-            color: #7357d9;
-
-        }
-
-
-        .profile {
-
-            display: flex;
-
-            align-items: center;
-
-            gap: 9px;
-
-            padding: 9px 18px;
-
-            border: 1px solid #ebe8f5;
-
-            border-radius: 25px;
-
-            background: #ffffff;
-
-            box-shadow:
-                0 3px 12px rgba(50,40,100,.06);
-
-        }
-
-
-        .profile i {
-
-            color: #7357d9;
-
-            font-size: 20px;
-
-        }
-
-
-        .profile span {
-
-            font-size: 13px;
-
-            font-weight: 600;
-
-        }
-
-
-        /* ================= MAIN ================= */
-
-        .main {
-
-            width: 76%;
-
-            max-width: 1250px;
-
-            margin: auto;
-
-            padding: 35px 0 60px;
-
-        }
-
-
-        /* ================= TITLE ================= */
-
-        .title-section {
-
-            display: flex;
-
-            justify-content: space-between;
-
-            align-items: flex-end;
-
-            margin-bottom: 28px;
-
-        }
-
-
-        .title-left h1 {
-
-            font-size: 31px;
-
+        .leaderboard-content .topbar-title {
+            color: #176b45;
+            font-size: 23px;
             font-weight: 700;
-
-            display: flex;
-
-            align-items: center;
-
-            gap: 12px;
-
+            margin: 0;
         }
 
-
-        .title-left h1 i {
-
-            color: #f2a51a;
-
-        }
-
-
-        .title-left p {
-
-            margin-top: 7px;
-
-            font-size: 14px;
-
-            color: #6f6e82;
-
-        }
-
-
-        /* ================= FILTERS ================= */
-
-        .filters {
-
-            display: flex;
-
-            gap: 12px;
-
-        }
-
-
-        .search-box {
-
-            width: 245px;
-
-            height: 42px;
-
-            background: #ffffff;
-
-            border: 1px solid #e6e3f0;
-
-            border-radius: 22px;
-
-            display: flex;
-
-            align-items: center;
-
-            padding: 0 15px;
-
-        }
-
-
-        .search-box i {
-
-            color: #7357d9;
-
-            margin-right: 9px;
-
-        }
-
-
-        .search-box input {
-
-            border: none;
-
-            outline: none;
-
-            width: 100%;
-
-            font-family: inherit;
-
-            font-size: 12px;
-
-        }
-
-
-        .department-filter {
-
-            height: 42px;
-
-            min-width: 190px;
-
-            padding: 0 15px;
-
-            border-radius: 22px;
-
-            border: 1px solid #e6e3f0;
-
-            background: #ffffff;
-
-            outline: none;
-
-            font-family: inherit;
-
-            font-size: 12px;
-
-            color: #555568;
-
-        }
-
-
-        /* ================= TABLE ================= */
-
-        .leaderboard-card {
-
-            background: #ffffff;
-
-            border-radius: 18px;
-
-            overflow: hidden;
-
-            box-shadow:
-                0 8px 30px rgba(50,40,100,.07);
-
-            border: 1px solid #eeeaf7;
-
-        }
-
-
-        table {
-
-            width: 100%;
-
-            border-collapse: collapse;
-
-        }
-
-
-        th {
-
-            padding: 18px 15px;
-
-            text-align: left;
-
-            font-size: 11px;
-
-            font-weight: 600;
-
-            color: #8a879c;
-
-            letter-spacing: .5px;
-
-            white-space: nowrap;
-
-            border-bottom: 1px solid #f0eef6;
-
-        }
-
-
-        th i {
-
-            color: #7257c9;
-
-            margin-right: 5px;
-
-        }
-
-
-        td {
-
-            padding: 18px 15px;
-
+        .leaderboard-content .topbar-subtitle {
+            color: #78847c;
             font-size: 13px;
-
-            color: #333344;
-
-            border-bottom: 1px solid #f4f2f8;
-
+            margin: 5px 0 0;
         }
 
-
-        tbody tr:hover {
-
-            background: #faf9ff;
-
-        }
-
-
-        tbody tr:last-child td {
-
-            border-bottom: none;
-
-        }
-
-
-        /* ================= RANK ================= */
-
-        .rank {
-
-            text-align: center;
-
-            width: 75px;
-
-            font-size: 17px;
-
-            font-weight: 600;
-
-        }
-
-
-        .medal {
-
-            font-size: 24px;
-
-        }
-
-
-        /* ================= STUDENT ================= */
-
-        .student-name {
-
-            font-weight: 600;
-
-            color: #29293d;
-
-        }
-
-
-        .register {
-
-            color: #656376;
-
+        .leaderboard-content .hod-label {
+            background: #eaf5ee;
+            color: #176b45;
+            padding: 8px 15px;
+            border-radius: 20px;
             font-size: 12px;
-
-        }
-
-
-        .department {
-
-            max-width: 270px;
-
-        }
-
-
-        .certificate-count {
-
-            color: #5e4bb6;
-
             font-weight: 600;
-
         }
 
+        .leaderboard-content .leaderboard-card {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 25px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.05);
+        }
 
-        .points {
+        .leaderboard-content .page-heading {
+            color: #176b45;
+            font-size: 21px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
 
-            color: #7357d9;
+        .leaderboard-content .page-description {
+            color: #849087;
+            font-size: 13px;
+            margin-bottom: 22px;
+        }
 
+        .leaderboard-content .filter-control {
+            height: 43px;
+            border: 1px solid #dce6df;
+            border-radius: 8px;
+            font-size: 13px;
+            box-shadow: none;
+        }
+
+        .leaderboard-content .filter-control:focus {
+            border-color: #198754;
+            box-shadow: 0 0 0 3px rgba(25,135,84,0.10);
+        }
+
+        .leaderboard-content .table-responsive {
+            border-radius: 10px;
+            overflow-x: auto;
+        }
+
+        .leaderboard-content .leaderboard-table {
+            min-width: 850px;
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-bottom: 0;
+        }
+
+        .leaderboard-content .leaderboard-table thead th {
+            background: #176b45;
+            color: #ffffff;
+            font-size: 12px;
             font-weight: 600;
-
+            padding: 15px 13px;
+            white-space: nowrap;
+            border: none;
         }
 
+        .leaderboard-content .leaderboard-table thead th:first-child {
+            border-radius: 8px 0 0 0;
+        }
 
-        /* ================= FOOTER ================= */
+        .leaderboard-content .leaderboard-table thead th:last-child {
+            border-radius: 0 8px 0 0;
+        }
 
-        footer {
+        .leaderboard-content .leaderboard-table tbody td {
+            padding: 14px 13px;
+            font-size: 12px;
+            color: #526057;
+            vertical-align: middle;
+            border-bottom: 1px solid #edf1ee;
+        }
 
-            text-align: center;
+        .leaderboard-content .leaderboard-table tbody tr:hover {
+            background: #f3faf5;
+        }
 
-            margin-top: 28px;
+        .leaderboard-content .student-name {
+            color: #26352c;
+            font-weight: 600;
+        }
 
-            color: #8a8799;
+        .leaderboard-content .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #eaf5ee;
+            color: #176b45;
+            font-weight: 700;
+            font-size: 12px;
+        }
 
+        .leaderboard-content .rank-first {
+            background: #fff1c9;
+            color: #b8860b;
+        }
+
+        .leaderboard-content .rank-second {
+            background: #edf0f2;
+            color: #64717b;
+        }
+
+        .leaderboard-content .rank-third {
+            background: #f8e8dc;
+            color: #a65d32;
+        }
+
+        .leaderboard-content .certificate-badge {
+            display: inline-block;
+            background: #eaf5ee;
+            color: #176b45;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-weight: 600;
             font-size: 11px;
-
         }
 
-
-        /* ================= RESPONSIVE ================= */
-
-        @media(max-width: 900px) {
-
-            .navbar {
-
-                padding: 0 5%;
-
-            }
-
-            .main {
-
-                width: 90%;
-
-            }
-
-            .title-section {
-
-                flex-direction: column;
-
-                align-items: flex-start;
-
-                gap: 20px;
-
-            }
-
-            .leaderboard-card {
-
-                overflow-x: auto;
-
-            }
-
-            table {
-
-                min-width: 900px;
-
-            }
-
+        .leaderboard-content .points-value {
+            color: #176b45;
+            font-weight: 700;
         }
 
+        .leaderboard-content .empty-message {
+            padding: 35px !important;
+            text-align: center;
+            color: #87938a !important;
+        }
 
+        @media (max-width: 768px) {
+            .leaderboard-content {
+                padding: 12px;
+            }
+
+            .leaderboard-content .leaderboard-card {
+                padding: 16px;
+            }
+
+            .leaderboard-content .leaderboard-topbar {
+                padding: 16px;
+            }
+
+            .leaderboard-content .topbar-title {
+                font-size: 19px;
+            }
+
+            .leaderboard-content .page-heading {
+                font-size: 18px;
+            }
+        }
     </style>
 
-</head>
+    <!-- Top Header -->
+    <div class="leaderboard-topbar d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h4 class="topbar-title">
+                <i class="bi bi-trophy-fill me-2"></i>HOD Leaderboard
+            </h4>
+            <p class="topbar-subtitle">
+                Student performance and achievement overview
+            </p>
+        </div>
 
-
-<body>
-
-
-<!-- ================= NAVBAR ================= -->
-
-<nav class="navbar">
-
-
-    <div class="logo">
-
-        <span class="logo-icon">
-            🎓
-        </span>
-
-        <h2>
-            Certificate<span>Portal</span>
-        </h2>
-
-    </div>
-
-
-    <div class="nav-links">
-
-        <a href="{{ url_for('hod') }}">
-            Home
-        </a>
-
-        <a href="{{ url_for('leaderboard') }}">
-            Leaderboard
-        </a>
-
-    </div>
-
-
-    <div class="profile">
-
-        <i class="bi bi-person-circle"></i>
-
-        <span>
+        <span class="hod-label">
+            <i class="bi bi-person-badge me-1"></i>
             {{ session.get("username", "HOD") }}
         </span>
-
     </div>
 
-
-</nav>
-
-
-
-<!-- ================= MAIN ================= -->
-
-<main class="main">
-
-
-    <div class="title-section">
-
-
-        <div class="title-left">
-
-            <h1>
-
-                <i class="bi bi-trophy-fill"></i>
-
-                Leaderboard
-
-            </h1>
-
-
-            <p>
-                Student rankings based on certificate achievements
-            </p>
-
-        </div>
-
-
-
-        <div class="filters">
-
-
-            <div class="search-box">
-
-                <i class="bi bi-search"></i>
-
-                <input
-                    type="text"
-                    id="searchInput"
-                    placeholder="Search name, register no..."
-                    autocomplete="off"
-                >
-
-            </div>
-
-
-            <select
-                id="departmentFilter"
-                class="department-filter"
-            >
-
-                <option value="">
-                    General (All Departments)
-                </option>
-
-
-                {% for department in departments %}
-
-                <option value="{{ department }}">
-
-                    {{ department }}
-
-                </option>
-
-                {% endfor %}
-
-
-            </select>
-
-
-        </div>
-
-
-    </div>
-
-
-
-    <!-- ================= LEADERBOARD TABLE ================= -->
-
+    <!-- Leaderboard -->
     <div class="leaderboard-card">
 
-
-        <table id="leaderboardTable">
-
-
-            <thead>
-
-                <tr>
-
-                    <th style="text-align:center;">
-                        🏅 RANK
-                    </th>
-
-                    <th>
-
-                        <i class="bi bi-person-fill"></i>
-
-                        NAME
-
-                    </th>
-
-                    <th>
-
-                        <i class="bi bi-postcard-fill"></i>
-
-                        REGISTER NO
-
-                    </th>
-
-                    <th>
-
-                        <i class="bi bi-building-fill"></i>
-
-                        DEPARTMENT
-
-                    </th>
-
-                    <th>
-
-                        <i class="bi bi-mortarboard-fill"></i>
-
-                        YEAR
-
-                    </th>
-
-                    <th>
-
-                        <i class="bi bi-award-fill"></i>
-
-                        CERTIFICATES
-
-                    </th>
-
-                    <th>
-
-                        📊 TOTAL POINTS
-
-                    </th>
-
-                </tr>
-
-            </thead>
-
-
-            <tbody>
-
-
-                {% for student in students %}
-
-
-                <tr
-                    data-department="{{ student.department|lower }}"
-                >
-
-
-                    <td class="rank">
-
-                        {% if student.rank == 1 %}
-
-                            <span class="medal">
-                                🥇
-                            </span>
-
-                        {% elif student.rank == 2 %}
-
-                            <span class="medal">
-                                🥈
-                            </span>
-
-                        {% elif student.rank == 3 %}
-
-                            <span class="medal">
-                                🥉
-                            </span>
-
-                        {% else %}
-
-                            {{ student.rank }}
-
-                        {% endif %}
-
-                    </td>
-
-
-                    <td>
-
-                        <div class="student-name">
-
-                            {{ student.student_name }}
-
-                        </div>
-
-                    </td>
-
-
-                    <td>
-
-                        <div class="register">
-
-                            {{ student.register_no }}
-
-                        </div>
-
-                    </td>
-
-
-                    <td class="department">
-
-                        {{ student.department }}
-
-                    </td>
-
-
-                    <td>
-
-                        {{ student.year }}
-
-                    </td>
-
-
-                    <td>
-
-                        <span class="certificate-count">
-
-                            {{ student.total_certificates }}
-
-                        </span>
-
-                    </td>
-
-
-                    <td>
-
-                        <span class="points">
-
-                            {{ student.total_points }}
-
-                        </span>
-
-                    </td>
-
-
-                </tr>
-
-
-                {% else %}
-
-
-                <tr>
-
-                    <td
-                        colspan="7"
-                        style="text-align:center;padding:40px;"
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h5 class="page-heading">
+                    <i class="bi bi-award-fill me-2"></i>Student Leaderboard
+                </h5>
+                <p class="page-description">
+                    View and compare student achievements.
+                </p>
+            </div>
+        </div>
+
+        <!-- Search and Filter -->
+        <div class="row g-3 mb-4">
+
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="bi bi-search text-success"></i>
+                    </span>
+
+                    <input
+                        type="text"
+                        id="searchInput"
+                        class="form-control filter-control border-start-0"
+                        placeholder="Search student name or register number..."
                     >
+                </div>
+            </div>
 
-                        No students found.
+            <div class="col-md-6">
+                <select id="departmentFilter" class="form-select filter-control">
+                    <option value="">All Departments</option>
 
-                    </td>
+                    {% for department in departments %}
+                        <option value="{{ department }}">
+                            {{ department }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
 
-                </tr>
+        </div>
 
+        <!-- Table -->
+        <div class="table-responsive">
+            <table class="table leaderboard-table" id="leaderboardTable">
 
-                {% endfor %}
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Student Name</th>
+                        <th>Register No</th>
+                        <th>Department</th>
+                        <th>Year</th>
+                        <th>Certificates</th>
+                        <th>Total Points</th>
+                    </tr>
+                </thead>
 
+                <tbody id="leaderboardBody">
 
-            </tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>
+                            {% if student.rank == 1 %}
+                                <span class="rank-badge rank-first">
+                                    {{ student.rank }}
+                                </span>
+                            {% elif student.rank == 2 %}
+                                <span class="rank-badge rank-second">
+                                    {{ student.rank }}
+                                </span>
+                            {% elif student.rank == 3 %}
+                                <span class="rank-badge rank-third">
+                                    {{ student.rank }}
+                                </span>
+                            {% else %}
+                                <span class="rank-badge">
+                                    {{ student.rank }}
+                                </span>
+                            {% endif %}
+                        </td>
 
-        </table>
+                        <td>
+                            <span class="student-name">
+                                {{ student.student_name }}
+                            </span>
+                        </td>
 
+                        <td>{{ student.register_no }}</td>
+
+                        <td>{{ student.department }}</td>
+
+                        <td>{{ student.year }}</td>
+
+                        <td>
+                            <span class="certificate-badge">
+                                <i class="bi bi-patch-check-fill me-1"></i>
+                                {{ student.total_certificates }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="points-value">
+                                {{ student.total_points }}
+                            </span>
+                        </td>
+                    </tr>
+
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="empty-message">
+                            <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                            No student records available.
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+            </table>
+        </div>
+
+        <div id="noResults" class="text-center text-muted py-4" style="display:none;">
+            <i class="bi bi-search fs-3 d-block mb-2"></i>
+            No matching students found.
+        </div>
 
     </div>
 
+    <!-- Search and Department Filter -->
+    <script>
+    (function () {
 
+        const container = document.querySelector(".leaderboard-content");
 
-    <footer>
-
-        Certificate Portal |
-        Student Certificate Management System |
-        © 2026
-
-    </footer>
-
-
-</main>
-
-
-
-<!-- ================= SEARCH ================= -->
-
-<script>
-
-const searchInput =
-    document.getElementById("searchInput");
-
-const departmentFilter =
-    document.getElementById("departmentFilter");
-
-const rows =
-    document.querySelectorAll(
-        "#leaderboardTable tbody tr"
-    );
-
-
-function filterLeaderboard() {
-
-    const search =
-        searchInput.value
-            .trim()
-            .toLowerCase();
-
-    const department =
-        departmentFilter.value
-            .trim()
-            .toLowerCase();
-
-
-    rows.forEach(function(row) {
-
-        if (!row.dataset.department) {
+        if (!container || container.dataset.initialized === "true") {
             return;
         }
 
+        container.dataset.initialized = "true";
 
-        const text =
-            row.innerText.toLowerCase();
+        const searchInput = container.querySelector("#searchInput");
+        const departmentFilter = container.querySelector("#departmentFilter");
+        const tableBody = container.querySelector("#leaderboardBody");
+        const noResults = container.querySelector("#noResults");
 
+        function filterLeaderboard() {
 
-        const rowDepartment =
-            row.dataset.department;
+            const searchValue = searchInput.value.toLowerCase().trim();
+            const departmentValue = departmentFilter.value.toLowerCase().trim();
 
+            const rows = tableBody.querySelectorAll("tr");
+            let visibleCount = 0;
 
-        const searchMatch =
-            text.includes(search);
+            rows.forEach(function (row) {
 
+                const cells = row.querySelectorAll("td");
 
-        const departmentMatch =
-            department === "" ||
-            rowDepartment === department;
+                if (cells.length < 7) {
+                    return;
+                }
 
+                const studentName = cells[1].textContent.toLowerCase().trim();
+                const registerNo = cells[2].textContent.toLowerCase().trim();
+                const department = cells[3].textContent.toLowerCase().trim();
 
-        if (
-            searchMatch &&
-            departmentMatch
-        ) {
+                const matchesSearch =
+                    studentName.includes(searchValue) ||
+                    registerNo.includes(searchValue);
 
-            row.style.display = "";
+                const matchesDepartment =
+                    departmentValue === "" ||
+                    department === departmentValue;
 
-        } else {
+                if (matchesSearch && matchesDepartment) {
+                    row.style.display = "";
+                    visibleCount++;
+                } else {
+                    row.style.display = "none";
+                }
 
-            row.style.display = "none";
+            });
 
+            noResults.style.display = visibleCount === 0 ? "block" : "none";
         }
 
-    });
+        searchInput.addEventListener("input", filterLeaderboard);
+        departmentFilter.addEventListener("change", filterLeaderboard);
 
-}
+    })();
+    </script>
 
+</div>
 
-searchInput.addEventListener(
-    "keyup",
-    filterLeaderboard
-);
-
-
-departmentFilter.addEventListener(
-    "change",
-    filterLeaderboard
-);
-
-</script>
-
-
+{% if request.args.get('partial') != '1' %}
 </body>
-
 </html>
+{% endif %}

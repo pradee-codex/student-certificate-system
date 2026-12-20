@@ -238,6 +238,30 @@
         justify-content: stretch;
     }
 }
+
+/* AJAX CONTENT */
+
+#mainContent {
+    min-width: 0;
+    min-height: 100vh;
+}
+
+#mainContent.page-loading {
+    opacity: .55;
+    pointer-events: none;
+}
+
+.page-loader {
+    display: none;
+    text-align: center;
+    padding: 40px 15px;
+    color: #198754;
+    font-weight: 600;
+}
+
+.page-loader.show {
+    display: block;
+}
 </style>
 </head>
 
@@ -245,353 +269,426 @@
 
 <div class="wrapper">
 
-<!-- SIDEBAR -->
-<div class="sidebar">
-    <div class="logo">
-        <i class="bi bi-mortarboard-fill"></i>
-        <h3>HOD PANEL</h3>
-        <small>Department Management</small>
-    </div>
+    <!-- SIDEBAR - DO NOT REPLACE THIS DURING AJAX -->
+    <div class="sidebar">
 
-    <ul>
-        <li class="active">
-            <a href="/hod"><i class="bi bi-grid-fill"></i> Dashboard</a>
-        </li>
-        <li>
-            <a href="/leaderboard"><i class="bi bi-trophy-fill"></i> Leaderboard</a>
-        </li>
-        <li>
-            <a href="/hod_reports"><i class="bi bi-bar-chart-fill"></i> Reports</a>
-        </li>
-        <li>
-            <a href="/manage_tutor"><i class="bi bi-person-workspace"></i> Manage Tutors</a>
-        </li>
-        <li>
-            <a href="/hod_profile"><i class="bi bi-person-circle"></i> My Profile</a>
-        </li>
-        <li>
-            <a href="/logout"><i class="bi bi-box-arrow-right"></i> Logout</a>
-        </li>
-    </ul>
-</div>
-
-<!-- MAIN -->
-<div class="main">
-
-    <!-- TOPBAR -->
-    <div class="topbar">
-        <div>
-            <h2>Welcome, {{ hod[0] }}</h2>
-            <p>Head of Department Dashboard</p>
-        </div>
-        <div class="profile"></div>
-    </div>
-
-    <!-- DASHBOARD CARDS -->
-    <div class="row mt-4">
-
-        <div class="col-lg-3 col-md-6 mb-3">
-            <div class="card dashboard-card green">
-                <div>
-                    <h5>Total Students</h5>
-                    <h1>{{ total_students }}</h1>
-                </div>
-                <i class="bi bi-people-fill"></i>
-            </div>
+        <div class="logo">
+            <i class="bi bi-mortarboard-fill"></i>
+            <h3>HOD PANEL</h3>
+            <small>Department Management</small>
         </div>
 
-        <div class="col-lg-3 col-md-6 mb-3">
-            <div class="card dashboard-card blue">
-                <div>
-                    <h5>Total Certificates</h5>
-                    <h1>{{ total_certificates }}</h1>
-                </div>
-                <i class="bi bi-award-fill"></i>
-            </div>
-        </div>
+        <ul>
+            <li class="active">
+                <a href="/hod" data-page="dashboard">
+                    <i class="bi bi-grid-fill"></i> Dashboard
+                </a>
+            </li>
 
-        <div class="col-lg-3 col-md-6 mb-3">
-            <div class="card dashboard-card orange">
-                <div>
-                    <h5>Total Tutors</h5>
-                    <h1>{{ total_tutors }}</h1>
-                </div>
-                <i class="bi bi-person-workspace"></i>
-            </div>
-        </div>
+            <li>
+                <a href="/leaderboard" data-page="leaderboard">
+                    <i class="bi bi-trophy-fill"></i> Leaderboard
+                </a>
+            </li>
 
-        <div class="col-lg-3 col-md-6 mb-3">
-            <div class="card dashboard-card purple">
-                <div>
-                    <h5>Department</h5>
-                    <h1>{{ hod[1] }}</h1>
-                </div>
-                <i class="bi bi-building"></i>
-            </div>
-        </div>
+            <li>
+                <a href="/hod_reports" data-page="reports">
+                    <i class="bi bi-bar-chart-fill"></i> Reports
+                </a>
+            </li>
+
+            <li>
+                <a href="/manage_tutor" data-page="manage_tutor">
+                    <i class="bi bi-person-workspace"></i> Manage Tutors
+                </a>
+            </li>
+
+            <li>
+                <a href="/hod_profile" data-page="profile">
+                    <i class="bi bi-person-circle"></i> My Profile
+                </a>
+            </li>
+
+            <li>
+                <a href="/logout">
+                    <i class="bi bi-box-arrow-right"></i> Logout
+                </a>
+            </li>
+        </ul>
 
     </div>
 
-    <!-- DEPARTMENT STUDENTS -->
-    <div class="card table-card mt-4">
+    <!-- RIGHT SIDE CONTENT -->
+    <div class="main" id="mainContent">
 
-        <div class="table-header d-flex justify-content-between align-items-center p-3">
-            <h3><i class="bi bi-people-fill"></i> Department Students</h3>
-            <input type="text" id="studentSearch" class="form-control"
-                   placeholder="Search Student...">
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-hover align-middle" id="studentTable">
-                <thead class="table-success">
-                    <tr>
-                        <th>Register No</th>
-                        <th>Student Name</th>
-                        <th>Department</th>
-                        <th>Batch</th>
-                        <th>Email</th>
-                    </tr>
-                </thead>
-                <tbody>
-                {% for student in students %}
-                    <tr>
-                        <td>{{ student[1] }}</td>
-                        <td>{{ student[2] }}</td>
-                        <td>{{ student[3] }}</td>
-                        <td>{{ student[4] }}</td>
-                        <td>{{ student[5] }}</td>
-                    </tr>
-                {% else %}
-                    <tr>
-                        <td colspan="5" class="text-center text-muted">No students found.</td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- STUDENT CERTIFICATES EXPLORER -->
-    <div class="certificate-explorer">
-
-        <h3><i class="bi bi-award-fill"></i> Student Certificates</h3>
-
-        <p class="text-muted small">
-            Select Batch, then Section, then click a student name to view certificates.
-        </p>
-
-        <!-- BATCH -->
-        <div id="batchStep" class="mt-3">
-            <div class="explorer-step">
-                <label><i class="bi bi-calendar-range"></i> Select Batch</label>
-                <select id="batchSelect" class="form-select explorer-select">
-                    <option value="">Choose Batch</option>
-                </select>
+        <!-- TOPBAR -->
+        <div class="topbar">
+            <div>
+                <h2>Welcome, {{ hod[0] }}</h2>
+                <p>Head of Department Dashboard</p>
             </div>
+            <div class="profile"></div>
         </div>
 
-        <!-- SECTION -->
-        <div id="sectionStep">
-            <button type="button" class="btn btn-outline-success btn-sm back-btn mb-3"
-                    id="backToBatch">
-                <i class="bi bi-arrow-left"></i> Back to Batch
-            </button>
+        <!-- DASHBOARD CARDS -->
+        <div class="row mt-4">
 
-            <div class="explorer-step">
-                <label><i class="bi bi-diagram-3"></i> Select Section</label>
-                <select id="sectionSelect" class="form-select explorer-select">
-                    <option value="">Choose Section</option>
-                </select>
-            </div>
-        </div>
-
-        <!-- STUDENT LIST -->
-        <div id="studentListStep">
-
-            <button type="button" class="btn btn-outline-success btn-sm back-btn mb-3"
-                    id="backToSection">
-                <i class="bi bi-arrow-left"></i> Back to Section
-            </button>
-
-            <div class="card table-card">
-                <div class="table-header d-flex justify-content-between align-items-center flex-wrap gap-2 p-3">
-                    <h4 class="mb-0 text-success">
-                        <i class="bi bi-people-fill"></i> Students
-                    </h4>
-
-                    <input type="text" id="explorerStudentSearch"
-                           class="form-control"
-                           placeholder="Search Name / Register No...">
-                </div>
-
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0"
-                           id="explorerStudentTable">
-                        <thead class="table-success">
-                            <tr>
-                                <th>S.No</th>
-                                <th>Register Number</th>
-                                <th>Student Name</th>
-                                <th>Department</th>
-                                <th>Batch</th>
-                                <th>Section</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-                        <tbody id="explorerStudentTableBody"></tbody>
-                    </table>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="card dashboard-card green">
+                    <div>
+                        <h5>Total Students</h5>
+                        <h1>{{ total_students }}</h1>
+                    </div>
+                    <i class="bi bi-people-fill"></i>
                 </div>
             </div>
-        </div>
 
-        <!-- NO CERTIFICATE -->
-        <div id="certificateEmpty">
-
-            <button type="button" class="btn btn-outline-success btn-sm back-btn mb-3"
-                    id="backToStudentsEmpty">
-                <i class="bi bi-arrow-left"></i> Back to Students
-            </button>
-
-            <br>
-            <i class="bi bi-folder2-open no-certificate-icon"></i>
-            <h5 class="mt-3">No Certificates Uploaded</h5>
-            <p class="mb-0">No certificates uploaded by this student.</p>
-        </div>
-
-        <!-- CERTIFICATE RESULT -->
-        <div id="certificateResult">
-
-            <button type="button" class="btn btn-outline-success btn-sm back-btn mb-3"
-                    id="backToStudents">
-                <i class="bi bi-arrow-left"></i> Back to Students
-            </button>
-
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
-                <div>
-                    <h4 id="selectedStudentName">Student Certificates</h4>
-                    <small class="text-muted" id="selectedStudentDetails"></small>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="card dashboard-card blue">
+                    <div>
+                        <h5>Total Certificates</h5>
+                        <h1>{{ total_certificates }}</h1>
+                    </div>
+                    <i class="bi bi-award-fill"></i>
                 </div>
-
-                <span class="badge bg-success" id="certificateCount">
-                    0 Certificates
-                </span>
             </div>
 
-            <!-- CERTIFICATE SEARCH BOX -->
-            <div class="certificate-search-wrapper">
-                <div class="certificate-title-search">
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="card dashboard-card orange">
+                    <div>
+                        <h5>Total Tutors</h5>
+                        <h1>{{ total_tutors }}</h1>
+                    </div>
+                    <i class="bi bi-person-workspace"></i>
+                </div>
+            </div>
 
-                    <input type="text"
-                           id="certificateTitleSearch"
-                           placeholder="Search certificate / course name..."
-                           autocomplete="off">
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="card dashboard-card purple">
+                    <div>
+                        <h5>Department</h5>
+                        <h1>{{ hod[1] }}</h1>
+                    </div>
+                    <i class="bi bi-building"></i>
+                </div>
+            </div>
 
-                    <button type="button"
-                            id="certificateTitleDropdownBtn"
-                            aria-label="Show certificate titles">
-                        <i class="bi bi-chevron-down"></i>
-                    </button>
+        </div>
 
-                    <div id="certificateTitleDropdown"
-                         class="certificate-title-dropdown">
+        <!-- DEPARTMENT STUDENTS -->
+        <div class="card table-card mt-4">
+
+            <div class="table-header d-flex justify-content-between align-items-center p-3">
+                <h3><i class="bi bi-people-fill"></i> Department Students</h3>
+
+                <input type="text"
+                       id="studentSearch"
+                       class="form-control"
+                       placeholder="Search Student...">
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle" id="studentTable">
+
+                    <thead class="table-success">
+                        <tr>
+                            <th>Register No</th>
+                            <th>Student Name</th>
+                            <th>Department</th>
+                            <th>Batch</th>
+                            <th>Email</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                    {% for student in students %}
+                        <tr>
+                            <td>{{ student[1] }}</td>
+                            <td>{{ student[2] }}</td>
+                            <td>{{ student[3] }}</td>
+                            <td>{{ student[4] }}</td>
+                            <td>{{ student[5] }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">
+                                No students found.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+
+        <!-- STUDENT CERTIFICATES EXPLORER -->
+        <div class="certificate-explorer">
+
+            <h3><i class="bi bi-award-fill"></i> Student Certificates</h3>
+
+            <p class="text-muted small">
+                Select Batch, then Section, then click a student name to view certificates.
+            </p>
+
+            <!-- BATCH -->
+            <div id="batchStep" class="mt-3">
+                <div class="explorer-step">
+                    <label>
+                        <i class="bi bi-calendar-range"></i> Select Batch
+                    </label>
+
+                    <select id="batchSelect" class="form-select explorer-select">
+                        <option value="">Choose Batch</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- SECTION -->
+            <div id="sectionStep">
+
+                <button type="button"
+                        class="btn btn-outline-success btn-sm back-btn mb-3"
+                        id="backToBatch">
+                    <i class="bi bi-arrow-left"></i> Back to Batch
+                </button>
+
+                <div class="explorer-step">
+                    <label>
+                        <i class="bi bi-diagram-3"></i> Select Section
+                    </label>
+
+                    <select id="sectionSelect" class="form-select explorer-select">
+                        <option value="">Choose Section</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <!-- STUDENT LIST -->
+            <div id="studentListStep">
+
+                <button type="button"
+                        class="btn btn-outline-success btn-sm back-btn mb-3"
+                        id="backToSection">
+                    <i class="bi bi-arrow-left"></i> Back to Section
+                </button>
+
+                <div class="card table-card">
+
+                    <div class="table-header d-flex justify-content-between align-items-center flex-wrap gap-2 p-3">
+
+                        <h4 class="mb-0 text-success">
+                            <i class="bi bi-people-fill"></i> Students
+                        </h4>
+
+                        <input type="text"
+                               id="explorerStudentSearch"
+                               class="form-control"
+                               placeholder="Search Name / Register No...">
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0"
+                               id="explorerStudentTable">
+
+                            <thead class="table-success">
+                                <tr>
+                                    <th>S.No</th>
+                                    <th>Register Number</th>
+                                    <th>Student Name</th>
+                                    <th>Department</th>
+                                    <th>Batch</th>
+                                    <th>Section</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="explorerStudentTableBody"></tbody>
+
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NO CERTIFICATE -->
+            <div id="certificateEmpty">
+
+                <button type="button"
+                        class="btn btn-outline-success btn-sm back-btn mb-3"
+                        id="backToStudentsEmpty">
+                    <i class="bi bi-arrow-left"></i> Back to Students
+                </button>
+
+                <br>
+
+                <i class="bi bi-folder2-open no-certificate-icon"></i>
+
+                <h5 class="mt-3">No Certificates Uploaded</h5>
+
+                <p class="mb-0">
+                    No certificates uploaded by this student.
+                </p>
+
+            </div>
+
+            <!-- CERTIFICATE RESULT -->
+            <div id="certificateResult">
+
+                <button type="button"
+                        class="btn btn-outline-success btn-sm back-btn mb-3"
+                        id="backToStudents">
+                    <i class="bi bi-arrow-left"></i> Back to Students
+                </button>
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+
+                    <div>
+                        <h4 id="selectedStudentName">Student Certificates</h4>
+                        <small class="text-muted" id="selectedStudentDetails"></small>
+                    </div>
+
+                    <span class="badge bg-success" id="certificateCount">
+                        0 Certificates
+                    </span>
+
+                </div>
+
+                <!-- CERTIFICATE SEARCH -->
+                <div class="certificate-search-wrapper">
+
+                    <div class="certificate-title-search">
+
+                        <input type="text"
+                               id="certificateTitleSearch"
+                               placeholder="Search certificate / course name..."
+                               autocomplete="off">
+
+                        <button type="button"
+                                id="certificateTitleDropdownBtn"
+                                aria-label="Show certificate titles">
+                            <i class="bi bi-chevron-down"></i>
+                        </button>
+
+                        <div id="certificateTitleDropdown"
+                             class="certificate-title-dropdown">
+                        </div>
+
                     </div>
 
                 </div>
+
+                <!-- CERTIFICATE TABLE -->
+                <div class="certificate-table-scroll" id="certificateTableScroll">
+
+                    <table class="table table-hover align-middle">
+
+                        <thead class="table-success">
+                            <tr>
+                                <th>S.No</th>
+                                <th>Student Name</th>
+                                <th>Register No</th>
+                                <th>Department</th>
+                                <th>Batch</th>
+                                <th>Section</th>
+                                <th>Certificate</th>
+                                <th>Category</th>
+                                <th>Participation Type</th>
+                                <th>Achievement</th>
+                                <th>Upload Date</th>
+                                <th>View</th>
+                                <th>Download</th>
+                                <th>Delete</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="certificateTableBody"></tbody>
+
+                    </table>
+
+                </div>
             </div>
 
-            <!-- CERTIFICATE TABLE -->
-            <div class="certificate-table-scroll" id="certificateTableScroll">
+        </div>
+
+        <!-- DEPARTMENT TUTORS -->
+        <div class="card table-card mt-4">
+
+            <div class="table-header p-3">
+                <h3>
+                    <i class="bi bi-person-workspace"></i> Department Tutors
+                </h3>
+            </div>
+
+            <div class="table-responsive">
+
                 <table class="table table-hover align-middle">
 
                     <thead class="table-success">
                         <tr>
-                            <th>S.No</th>
-                            <th>Student Name</th>
-                            <th>Register No</th>
+                            <th>Photo</th>
+                            <th>Tutor Name</th>
                             <th>Department</th>
-                            <th>Batch</th>
+                            <th>Class Year</th>
                             <th>Section</th>
-                            <th>Certificate</th>
-                            <th>Category</th>
-                            <th>Participation Type</th>
-                            <th>Achievement</th>
-                            <th>Upload Date</th>
-                            <th>View</th>
-                            <th>Download</th>
-                            <th>Delete</th>
+                            <th>Email</th>
                         </tr>
                     </thead>
 
-                    <tbody id="certificateTableBody"></tbody>
+                    <tbody>
+                    {% for tutor in tutors %}
+                        <tr>
+                            <td>
+                                {% if tutor[5] %}
+                                    <img src="{{ url_for('static', filename='uploads/profile/' ~ tutor[5]) }}"
+                                         width="55"
+                                         height="55"
+                                         class="rounded-circle"
+                                         style="object-fit:cover;"
+                                         onerror="this.src='{{ url_for('static', filename='uploads/profile/default.png') }}'">
+                                {% else %}
+                                    <img src="{{ url_for('static', filename='uploads/profile/default.png') }}"
+                                         width="55"
+                                         height="55"
+                                         class="rounded-circle"
+                                         style="object-fit:cover;">
+                                {% endif %}
+                            </td>
+
+                            <td>{{ tutor[0] }}</td>
+                            <td>{{ tutor[1] }}</td>
+                            <td>{{ tutor[2] }}</td>
+                            <td>{{ tutor[3] }}</td>
+                            <td>{{ tutor[4] }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">
+                                No tutors found.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+
                 </table>
+
             </div>
-
         </div>
+
+        <!-- FOOTER -->
+        <footer class="text-center mt-5 mb-4">
+            <small class="text-muted">
+                © 2026 Student Certificate Management System |
+                Designed By PRADEEP From AIDS
+            </small>
+        </footer>
+
+        <div class="page-loader" id="pageLoader">
+            <div class="spinner-border spinner-border-sm me-2"></div>
+            Loading page...
+        </div>
+
     </div>
-
-    <!-- DEPARTMENT TUTORS -->
-    <div class="card table-card mt-4">
-
-        <div class="table-header p-3">
-            <h3><i class="bi bi-person-workspace"></i> Department Tutors</h3>
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead class="table-success">
-                    <tr>
-                        <th>Photo</th>
-                        <th>Tutor Name</th>
-                        <th>Department</th>
-                        <th>Class Year</th>
-                        <th>Section</th>
-                        <th>Email</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                {% for tutor in tutors %}
-                    <tr>
-                        <td>
-                            {% if tutor[5] %}
-                                <img src="{{ url_for('static', filename='uploads/profile/' ~ tutor[5]) }}"
-                                     width="55" height="55"
-                                     class="rounded-circle"
-                                     style="object-fit:cover;"
-                                     onerror="this.src='{{ url_for('static', filename='uploads/profile/default.png') }}'">
-                            {% else %}
-                                <img src="{{ url_for('static', filename='uploads/profile/default.png') }}"
-                                     width="55" height="55"
-                                     class="rounded-circle"
-                                     style="object-fit:cover;">
-                            {% endif %}
-                        </td>
-
-                        <td>{{ tutor[0] }}</td>
-                        <td>{{ tutor[1] }}</td>
-                        <td>{{ tutor[2] }}</td>
-                        <td>{{ tutor[3] }}</td>
-                        <td>{{ tutor[4] }}</td>
-                    </tr>
-                {% else %}
-                    <tr>
-                        <td colspan="6" class="text-center text-muted">No tutors found.</td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- FOOTER -->
-    <footer class="text-center mt-5 mb-4">
-        <small class="text-muted">
-            © 2026 Student Certificate Management System |
-            Designed By PRADEEP From AIDS
-        </small>
-    </footer>
-
-</div>
 </div>
 
 <!-- FIRESTORE DATA -->
@@ -600,7 +697,13 @@ const batchHierarchy = {{ batch_hierarchy | tojson }};
 </script>
 
 <script>
-document.addEventListener("DOMContentLoaded", function () {
+
+/* =====================================================
+   HOD DASHBOARD INITIALIZATION
+   Dashboard AJAX-ஆக திரும்ப load ஆனாலும் இது இயங்கும்.
+===================================================== */
+
+function initHodDashboard() {
 
     const batches = Array.isArray(batchHierarchy) ? batchHierarchy : [];
 
@@ -627,13 +730,34 @@ document.addEventListener("DOMContentLoaded", function () {
     const certificateTitleDropdownBtn = document.getElementById("certificateTitleDropdownBtn");
     const certificateTableScroll = document.getElementById("certificateTableScroll");
 
+    const departmentSearch = document.getElementById("studentSearch");
+
+    // Dashboard elements இல்லையென்றால் function stop ஆகும்.
+    if (
+        !batchStep ||
+        !sectionStep ||
+        !studentListStep ||
+        !batchSelect ||
+        !sectionSelect ||
+        !studentTableBody ||
+        !studentSearch ||
+        !resultBox ||
+        !emptyBox ||
+        !certificateTableBody ||
+        !certificateTitleSearch ||
+        !certificateTitleDropdown ||
+        !certificateTitleDropdownBtn
+    ) {
+        return;
+    }
+
     let selectedBatch = null;
     let selectedSection = null;
     let currentStudents = [];
     let currentCertificateTitles = [];
 
-    // CLEAR RESULTS
     function clearResults() {
+
         resultBox.style.display = "none";
         emptyBox.style.display = "none";
         certificateTableBody.innerHTML = "";
@@ -656,13 +780,17 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function addOption(select, value, label) {
+
         const option = document.createElement("option");
+
         option.value = value;
         option.textContent = label;
+
         select.appendChild(option);
     }
 
     function addTextCell(row, value) {
+
         const cell = document.createElement("td");
 
         cell.textContent =
@@ -675,8 +803,10 @@ document.addEventListener("DOMContentLoaded", function () {
         row.appendChild(cell);
     }
 
-    // VIEW AND DOWNLOAD BUTTONS
+    /* VIEW AND DOWNLOAD BUTTONS */
+
     function addActionCell(row, file, action, label, buttonClass, icon) {
+
         const cell = document.createElement("td");
 
         if (!file) {
@@ -686,6 +816,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         const link = document.createElement("a");
+
         link.className = "btn " + buttonClass + " btn-sm";
         link.href = "/" + action + "/" + encodeURIComponent(file);
         link.innerHTML = '<i class="bi ' + icon + '"></i> ' + label;
@@ -699,25 +830,32 @@ document.addEventListener("DOMContentLoaded", function () {
         row.appendChild(cell);
     }
 
-    // DISPLAY STUDENTS
+    /* DISPLAY STUDENTS */
+
     function renderStudentList(students) {
+
         studentTableBody.innerHTML = "";
 
         const sortedStudents = [...students].sort(function(a, b) {
+
             return String(a.student_name || "").localeCompare(
                 String(b.student_name || ""),
                 undefined,
                 { sensitivity: "base" }
             );
+
         });
 
         if (sortedStudents.length === 0) {
+
             studentTableBody.innerHTML =
                 '<tr><td colspan="7" class="text-center text-muted">No students found.</td></tr>';
+
             return;
         }
 
         sortedStudents.forEach(function(student, index) {
+
             const row = document.createElement("tr");
 
             addTextCell(row, index + 1);
@@ -756,11 +894,14 @@ document.addEventListener("DOMContentLoaded", function () {
             row.appendChild(actionCell);
 
             studentTableBody.appendChild(row);
+
         });
     }
 
-    // DISPLAY CERTIFICATES
+    /* DISPLAY CERTIFICATES */
+
     function renderCertificates(student) {
+
         clearResults();
 
         const certificates = Array.isArray(student.certificates)
@@ -785,9 +926,11 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        certificateCount.textContent = certificates.length + " Certificates";
+        certificateCount.textContent =
+            certificates.length + " Certificates";
 
         certificates.forEach(function(certificate, index) {
+
             const row = document.createElement("tr");
 
             row.dataset.certificateTitle =
@@ -807,54 +950,82 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const file = certificate.certificate_file;
 
-            addActionCell(row, file, "view", "View", "btn-primary", "bi-eye-fill");
-            addActionCell(row, file, "download", "Download", "btn-success", "bi-download");
+            addActionCell(
+                row,
+                file,
+                "view",
+                "View",
+                "btn-primary",
+                "bi-eye-fill"
+            );
+
+            addActionCell(
+                row,
+                file,
+                "download",
+                "Download",
+                "btn-success",
+                "bi-download"
+            );
 
             // DELETE BUTTON
             const deleteCell = document.createElement("td");
 
             if (file) {
+
                 const form = document.createElement("form");
+
                 form.method = "POST";
-                form.action = "/delete_certificate/" + encodeURIComponent(file);
+                form.action =
+                    "/delete_certificate/" + encodeURIComponent(file);
 
                 form.addEventListener("submit", function(event) {
+
                     if (!confirm("Are you sure you want to delete this certificate?")) {
                         event.preventDefault();
                     }
+
                 });
 
                 const button = document.createElement("button");
+
                 button.type = "submit";
                 button.className = "btn btn-danger btn-sm";
-                button.innerHTML = '<i class="bi bi-trash-fill"></i> Delete';
+                button.innerHTML =
+                    '<i class="bi bi-trash-fill"></i> Delete';
 
                 form.appendChild(button);
                 deleteCell.appendChild(form);
+
             } else {
                 deleteCell.textContent = "No File";
             }
 
             row.appendChild(deleteCell);
             certificateTableBody.appendChild(row);
+
         });
 
         resultBox.style.display = "block";
 
-        // TABLE ALWAYS STARTS FROM LEFT
-        certificateTableScroll.scrollLeft = 0;
+        if (certificateTableScroll) {
+            certificateTableScroll.scrollLeft = 0;
+        }
 
-        // SHOW ALL CERTIFICATES INITIALLY
         filterCertificateTitles("");
     }
 
-    // GET UNIQUE CERTIFICATE TITLES
+    /* GET UNIQUE CERTIFICATE TITLES */
+
     function getUniqueCertificateTitles() {
+
         return [
             ...new Set(
                 currentCertificateTitles
                     .map(function(certificate) {
-                        return String(certificate.certificate_title || "").trim();
+                        return String(
+                            certificate.certificate_title || ""
+                        ).trim();
                     })
                     .filter(function(title) {
                         return title !== "";
@@ -863,8 +1034,10 @@ document.addEventListener("DOMContentLoaded", function () {
         ];
     }
 
-    // RENDER DROPDOWN
+    /* RENDER DROPDOWN */
+
     function renderCertificateTitleDropdown(searchText = "") {
+
         certificateTitleDropdown.innerHTML = "";
 
         const uniqueTitles = getUniqueCertificateTitles();
@@ -875,50 +1048,71 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         if (filteredTitles.length === 0) {
+
             const empty = document.createElement("div");
+
             empty.className = "certificate-title-empty";
             empty.textContent = "No matching certificates found";
+
             certificateTitleDropdown.appendChild(empty);
+
         } else {
+
             filteredTitles.forEach(function(title) {
+
                 const item = document.createElement("div");
 
                 item.className = "certificate-title-item";
                 item.textContent = title;
 
                 item.addEventListener("click", function() {
+
                     certificateTitleSearch.value = title;
                     certificateTitleDropdown.style.display = "none";
+
                     filterCertificateTitles(title);
+
                 });
 
                 certificateTitleDropdown.appendChild(item);
+
             });
         }
 
         certificateTitleDropdown.style.display = "block";
     }
 
-    // FILTER CERTIFICATE TABLE
+    /* FILTER CERTIFICATE TABLE */
+
     function filterCertificateTitles(searchText = "") {
+
         const search = searchText.toLowerCase().trim();
 
-        document.querySelectorAll(
-            "#certificateTableBody tr[data-certificate-title]"
-        ).forEach(function(row) {
-            const title = row.dataset.certificateTitle || "";
-            row.style.display = title.includes(search) ? "" : "none";
-        });
+        certificateTableBody
+            .querySelectorAll("tr[data-certificate-title]")
+            .forEach(function(row) {
+
+                const title = row.dataset.certificateTitle || "";
+
+                row.style.display =
+                    title.includes(search) ? "" : "none";
+
+            });
     }
 
-    // SEARCH WHILE TYPING
+    /* SEARCH WHILE TYPING */
+
     certificateTitleSearch.addEventListener("input", function() {
+
         renderCertificateTitleDropdown(this.value);
         filterCertificateTitles(this.value);
+
     });
 
-    // DOWN ARROW
+    /* DOWN ARROW */
+
     certificateTitleDropdownBtn.addEventListener("click", function(event) {
+
         event.stopPropagation();
 
         if (certificateTitleDropdown.style.display === "block") {
@@ -926,23 +1120,35 @@ document.addEventListener("DOMContentLoaded", function () {
         } else {
             renderCertificateTitleDropdown(certificateTitleSearch.value);
         }
+
     });
 
-    // SHOW DROPDOWN ON FOCUS
+    /* SHOW DROPDOWN ON FOCUS */
+
     certificateTitleSearch.addEventListener("focus", function() {
         renderCertificateTitleDropdown(this.value);
     });
 
-    // CLOSE DROPDOWN OUTSIDE CLICK
+    /* CLOSE DROPDOWN OUTSIDE CLICK */
+
     document.addEventListener("click", function(event) {
+
         if (!event.target.closest(".certificate-title-search")) {
             certificateTitleDropdown.style.display = "none";
         }
+
     });
 
-    // INITIAL BATCH OPTIONS
+    /* INITIAL BATCH OPTIONS */
+
     batches.forEach(function(batch, index) {
-        addOption(batchSelect, index, batch.batch || "Unknown Batch");
+
+        addOption(
+            batchSelect,
+            index,
+            batch.batch || "Unknown Batch"
+        );
+
     });
 
     batchStep.style.display = "block";
@@ -952,14 +1158,19 @@ document.addEventListener("DOMContentLoaded", function () {
     clearResults();
 
     if (batches.length === 0) {
+
         batchSelect.disabled = true;
+
         emptyBox.querySelector("p").textContent =
             "No batch or student records found.";
+
         emptyBox.style.display = "block";
     }
 
-    // BATCH SELECTED
+    /* BATCH SELECTED */
+
     batchSelect.addEventListener("change", function() {
+
         clearResults();
         resetSection();
         resetStudentList();
@@ -967,8 +1178,10 @@ document.addEventListener("DOMContentLoaded", function () {
         studentListStep.style.display = "none";
 
         if (this.value === "") {
+
             batchStep.style.display = "block";
             sectionStep.style.display = "none";
+
             return;
         }
 
@@ -981,23 +1194,37 @@ document.addEventListener("DOMContentLoaded", function () {
             : [];
 
         sections.forEach(function(section, index) {
-            addOption(sectionSelect, index, section.section || "No Section");
+
+            addOption(
+                sectionSelect,
+                index,
+                section.section || "No Section"
+            );
+
         });
 
         batchStep.style.display = "none";
 
         if (sections.length > 0) {
+
             sectionStep.style.display = "block";
+
         } else {
+
             sectionStep.style.display = "none";
+
             emptyBox.querySelector("p").textContent =
                 "No sections found in this batch.";
+
             emptyBox.style.display = "block";
         }
+
     });
 
-    // BACK TO BATCH
+    /* BACK TO BATCH */
+
     document.getElementById("backToBatch").addEventListener("click", function() {
+
         batchSelect.value = "";
 
         resetSection();
@@ -1007,20 +1234,26 @@ document.addEventListener("DOMContentLoaded", function () {
         sectionStep.style.display = "none";
         studentListStep.style.display = "none";
         batchStep.style.display = "block";
+
     });
 
-    // SECTION SELECTED
+    /* SECTION SELECTED */
+
     sectionSelect.addEventListener("change", function() {
+
         clearResults();
         resetStudentList();
 
         if (this.value === "") {
+
             studentListStep.style.display = "none";
             sectionStep.style.display = "block";
+
             return;
         }
 
-        selectedSection = selectedBatch.sections[Number(this.value)];
+        selectedSection =
+            selectedBatch.sections[Number(this.value)];
 
         if (!selectedSection) return;
 
@@ -1034,55 +1267,451 @@ document.addEventListener("DOMContentLoaded", function () {
 
         sectionStep.style.display = "none";
         studentListStep.style.display = "block";
+
     });
 
-    // BACK TO SECTION
+    /* BACK TO SECTION */
+
     document.getElementById("backToSection").addEventListener("click", function() {
+
         clearResults();
+
         studentListStep.style.display = "none";
         sectionStep.style.display = "block";
+
     });
 
-    // BACK TO STUDENTS
+    /* BACK TO STUDENTS */
+
     function backToStudents() {
+
         clearResults();
+
         sectionStep.style.display = "none";
         studentListStep.style.display = "block";
+
     }
 
     document.getElementById("backToStudents").addEventListener(
-        "click", backToStudents
+        "click",
+        backToStudents
     );
 
     document.getElementById("backToStudentsEmpty").addEventListener(
-        "click", backToStudents
+        "click",
+        backToStudents
     );
 
-    // SEARCH STUDENTS
+    /* SEARCH STUDENTS */
+
     studentSearch.addEventListener("input", function() {
+
         const value = this.value.toLowerCase().trim();
 
         const filteredStudents = currentStudents.filter(function(student) {
-            const name = String(student.student_name || "").toLowerCase();
-            const registerNo = String(student.register_no || "").toLowerCase();
 
-            return name.includes(value) || registerNo.includes(value);
+            const name =
+                String(student.student_name || "").toLowerCase();
+
+            const registerNo =
+                String(student.register_no || "").toLowerCase();
+
+            return name.includes(value) ||
+                   registerNo.includes(value);
+
         });
 
         renderStudentList(filteredStudents);
+
     });
 
-    // DEPARTMENT STUDENT SEARCH
-    document.getElementById("studentSearch").addEventListener("input", function() {
-        const value = this.value.toLowerCase().trim();
+    /* DEPARTMENT STUDENT SEARCH */
 
-        document.querySelectorAll("#studentTable tbody tr").forEach(function(row) {
-            row.style.display =
-                row.innerText.toLowerCase().includes(value) ? "" : "none";
+    if (departmentSearch) {
+
+        departmentSearch.addEventListener("input", function() {
+
+            const value = this.value.toLowerCase().trim();
+
+            document.querySelectorAll("#studentTable tbody tr")
+                .forEach(function(row) {
+
+                    row.style.display =
+                        row.innerText.toLowerCase().includes(value)
+                            ? ""
+                            : "none";
+
+                });
+
         });
+    }
+}
+
+
+/* =====================================================
+   AJAX SIDEBAR NAVIGATION
+===================================================== */
+
+(function() {
+
+    const mainContent = document.getElementById("mainContent");
+    const sidebarLinks = document.querySelectorAll(".sidebar ul li a");
+
+    if (!mainContent) return;
+
+    // Initial dashboard content save.
+    const dashboardHTML = mainContent.innerHTML;
+
+    let currentRequest = 0;
+
+    /* ACTIVE SIDEBAR */
+
+    function setActiveLink(url) {
+
+        sidebarLinks.forEach(function(link) {
+
+            const li = link.closest("li");
+
+            if (!li) return;
+
+            li.classList.toggle(
+                "active",
+                link.pathname === url
+            );
+
+        });
+    }
+
+    /* PAGE LOADER */
+
+    function showLoader(show) {
+
+        mainContent.classList.toggle("page-loading", show);
+
+        const loader = document.getElementById("pageLoader");
+
+        if (loader) {
+            loader.classList.toggle("show", show);
+        }
+    }
+
+    /* GET PAGE CONTENT */
+
+    function getPageContent(parsedDocument, pageName) {
+
+        const selectors = {
+
+            leaderboard: [
+                ".leaderboard-content",
+                ".main-content",
+                ".content-wrapper",
+                ".content",
+                ".main"
+            ],
+
+            reports: [
+                ".hod-reports-content",
+                ".main-content",
+                ".content-wrapper",
+                ".content",
+                ".main"
+            ],
+
+            manage_tutor: [
+                ".manage-tutor-content",
+                ".manage-tutors-content",
+                ".main-content",
+                ".content-wrapper",
+                ".content",
+                ".main"
+            ],
+
+            profile: [
+                ".hod-profile-content",
+                ".profile-content",
+                ".main-content",
+                ".content-wrapper",
+                ".content",
+                ".main"
+            ]
+
+        };
+
+        const candidates = selectors[pageName] || [
+            ".main-content",
+            ".content-wrapper",
+            ".content",
+            ".main"
+        ];
+
+        for (const selector of candidates) {
+
+            const element = parsedDocument.querySelector(selector);
+
+            if (element && !element.classList.contains("sidebar")) {
+                return element;
+            }
+        }
+
+        // Fallback: body-ல sidebar இல்லாத content மட்டும்.
+        const body = parsedDocument.body.cloneNode(true);
+
+        body.querySelectorAll(
+            ".sidebar, nav, script, .page-loader"
+        ).forEach(function(element) {
+            element.remove();
+        });
+
+        return body;
+    }
+
+    /* COPY PAGE STYLES */
+
+    function copyPageStyles(parsedDocument) {
+
+        parsedDocument.querySelectorAll(
+            'link[rel="stylesheet"], style'
+        ).forEach(function(source) {
+
+            if (source.tagName === "LINK") {
+
+                const href = source.href;
+
+                const alreadyExists = Array.from(
+                    document.querySelectorAll('link[rel="stylesheet"]')
+                ).some(function(link) {
+                    return link.href === href;
+                });
+
+                if (!alreadyExists) {
+
+                    const newLink = document.createElement("link");
+
+                    newLink.rel = "stylesheet";
+                    newLink.href = href;
+
+                    document.head.appendChild(newLink);
+                }
+
+            } else {
+
+                const newStyle = document.createElement("style");
+
+                newStyle.textContent = source.textContent;
+
+                document.head.appendChild(newStyle);
+            }
+
+        });
+    }
+
+    /* RUN PAGE SCRIPTS AFTER CONTENT LOAD */
+
+    async function runPageScripts(parsedDocument) {
+
+        const scripts = Array.from(
+            parsedDocument.querySelectorAll("script")
+        );
+
+        for (const oldScript of scripts) {
+
+            const newScript = document.createElement("script");
+
+            // Copy script attributes.
+            Array.from(oldScript.attributes).forEach(function(attribute) {
+                newScript.setAttribute(attribute.name, attribute.value);
+            });
+
+            if (oldScript.src) {
+
+                await new Promise(function(resolve) {
+
+                    newScript.onload = resolve;
+                    newScript.onerror = resolve;
+
+                    document.body.appendChild(newScript);
+
+                });
+
+            } else {
+
+                newScript.textContent = oldScript.textContent;
+
+                document.body.appendChild(newScript);
+
+                newScript.remove();
+            }
+        }
+    }
+
+    /* LOAD PAGE */
+
+    async function loadPage(url, pageName, updateHistory = true) {
+
+        // Dashboard: original dashboard content restore.
+        if (pageName === "dashboard") {
+
+            mainContent.innerHTML = dashboardHTML;
+
+            setActiveLink("/hod");
+
+            if (updateHistory) {
+                history.pushState(
+                    { page: "dashboard" },
+                    "",
+                    "/hod"
+                );
+            }
+
+            initHodDashboard();
+
+            window.scrollTo(0, 0);
+
+            return;
+        }
+
+        const requestNumber = ++currentRequest;
+
+        showLoader(true);
+
+        try {
+
+            const fetchURL = new URL(url, window.location.origin);
+
+            // Partial response request.
+            fetchURL.searchParams.set("partial", "1");
+
+            const response = await fetch(fetchURL.toString(), {
+                method: "GET",
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error("Page loading failed: " + response.status);
+            }
+
+            const html = await response.text();
+
+            // Older request result வந்தால் ignore செய்யும்.
+            if (requestNumber !== currentRequest) return;
+
+            const parsedDocument = new DOMParser().parseFromString(
+                html,
+                "text/html"
+            );
+
+            // Page CSS copy.
+            copyPageStyles(parsedDocument);
+
+            // Required content மட்டும் select செய்கிறோம்.
+            const contentElement = getPageContent(
+                parsedDocument,
+                pageName
+            );
+
+            const newContent = contentElement.innerHTML;
+
+            // Right-side content மட்டும் replace ஆகும்.
+            mainContent.innerHTML = newContent;
+
+            // Page scripts execute.
+            await runPageScripts(parsedDocument);
+
+            setActiveLink(new URL(url, window.location.origin).pathname);
+
+            if (updateHistory) {
+
+                history.pushState(
+                    { page: pageName },
+                    "",
+                    url
+                );
+            }
+
+            window.scrollTo(0, 0);
+
+        } catch (error) {
+
+            console.error("Navigation error:", error);
+
+            mainContent.innerHTML = `
+                <div class="alert alert-danger m-4">
+                    <h5>Unable to load this page</h5>
+                    <p class="mb-0">
+                        Please check the page route and try again.
+                    </p>
+                    <button class="btn btn-success btn-sm mt-3"
+                            onclick="window.location.reload()">
+                        Reload Page
+                    </button>
+                </div>
+            `;
+
+        } finally {
+
+            showLoader(false);
+
+        }
+    }
+
+    /* SIDEBAR CLICK */
+
+    sidebarLinks.forEach(function(link) {
+
+        link.addEventListener("click", function(event) {
+
+            const href = this.getAttribute("href");
+
+            // Logout normal navigation.
+            if (!href || href === "/logout") {
+                return;
+            }
+
+            event.preventDefault();
+
+            const pageName = this.dataset.page;
+
+            if (!pageName) {
+                window.location.href = href;
+                return;
+            }
+
+            loadPage(href, pageName, true);
+
+        });
+
     });
 
-});
+    /* BROWSER BACK / FORWARD */
+
+    window.addEventListener("popstate", function() {
+
+        const currentPath = window.location.pathname;
+
+        const pageLink = Array.from(sidebarLinks).find(function(link) {
+            return link.pathname === currentPath;
+        });
+
+        if (!pageLink) {
+            window.location.reload();
+            return;
+        }
+
+        const pageName = pageLink.dataset.page;
+
+        if (pageName) {
+            loadPage(currentPath, pageName, false);
+        }
+
+    });
+
+    // Initial page setup.
+    initHodDashboard();
+
+})();
+
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
