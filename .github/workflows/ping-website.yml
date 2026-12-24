@@ -8,25 +8,25 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+
     steps:
       - name: Ping Render website
         run: |
-          URL="https://student-certificate-system.onrender.com/"
+          STATUS=$(curl -sS -L -o /dev/null -w "%{http_code}" \
+            --max-time 120 \
+            --retry 2 \
+            --retry-delay 5 \
+            https://student-certificate-system.onrender.com/) || {
+              echo "Connection failed or timed out!"
+              exit 1
+            }
 
-          for attempt in 1 2 3; do
-            STATUS=$(curl -sL -o /dev/null -w "%{http_code}" \
-              --max-time 90 \
-              "$URL" || echo "000")
+          echo "Render Website HTTP Status: $STATUS"
 
-            echo "Attempt $attempt - Render Website HTTP Status: $STATUS"
+          if [ "$STATUS" -ne 200 ]; then
+            echo "Website health check failed!"
+            exit 1
+          fi
 
-            if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 400 ]; then
-              echo "Website is awake."
-              exit 0
-            fi
-
-            sleep 15
-          done
-
-          echo "Website health check failed!"
-          exit 1
+          echo "Website is running successfully!"
