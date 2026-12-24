@@ -9,8 +9,8 @@
   --sb-active-bg:#f4fbf7;
   --sb-active-text:#147a4f;
   --sb-shadow:4px 0 18px rgba(0,0,0,.12);
-  --sb-width:240px;
-  --sb-collapsed:78px;
+  --sb-width:220px;
+  --sb-collapsed:76px;
   --sb-radius:12px;
   --sb-transition:.25s ease;
 }

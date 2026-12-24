@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
 </head>
 
 <body>
@@ -75,23 +76,30 @@
     <!-- TOPBAR -->
     <div class="topbar">
 
-        <div class="search">
-            <input type="text" placeholder="Search your certificates...">
+        <div>
+            <h1>Student Dashboard</h1>
+            <p>Welcome, <b>{{ student[3] }}</b></p>
         </div>
 
-        <div class="user-box">
-
-            {% if student[8] %}
-                <img src="{{ url_for('static', filename='uploads/profile/' + student[8]) }}">
-            {% else %}
-                <img src="{{ url_for('static', filename='images/default.png') }}">
-            {% endif %}
-
-            <div>
-                <h3>{{ student[3] }}</h3>
-                <small>Student Account</small>
+        <div class="top-icons">
+            <div class="search">
+                <input type="text" placeholder="Search your certificates...">
             </div>
 
+            <div class="user-box">
+                {% if student[8] %}
+                    <img src="{{ url_for('static', filename='uploads/profile/' + student[8]) }}">
+                {% else %}
+                    <img src="{{ url_for('static', filename='images/default.png') }}">
+                {% endif %}
+                <div>
+                    <h3>{{ student[3] }}</h3>
+                    <small>Student Account</small>
+                </div>
+            </div>
+
+            <div class="icon-box"><i class="bi bi-bell-fill"></i></div>
+            <a href="/student_profile" class="icon-box" title="My Profile"><i class="bi bi-person-circle"></i></a>
         </div>
 
     </div>

@@ -14,7 +14,7 @@ ENV/
 .env.*
 config.json
 credentials.json
-key.json
+keys.json
 serviceAccountKey.json
 token.json
 token.pickle
