@@ -190,33 +190,6 @@ body {
     margin-bottom: 15px;
 }
 
-.stat-card {
-    padding: 15px !important;
-    min-height: 105px;
-    border-radius: 12px;
-    color: white;
-    text-align: center;
-    box-shadow: 0 5px 15px rgba(0,0,0,.08);
-}
-
-.stat-card i {
-    font-size: 24px !important;
-}
-
-.stat-card h3 {
-    font-size: 22px !important;
-    margin: 5px 0;
-}
-
-.stat-card p {
-    font-size: 10px !important;
-    margin-bottom: 0;
-}
-
-.green { background: #198754; }
-.blue { background: #2563eb; }
-.orange { background: #f59e0b; }
-
 /* CARDS */
 
 .manage-page {
@@ -522,26 +495,29 @@ body {
         <div class="row g-3 stats-row">
 
             <div class="col-md-4">
-                <div class="stat-card green">
-                    <i class="bi bi-people-fill"></i>
-                    <h3>{{ students|length }}</h3>
-                    <p>Total Students</p>
+                <div class="stat-card">
+                    <div class="icon students"><i class="bi bi-people-fill"></i></div>
+                    <h3>Total Students</h3>
+                    <h1>{{ students|length }}</h1>
+                    <p>Assigned Students</p>
                 </div>
             </div>
 
             <div class="col-md-4">
-                <div class="stat-card blue">
-                    <i class="bi bi-award-fill"></i>
-                    <h3>{{ department }}</h3>
-                    <p>Department</p>
+                <div class="stat-card">
+                    <div class="icon department"><i class="bi bi-building"></i></div>
+                    <h3>Department</h3>
+                    <h1>{{ department }}</h1>
+                    <p>Your Department</p>
                 </div>
             </div>
 
             <div class="col-md-4">
-                <div class="stat-card orange">
-                    <i class="bi bi-person-check-fill"></i>
-                    <h3>Active</h3>
-                    <p>Tutor Account</p>
+                <div class="stat-card">
+                    <div class="icon certificates"><i class="bi bi-person-check-fill"></i></div>
+                    <h3>Tutor Account</h3>
+                    <h1>Active</h1>
+                    <p>Account Status</p>
                 </div>
             </div>
 

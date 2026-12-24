@@ -350,21 +350,24 @@
 
         <div class="cards">
             <div class="card blue">
-                <i class="bi bi-people-fill"></i>
-                <h2>{{ total_students }}</h2>
-                <p>Total Students</p>
+                <div class="icon students"><i class="bi bi-people-fill"></i></div>
+                <h3>Total Students</h3>
+                <h1>{{ total_students }}</h1>
+                <p>Registered Students</p>
             </div>
 
             <div class="card green">
-                <i class="bi bi-award-fill"></i>
-                <h2>{{ total_certificates }}</h2>
-                <p>Total Certificates</p>
+                <div class="icon certificates"><i class="bi bi-award-fill"></i></div>
+                <h3>Total Certificates</h3>
+                <h1>{{ total_certificates }}</h1>
+                <p>Uploaded Certificates</p>
             </div>
 
             <div class="card orange">
-                <i class="bi bi-building"></i>
-                <h2>{{ department_report|length }}</h2>
-                <p>Departments</p>
+                <div class="icon department"><i class="bi bi-building"></i></div>
+                <h3>Departments</h3>
+                <h1>{{ department_report|length }}</h1>
+                <p>Assigned Departments</p>
             </div>
         </div>
 
