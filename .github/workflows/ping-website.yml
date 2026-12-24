@@ -2,7 +2,7 @@ name: Render Keep Alive
 
 on:
   schedule:
-    - cron: "0 */5 * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 jobs:
@@ -11,13 +11,22 @@ jobs:
     steps:
       - name: Ping Render website
         run: |
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-            --max-time 30 \
-            https://student-certificate-system.onrender.com/)
-      
-          echo "Render Website HTTP Status: $STATUS"
-      
-          if [ "$STATUS" -ne 200 ]; then
-            echo "Website health check failed!"
-            exit 1
-          fi
+          URL="https://student-certificate-system.onrender.com/"
+
+          for attempt in 1 2 3; do
+            STATUS=$(curl -sL -o /dev/null -w "%{http_code}" \
+              --max-time 90 \
+              "$URL" || echo "000")
+
+            echo "Attempt $attempt - Render Website HTTP Status: $STATUS"
+
+            if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 400 ]; then
+              echo "Website is awake."
+              exit 0
+            fi
+
+            sleep 15
+          done
+
+          echo "Website health check failed!"
+          exit 1
