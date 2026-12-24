@@ -14,38 +14,47 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/hod_report.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}">
 </head>
 
 <body>
 
 <!-- SIDEBAR -->
 
-<div class="sidebar">
+<div class="sidebar" id="appSidebar">
 
-    <div class="sidebar-title">
-        <i class="bi bi-award-fill"></i>
-        Certificate Portal
+    <div class="logo">
+        <i class="bi bi-mortarboard-fill"></i>
+        <h3 class="brand-title"><span class="sidebar-title-text">HOD PANEL</span></h3>
+        <p class="brand-subtitle">Department Management</p>
     </div>
 
-    <a href="{{ url_for('hod') }}">
-        <i class="bi bi-speedometer2"></i>
-        Dashboard
-    </a>
+    <ul>
+        <li>
+            <a href="{{ url_for('hod') }}">
+                <i class="bi bi-speedometer2"></i> <span class="menu-text">Dashboard</span>
+            </a>
+        </li>
+        <li class="active">
+            <a href="{{ url_for('hod_reports') }}" class="active">
+                <i class="bi bi-bar-chart-fill"></i> <span class="menu-text">Reports</span>
+            </a>
+        </li>
+        <li>
+            <a href="{{ url_for('hod_profile') }}">
+                <i class="bi bi-person-circle"></i> <span class="menu-text">Profile</span>
+            </a>
+        </li>
+        <li>
+            <a href="{{ url_for('logout') }}">
+                <i class="bi bi-box-arrow-right"></i> <span class="menu-text">Logout</span>
+            </a>
+        </li>
+    </ul>
 
-    <a href="{{ url_for('hod_reports') }}" class="active">
-        <i class="bi bi-bar-chart-fill"></i>
-        Reports
-    </a>
-
-    <a href="{{ url_for('hod_profile') }}">
-        <i class="bi bi-person-circle"></i>
-        Profile
-    </a>
-
-    <a href="{{ url_for('logout') }}">
-        <i class="bi bi-box-arrow-right"></i>
-        Logout
-    </a>
+    <button type="button" class="sidebar-toggle-btn" id="sidebarToggle" aria-label="Toggle sidebar" aria-expanded="true">
+        <i class="bi bi-layout-sidebar-inset"></i> <span class="menu-text">Collapse</span>
+    </button>
 
 </div>
 
@@ -556,5 +565,6 @@ function searchCertificates() {
 
 </script>
 
+<script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
 </body>
 </html>

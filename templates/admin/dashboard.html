@@ -7,6 +7,7 @@
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}">
 
     <style>
         /* EXPLORER CARD */
@@ -299,43 +300,48 @@
 <body>
 
 <!-- SIDEBAR -->
-<div class="sidebar">
+<div class="sidebar" id="appSidebar">
     <div class="logo">
         <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo">
-        <h2>Certificate Portal</h2>
+        <h2 class="brand-title"><span class="sidebar-title-text">Certificate Portal</span></h2>
+        <p class="brand-subtitle">Admin Panel</p>
     </div>
 
     <ul>
         <li class="active">
-            <a href="/admin"><i class="bi bi-grid-fill"></i> Dashboard</a>
+            <a href="/admin"><i class="bi bi-grid-fill"></i> <span class="menu-text">Dashboard</span></a>
         </li>
 
         <li>
-            <a href="#students"><i class="bi bi-people-fill"></i> Students</a>
+            <a href="#students"><i class="bi bi-people-fill"></i> <span class="menu-text">Students</span></a>
         </li>
 
         <li>
             <a href="{{ url_for('manage_hod') }}">
-                <i class="bi bi-person-badge-fill"></i> Manage HOD
+                <i class="bi bi-person-badge-fill"></i> <span class="menu-text">Manage HOD</span>
             </a>
         </li>
 
         <li>
-            <a href="#certificates"><i class="bi bi-award-fill"></i> Certificates</a>
+            <a href="#certificates"><i class="bi bi-award-fill"></i> <span class="menu-text">Certificates</span></a>
         </li>
 
         <li>
-            <a href="/leaderboard"><i class="bi bi-trophy-fill"></i> Leaderboard</a>
+            <a href="/leaderboard"><i class="bi bi-trophy-fill"></i> <span class="menu-text">Leaderboard</span></a>
         </li>
 
         <li>
-            <a href="/reports"><i class="bi bi-bar-chart-fill"></i> Reports</a>
+            <a href="/reports"><i class="bi bi-bar-chart-fill"></i> <span class="menu-text">Reports</span></a>
         </li>
 
         <li>
-            <a href="/logout"><i class="bi bi-box-arrow-right"></i> Logout</a>
+            <a href="/logout"><i class="bi bi-box-arrow-right"></i> <span class="menu-text">Logout</span></a>
         </li>
     </ul>
+
+    <button type="button" class="sidebar-toggle-btn" id="sidebarToggle" aria-label="Toggle sidebar" aria-expanded="true">
+        <i class="bi bi-layout-sidebar-inset"></i> <span class="menu-text">Collapse</span>
+    </button>
 </div>
 
 <!-- MAIN -->
@@ -1133,5 +1139,6 @@ if (searchInput && downloadAllBtn) {
 }
 </script>
 
+<script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
 </body>
 </html>

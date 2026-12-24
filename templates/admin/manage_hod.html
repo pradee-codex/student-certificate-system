@@ -16,6 +16,7 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/admin.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}">
 
     <style>
 
@@ -35,7 +36,9 @@
         .manage-hod-container{
             max-width:1000px;
             margin:20px auto !important;
+            padding:0 16px;
         }
+        .main{min-height:100vh;}
 
         /* MAIN CARD */
 
@@ -237,6 +240,44 @@
 
 
 <body>
+
+<div class="sidebar" id="appSidebar">
+    <div class="logo">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo">
+        <h2 class="brand-title"><span class="sidebar-title-text">Certificate Portal</span></h2>
+        <p class="brand-subtitle">Admin Panel</p>
+    </div>
+
+    <ul>
+        <li>
+            <a href="/admin"><i class="bi bi-grid-fill"></i> <span class="menu-text">Dashboard</span></a>
+        </li>
+        <li>
+            <a href="/admin#students"><i class="bi bi-people-fill"></i> <span class="menu-text">Students</span></a>
+        </li>
+        <li class="active">
+            <a href="{{ url_for('manage_hod') }}"><i class="bi bi-person-badge-fill"></i> <span class="menu-text">Manage HOD</span></a>
+        </li>
+        <li>
+            <a href="/admin#certificates"><i class="bi bi-award-fill"></i> <span class="menu-text">Certificates</span></a>
+        </li>
+        <li>
+            <a href="/leaderboard"><i class="bi bi-trophy-fill"></i> <span class="menu-text">Leaderboard</span></a>
+        </li>
+        <li>
+            <a href="/reports"><i class="bi bi-bar-chart-fill"></i> <span class="menu-text">Reports</span></a>
+        </li>
+        <li>
+            <a href="/logout"><i class="bi bi-box-arrow-right"></i> <span class="menu-text">Logout</span></a>
+        </li>
+    </ul>
+
+    <button type="button" class="sidebar-toggle-btn" id="sidebarToggle" aria-label="Toggle sidebar" aria-expanded="true">
+        <i class="bi bi-layout-sidebar-inset"></i> <span class="menu-text">Collapse</span>
+    </button>
+</div>
+
+<div class="main">
 
 <div class="container manage-hod-container">
 
