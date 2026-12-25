@@ -20,7 +20,7 @@
 
     <div class="logo">
         <img
-            src="{{ url_for('static', filename='images/logo.png') }}"
+            src="{{ url_for('static', filename='images/logo.jpg') }}"
             onerror="this.src='{{ url_for('static', filename='images/default.png') }}'">
         <h2 class="brand-title"><span class="sidebar-title-text">Certificate Portal</span></h2>
         <p class="brand-subtitle">Student Portal</p>
@@ -82,9 +82,6 @@
         </div>
 
         <div class="top-icons">
-            <div class="search">
-                <input type="text" placeholder="Search your certificates...">
-            </div>
 
             <div class="user-box">
                 {% if student[8] %}
@@ -100,6 +97,7 @@
 
             <div class="icon-box"><i class="bi bi-bell-fill"></i></div>
             <a href="/student_profile" class="icon-box" title="My Profile"><i class="bi bi-person-circle"></i></a>
+
         </div>
 
     </div>
@@ -115,35 +113,6 @@
                 <h1>👋 Welcome Back</h1>
                 <h2>{{ student[3] }}</h2>
                 <p>Manage your certificates easily from one dashboard.</p>
-            </div>
-
-            <div class="right">
-
-                {% if student[8] %}
-                    <img
-                        src="{{ url_for('static', filename='uploads/profile/' + student[8]) }}"
-                        class="student-photo">
-                {% else %}
-                    <img
-                        src="{{ url_for('static', filename='images/default.png') }}"
-                        class="student-photo">
-                {% endif %}
-
-                <form action="/upload_student_photo" method="POST" enctype="multipart/form-data">
-
-                    <input
-                        type="file"
-                        name="profile_photo"
-                        class="form-control mt-3"
-                        accept=".jpg,.jpeg,.png"
-                        required>
-
-                    <button type="submit" class="btn btn-success mt-2">
-                        <i class="bi bi-upload"></i> Upload Photo
-                    </button>
-
-                </form>
-
             </div>
 
         </div>
