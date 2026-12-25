@@ -14,38 +14,48 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/hod_report.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
 </head>
 
 <body>
 
 <!-- SIDEBAR -->
 
-<div class="sidebar">
+<div class="sidebar" id="appSidebar">
 
-    <div class="sidebar-title">
-        <i class="bi bi-award-fill"></i>
-        Certificate Portal
+    <div class="logo">
+        <i class="bi bi-mortarboard-fill"></i>
+        <h3 class="brand-title"><span class="sidebar-title-text">HOD PANEL</span></h3>
+        <p class="brand-subtitle">Department Management</p>
     </div>
 
-    <a href="{{ url_for('hod') }}">
-        <i class="bi bi-speedometer2"></i>
-        Dashboard
-    </a>
+    <ul>
+        <li>
+            <a href="{{ url_for('hod') }}">
+                <i class="bi bi-speedometer2"></i> <span class="menu-text">Dashboard</span>
+            </a>
+        </li>
+        <li class="active">
+            <a href="{{ url_for('hod_reports') }}" class="active">
+                <i class="bi bi-bar-chart-fill"></i> <span class="menu-text">Reports</span>
+            </a>
+        </li>
+        <li>
+            <a href="{{ url_for('hod_profile') }}">
+                <i class="bi bi-person-circle"></i> <span class="menu-text">Profile</span>
+            </a>
+        </li>
+        <li>
+            <a href="{{ url_for('logout') }}">
+                <i class="bi bi-box-arrow-right"></i> <span class="menu-text">Logout</span>
+            </a>
+        </li>
+    </ul>
 
-    <a href="{{ url_for('hod_reports') }}" class="active">
-        <i class="bi bi-bar-chart-fill"></i>
-        Reports
-    </a>
-
-    <a href="{{ url_for('hod_profile') }}">
-        <i class="bi bi-person-circle"></i>
-        Profile
-    </a>
-
-    <a href="{{ url_for('logout') }}">
-        <i class="bi bi-box-arrow-right"></i>
-        Logout
-    </a>
+    <button type="button" class="sidebar-toggle-btn" id="sidebarToggle" aria-label="Toggle sidebar" aria-expanded="true">
+        <i class="bi bi-layout-sidebar-inset"></i> <span class="menu-text">Collapse</span>
+    </button>
 
 </div>
 
@@ -95,53 +105,37 @@
 
     <!-- SUMMARY CARDS -->
 
-    <div class="summary-grid">
+    <div class="summary-grid cards-row">
 
-        <div class="summary-card">
-            <div class="summary-icon">
-                <i class="bi bi-people-fill"></i>
-            </div>
-
-            <div>
-                <h6>Total Students</h6>
-                <h2>{{ total_students }}</h2>
-            </div>
+        <div class="dashboard-card">
+            <div class="icon students"><i class="bi bi-people-fill"></i></div>
+            <h3>Total Students</h3>
+            <h1>{{ total_students }}</h1>
+            <p class="text-muted">Department Students</p>
         </div>
 
 
-        <div class="summary-card">
-            <div class="summary-icon">
-                <i class="bi bi-file-earmark-check-fill"></i>
-            </div>
-
-            <div>
-                <h6>Total Certificates</h6>
-                <h2>{{ total_certificates }}</h2>
-            </div>
+        <div class="dashboard-card">
+            <div class="icon certificates"><i class="bi bi-file-earmark-check-fill"></i></div>
+            <h3>Total Certificates</h3>
+            <h1>{{ total_certificates }}</h1>
+            <p class="text-muted">Uploaded Certificates</p>
         </div>
 
 
-        <div class="summary-card">
-            <div class="summary-icon">
-                <i class="bi bi-building-fill"></i>
-            </div>
-
-            <div>
-                <h6>Department</h6>
-                <h2>{{ department }}</h2>
-            </div>
+        <div class="dashboard-card">
+            <div class="icon department"><i class="bi bi-building-fill"></i></div>
+            <h3>Department</h3>
+            <h1>{{ department }}</h1>
+            <p class="text-muted">Academic Department</p>
         </div>
 
 
-        <div class="summary-card">
-            <div class="summary-icon">
-                <i class="bi bi-calendar3"></i>
-            </div>
-
-            <div>
-                <h6>Batches</h6>
-                <h2>{{ batch_report|length }}</h2>
-            </div>
+        <div class="dashboard-card">
+            <div class="icon progress"><i class="bi bi-calendar3"></i></div>
+            <h3>Batches</h3>
+            <h1>{{ batch_report|length }}</h1>
+            <p class="text-muted">Academic Batches</p>
         </div>
 
     </div>
@@ -556,5 +550,6 @@ function searchCertificates() {
 
 </script>
 
+<script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
 </body>
 </html>

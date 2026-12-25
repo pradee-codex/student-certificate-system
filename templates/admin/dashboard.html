@@ -294,62 +294,76 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
 </head>
 
 <body>
 
 <!-- SIDEBAR -->
-<div class="sidebar">
+<div class="sidebar" id="appSidebar">
     <div class="logo">
         <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo">
-        <h2>Certificate Portal</h2>
+        <h2 class="brand-title"><span class="sidebar-title-text">Certificate Portal</span></h2>
+        <p class="brand-subtitle">Admin Panel</p>
     </div>
 
     <ul>
         <li class="active">
-            <a href="/admin"><i class="bi bi-grid-fill"></i> Dashboard</a>
+            <a href="/admin"><i class="bi bi-grid-fill"></i> <span class="menu-text">Dashboard</span></a>
         </li>
 
         <li>
-            <a href="#students"><i class="bi bi-people-fill"></i> Students</a>
+            <a href="#students"><i class="bi bi-people-fill"></i> <span class="menu-text">Students</span></a>
         </li>
 
         <li>
             <a href="{{ url_for('manage_hod') }}">
-                <i class="bi bi-person-badge-fill"></i> Manage HOD
+                <i class="bi bi-person-badge-fill"></i> <span class="menu-text">Manage HOD</span>
             </a>
         </li>
 
         <li>
-            <a href="#certificates"><i class="bi bi-award-fill"></i> Certificates</a>
+            <a href="#certificates"><i class="bi bi-award-fill"></i> <span class="menu-text">Certificates</span></a>
         </li>
 
         <li>
-            <a href="/leaderboard"><i class="bi bi-trophy-fill"></i> Leaderboard</a>
+            <a href="/leaderboard"><i class="bi bi-trophy-fill"></i> <span class="menu-text">Leaderboard</span></a>
         </li>
 
         <li>
-            <a href="/reports"><i class="bi bi-bar-chart-fill"></i> Reports</a>
+            <a href="/reports"><i class="bi bi-bar-chart-fill"></i> <span class="menu-text">Reports</span></a>
         </li>
 
         <li>
-            <a href="/logout"><i class="bi bi-box-arrow-right"></i> Logout</a>
+            <a href="/logout"><i class="bi bi-box-arrow-right"></i> <span class="menu-text">Logout</span></a>
         </li>
     </ul>
+
+    <button type="button" class="sidebar-toggle-btn" id="sidebarToggle" aria-label="Toggle sidebar" aria-expanded="true">
+        <i class="bi bi-layout-sidebar-inset"></i> <span class="menu-text">Collapse</span>
+    </button>
 </div>
 
 <!-- MAIN -->
 <div class="main">
 
     <div class="topbar">
-        <h2>Admin Dashboard</h2>
+        <div>
+            <h2>Admin Dashboard</h2>
+            <p>Welcome, <b>Administrator</b></p>
+        </div>
 
-        <div class="admin-box">
-            <img src="{{ url_for('static', filename='images/admin.png') }}" alt="Admin">
-            <div>
-                <h3>Administrator</h3>
-                <small>System Administrator</small>
+        <div class="top-icons">
+            <div class="admin-box">
+                <img src="{{ url_for('static', filename='images/admin.png') }}" alt="Admin">
+                <div>
+                    <h3>Administrator</h3>
+                    <small>System Administrator</small>
+                </div>
             </div>
+            <div class="icon-box"><i class="bi bi-bell-fill"></i></div>
+            <a href="/admin_profile" class="icon-box" title="Profile"><i class="bi bi-person-circle"></i></a>
         </div>
     </div>
 
@@ -364,23 +378,41 @@
         </div>
 
         <!-- STATISTICS -->
-        <div class="stats">
-            <div class="stat-card">
-                <i class="bi bi-people-fill"></i>
-                <h2>{{ total_students }}</h2>
-                <p>Total Students</p>
+        <div class="row mt-3 g-3 cards-row">
+            <div class="col-lg-3 col-md-6">
+                <div class="stat-card">
+                    <div class="icon students"><i class="bi bi-people-fill"></i></div>
+                    <h3>Total Students</h3>
+                    <h2>{{ total_students }}</h2>
+                    <p class="text-muted">Registered Students</p>
+                </div>
             </div>
 
-            <div class="stat-card">
-                <i class="bi bi-award-fill"></i>
-                <h2>{{ total_certificates }}</h2>
-                <p>Total Certificates</p>
+            <div class="col-lg-3 col-md-6">
+                <div class="stat-card">
+                    <div class="icon certificates"><i class="bi bi-award-fill"></i></div>
+                    <h3>Total Certificates</h3>
+                    <h2>{{ total_certificates }}</h2>
+                    <p class="text-muted">Uploaded Certificates</p>
+                </div>
             </div>
 
-            <div class="stat-card">
-                <i class="bi bi-bar-chart-fill"></i>
-                <h2>Reports</h2>
-                <p>Certificate Reports</p>
+            <div class="col-lg-3 col-md-6">
+                <div class="stat-card">
+                    <div class="icon department"><i class="bi bi-bar-chart-fill"></i></div>
+                    <h3>Reports</h3>
+                    <h2><a href="/reports" class="text-decoration-none" style="color:inherit;">View</a></h2>
+                    <p class="text-muted">Certificate Reports</p>
+                </div>
+            </div>
+
+            <div class="col-lg-3 col-md-6">
+                <div class="stat-card">
+                    <div class="icon progress"><i class="bi bi-building"></i></div>
+                    <h3>Departments</h3>
+                    <h2>{{ departments|length }}</h2>
+                    <p class="text-muted">Active Departments</p>
+                </div>
             </div>
         </div>
 
@@ -1133,5 +1165,6 @@ if (searchInput && downloadAllBtn) {
 }
 </script>
 
+<script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
 </body>
 </html>

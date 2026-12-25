@@ -1,10 +1,32 @@
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 
-uploads/
-credentials.json
-token.json
-key.json
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Environment / secrets
+.env
+.env.*
 config.json
-token.pickle
+credentials.json
+keys.json
 serviceAccountKey.json
+token.json
+token.pickle
+
+# App uploads / generated data
+uploads/
+
+# Logs
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

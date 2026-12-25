@@ -1,0 +1,262 @@
+/* Unified sidebar (all roles) */
+:root{
+  --sb-bg1:#0b6f45;
+  --sb-bg2:#169a62;
+  --sb-bg3:#0f7f53;
+  --sb-text:#ecfdf5;
+  --sb-muted:rgba(236,253,245,.78);
+  --sb-hover:rgba(255,255,255,.14);
+  --sb-active-bg:#f4fbf7;
+  --sb-active-text:#147a4f;
+  --sb-shadow:4px 0 18px rgba(0,0,0,.12);
+  --sb-width:220px;
+  --sb-collapsed:76px;
+  --sb-radius:12px;
+  --sb-transition:.25s ease;
+}
+
+.sidebar{
+  position:fixed !important;
+  top:0; left:0; bottom:0;
+  width:var(--sb-width) !important;
+  min-width:var(--sb-width) !important;
+  max-width:var(--sb-width) !important;
+  height:100vh !important;
+  background:linear-gradient(180deg,var(--sb-bg1) 0%, var(--sb-bg3) 45%, var(--sb-bg2) 100%) !important;
+  color:var(--sb-text) !important;
+  padding:18px 14px 14px !important;
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+  box-shadow:var(--sb-shadow) !important;
+  z-index:1000 !important;
+  font-family:'Poppins','Segoe UI',sans-serif !important;
+  transition:width var(--sb-transition), min-width var(--sb-transition), max-width var(--sb-transition), padding var(--sb-transition) !important;
+}
+.sidebar::-webkit-scrollbar{width:6px}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:10px}
+
+.sidebar .logo,
+.sidebar .sidebar-brand{
+  text-align:center;
+  padding:6px 6px 18px !important;
+  margin:0 0 14px !important;
+  border-bottom:1px solid rgba(255,255,255,.18);
+}
+.sidebar .logo img,
+.sidebar .logo-img{
+  width:64px !important; height:64px !important;
+  min-width:64px !important; min-height:64px !important;
+  max-width:64px !important; max-height:64px !important;
+  object-fit:contain !important;
+  border-radius:50% !important;
+  background:#fff !important;
+  padding:6px !important;
+  display:block !important;
+  margin:0 auto 10px !important;
+  border:3px solid rgba(255,255,255,.25) !important;
+  box-shadow:0 4px 10px rgba(0,0,0,.08);
+}
+.sidebar .logo h2,
+.sidebar .logo h3,
+.sidebar .sidebar-title,
+.sidebar .brand-title{
+  font-size:20px !important;
+  line-height:1.2 !important;
+  font-weight:700 !important;
+  color:#fff !important;
+  margin:0 !important;
+  letter-spacing:.2px;
+}
+.sidebar .logo p,
+.sidebar .logo small,
+.sidebar .brand-subtitle{
+  display:block;
+  font-size:11px !important;
+  color:var(--sb-muted) !important;
+  margin-top:6px !important;
+  line-height:1.35;
+}
+.sidebar .logo i{
+  font-size:40px;
+  color:#fff;
+  display:inline-block;
+  margin-bottom:6px;
+}
+
+/* profile block (tutor/hod pages that have it) */
+.sidebar .profile{
+  text-align:center;
+  padding:10px 8px 16px !important;
+  margin:0 0 10px !important;
+  border-bottom:1px solid rgba(255,255,255,.18);
+}
+.sidebar .profile .profile-img,
+.sidebar .profile-img{
+  width:72px !important; height:72px !important;
+  min-width:72px !important; min-height:72px !important;
+  max-width:72px !important; max-height:72px !important;
+  border-radius:50% !important;
+  object-fit:cover !important;
+  border:3px solid rgba(255,255,255,.9) !important;
+  background:#fff !important;
+  display:block !important;
+  margin:0 auto 10px !important;
+}
+.sidebar .profile h4{
+  font-size:14px !important;
+  font-weight:600 !important;
+  color:#fff !important;
+  margin:0 0 6px !important;
+}
+.sidebar .profile p{
+  font-size:11px !important;
+  color:var(--sb-muted) !important;
+  margin:6px 0 0 !important;
+}
+.sidebar .profile .badge{
+  font-size:10px !important;
+  padding:5px 10px !important;
+  border-radius:20px;
+}
+
+/* menu */
+.sidebar ul{
+  list-style:none !important;
+  padding:0 !important;
+  margin:10px 0 0 !important;
+}
+.sidebar ul li{
+  margin:6px 0 !important;
+  padding:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+}
+.sidebar ul li a,
+.sidebar > a{
+  display:flex !important;
+  align-items:center;
+  gap:12px;
+  padding:11px 14px !important;
+  color:#f2fff8 !important;
+  text-decoration:none !important;
+  border-radius:10px !important;
+  font-size:13px !important;
+  font-weight:500 !important;
+  line-height:1.25;
+  transition:background var(--sb-transition), color var(--sb-transition), transform var(--sb-transition), box-shadow var(--sb-transition);
+  white-space:nowrap;
+}
+.sidebar ul li a i,
+.sidebar > a i{
+  width:20px;
+  min-width:20px;
+  text-align:center;
+  font-size:16px !important;
+  margin-right:0 !important;
+  color:inherit;
+}
+.sidebar ul li a .menu-text,
+.sidebar > a .menu-text,
+.sidebar ul li a span{
+  display:inline-block;
+}
+.sidebar ul li a:hover,
+.sidebar > a:hover{
+  background:var(--sb-hover) !important;
+  color:#fff !important;
+  transform:translateX(2px);
+}
+.sidebar ul li.active > a,
+.sidebar ul li a.active,
+.sidebar > a.active{
+  background:var(--sb-active-bg) !important;
+  color:var(--sb-active-text) !important;
+  font-weight:700 !important;
+  box-shadow:0 4px 10px rgba(0,0,0,.08);
+}
+.sidebar ul li.active,
+.sidebar ul li:hover{
+  background:transparent !important;
+}
+
+/* collapse toggle */
+.sidebar-toggle-btn{
+  margin-top:14px;
+  width:100%;
+  border:1px solid rgba(255,255,255,.28);
+  background:rgba(255,255,255,.10);
+  color:#fff;
+  padding:10px 12px;
+  border-radius:10px;
+  font-size:13px;
+  font-weight:600;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  cursor:pointer;
+  transition:all var(--sb-transition);
+}
+.sidebar-toggle-btn:hover{background:rgba(255,255,255,.18)}
+.sidebar-toggle-btn i{font-size:16px; line-height:1}
+
+/* collapsed state */
+body.sidebar-collapsed .sidebar{
+  width:var(--sb-collapsed) !important;
+  min-width:var(--sb-collapsed) !important;
+  max-width:var(--sb-collapsed) !important;
+  padding:16px 10px !important;
+}
+body.sidebar-collapsed .sidebar .logo h2,
+body.sidebar-collapsed .sidebar .logo h3,
+body.sidebar-collapsed .sidebar .logo p,
+body.sidebar-collapsed .sidebar .logo small,
+body.sidebar-collapsed .sidebar .brand-subtitle,
+body.sidebar-collapsed .sidebar .profile h4,
+body.sidebar-collapsed .sidebar .profile p,
+body.sidebar-collapsed .sidebar .profile .badge,
+body.sidebar-collapsed .sidebar .menu-text,
+body.sidebar-collapsed .sidebar .sidebar-title-text,
+body.sidebar-collapsed .sidebar ul li a span,
+body.sidebar-collapsed .sidebar > a span{
+  display:none !important;
+}
+body.sidebar-collapsed .sidebar .logo{padding:4px 0 14px !important}
+body.sidebar-collapsed .sidebar .logo img,
+body.sidebar-collapsed .sidebar .logo-img{width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;max-width:44px !important;max-height:44px !important;padding:4px !important;margin-bottom:0 !important}
+body.sidebar-collapsed .sidebar .profile{padding:8px 0 12px !important}
+body.sidebar-collapsed .sidebar .profile .profile-img,
+body.sidebar-collapsed .sidebar .profile-img{width:42px !important;height:42px !important;min-width:42px !important;min-height:42px !important;max-width:42px !important;max-height:42px !important;margin-bottom:0 !important}
+body.sidebar-collapsed .sidebar ul li a,
+body.sidebar-collapsed .sidebar > a{justify-content:center;padding:11px 0 !important;gap:0}
+body.sidebar-collapsed .sidebar ul li a i,
+body.sidebar-collapsed .sidebar > a i{margin:0 !important;font-size:18px !important}
+body.sidebar-collapsed .sidebar-toggle-btn{padding:10px 0}
+body.sidebar-collapsed .sidebar-toggle-btn .menu-text{display:none !important}
+
+/* main content offsets for common layouts */
+.main,
+.main-content,
+.standalone-content{
+  transition:margin-left var(--sb-transition), width var(--sb-transition) !important;
+}
+body.sidebar-collapsed .main{
+  margin-left:var(--sb-collapsed) !important;
+  width:calc(100% - var(--sb-collapsed)) !important;
+}
+body.sidebar-collapsed .main-content{
+  margin-left:var(--sb-collapsed) !important;
+  width:calc(100% - var(--sb-collapsed)) !important;
+}
+body.sidebar-collapsed .standalone-content{
+  margin-left:var(--sb-collapsed) !important;
+}
+
+/* tutor dashboard used inline fixed layout */
+body.sidebar-collapsed .wrapper .main-content{margin-left:var(--sb-collapsed) !important;width:calc(100% - var(--sb-collapsed)) !important;}
+
+/* mobile: keep sidebar usable */
+@media (max-width: 768px){
+  body.sidebar-collapsed .main,
+  body.sidebar-collapsed .main-content{margin-left:var(--sb-collapsed) !important;width:calc(100% - var(--sb-collapsed)) !important;}
+}

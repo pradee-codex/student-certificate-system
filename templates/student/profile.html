@@ -15,6 +15,8 @@
     <!-- ICONS ONLY -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
           rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
 
     <style>
         /* =====================================
@@ -354,7 +356,7 @@
 
     <!-- SIDEBAR: SAME DESIGN FROM student.css -->
 
-    <div class="sidebar">
+    <div class="sidebar" id="appSidebar">
 
         <div class="logo">
 
@@ -362,7 +364,8 @@
                 src="{{ url_for('static', filename='images/logo.png') }}"
                 onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/default.png') }}'">
 
-            <h2>Certificate Portal</h2>
+            <h2 class="brand-title"><span class="sidebar-title-text">Certificate Portal</span></h2>
+            <p class="brand-subtitle">Student Portal</p>
 
         </div>
 
@@ -371,47 +374,50 @@
             <li>
                 <a href="/student">
                     <i class="bi bi-grid-fill"></i>
-                    Dashboard
+                    <span class="menu-text">Dashboard</span>
                 </a>
             </li>
 
             <li>
                 <a href="/student#upload">
                     <i class="bi bi-cloud-arrow-up-fill"></i>
-                    Upload Certificate
+                    <span class="menu-text">Upload Certificate</span>
                 </a>
             </li>
 
             <li>
                 <a href="/student#certificates">
                     <i class="bi bi-file-earmark-text-fill"></i>
-                    My Certificates
+                    <span class="menu-text">My Certificates</span>
                 </a>
             </li>
 
             <li>
                 <a href="/student#analytics">
                     <i class="bi bi-bar-chart-fill"></i>
-                    Analytics
+                    <span class="menu-text">Analytics</span>
                 </a>
             </li>
 
             <li class="active">
                 <a href="/student_profile">
                     <i class="bi bi-person-circle"></i>
-                    My Profile
+                    <span class="menu-text">My Profile</span>
                 </a>
             </li>
 
             <li>
                 <a href="/logout">
                     <i class="bi bi-box-arrow-right"></i>
-                    Logout
+                    <span class="menu-text">Logout</span>
                 </a>
             </li>
 
         </ul>
 
+        <button type="button" class="sidebar-toggle-btn" id="sidebarToggle" aria-label="Toggle sidebar" aria-expanded="true">
+            <i class="bi bi-layout-sidebar-inset"></i> <span class="menu-text">Collapse</span>
+        </button>
     </div>
 
 
@@ -665,5 +671,6 @@
 
     </div>
 
+<script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
 </body>
 </html>

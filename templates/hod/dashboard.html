@@ -263,6 +263,8 @@
     display: block;
 }
 </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
 </head>
 
 <body>
@@ -270,52 +272,55 @@
 <div class="wrapper">
 
     <!-- SIDEBAR - DO NOT REPLACE THIS DURING AJAX -->
-    <div class="sidebar">
+    <div class="sidebar" id="appSidebar">
 
         <div class="logo">
             <i class="bi bi-mortarboard-fill"></i>
-            <h3>HOD PANEL</h3>
-            <small>Department Management</small>
+            <h3 class="brand-title"><span class="sidebar-title-text">HOD PANEL</span></h3>
+            <small class="brand-subtitle">Department Management</small>
         </div>
 
         <ul>
             <li class="active">
                 <a href="/hod" data-page="dashboard">
-                    <i class="bi bi-grid-fill"></i> Dashboard
+                    <i class="bi bi-grid-fill"></i> <span class="menu-text">Dashboard</span>
                 </a>
             </li>
 
             <li>
                 <a href="/leaderboard" data-page="leaderboard">
-                    <i class="bi bi-trophy-fill"></i> Leaderboard
+                    <i class="bi bi-trophy-fill"></i> <span class="menu-text">Leaderboard</span>
                 </a>
             </li>
 
             <li>
                 <a href="/hod_reports" data-page="reports">
-                    <i class="bi bi-bar-chart-fill"></i> Reports
+                    <i class="bi bi-bar-chart-fill"></i> <span class="menu-text">Reports</span>
                 </a>
             </li>
 
             <li>
                 <a href="/manage_tutor" data-page="manage_tutor">
-                    <i class="bi bi-person-workspace"></i> Manage Tutors
+                    <i class="bi bi-person-workspace"></i> <span class="menu-text">Manage Tutors</span>
                 </a>
             </li>
 
             <li>
                 <a href="/hod_profile" data-page="profile">
-                    <i class="bi bi-person-circle"></i> My Profile
+                    <i class="bi bi-person-circle"></i> <span class="menu-text">My Profile</span>
                 </a>
             </li>
 
             <li>
                 <a href="/logout">
-                    <i class="bi bi-box-arrow-right"></i> Logout
+                    <i class="bi bi-box-arrow-right"></i> <span class="menu-text">Logout</span>
                 </a>
             </li>
         </ul>
 
+        <button type="button" class="sidebar-toggle-btn" id="sidebarToggle" aria-label="Toggle sidebar" aria-expanded="true">
+            <i class="bi bi-layout-sidebar-inset"></i> <span class="menu-text">Collapse</span>
+        </button>
     </div>
 
     <!-- RIGHT SIDE CONTENT -->
@@ -324,52 +329,51 @@
         <!-- TOPBAR -->
         <div class="topbar">
             <div>
-                <h2>Welcome, {{ hod[0] }}</h2>
-                <p>Head of Department Dashboard</p>
+                <h2>HOD Dashboard</h2>
+                <p>Welcome, <b>{{ hod[0] }}</b> &middot; Head of Department</p>
             </div>
-            <div class="profile"></div>
+            <div class="top-icons">
+                <div class="icon-box"><i class="bi bi-bell-fill"></i></div>
+                <a href="/hod_profile" class="icon-box" title="My Profile"><i class="bi bi-person-circle"></i></a>
+            </div>
         </div>
 
         <!-- DASHBOARD CARDS -->
-        <div class="row mt-4">
+        <div class="row mt-3 g-3 cards-row">
 
-            <div class="col-lg-3 col-md-6 mb-3">
-                <div class="card dashboard-card green">
-                    <div>
-                        <h5>Total Students</h5>
-                        <h1>{{ total_students }}</h1>
-                    </div>
-                    <i class="bi bi-people-fill"></i>
+            <div class="col-lg-3 col-md-6">
+                <div class="dashboard-card">
+                    <div class="icon students"><i class="bi bi-people-fill"></i></div>
+                    <h3>Total Students</h3>
+                    <h1>{{ total_students }}</h1>
+                    <p class="text-muted">Department Students</p>
                 </div>
             </div>
 
-            <div class="col-lg-3 col-md-6 mb-3">
-                <div class="card dashboard-card blue">
-                    <div>
-                        <h5>Total Certificates</h5>
-                        <h1>{{ total_certificates }}</h1>
-                    </div>
-                    <i class="bi bi-award-fill"></i>
+            <div class="col-lg-3 col-md-6">
+                <div class="dashboard-card">
+                    <div class="icon certificates"><i class="bi bi-award-fill"></i></div>
+                    <h3>Total Certificates</h3>
+                    <h1>{{ total_certificates }}</h1>
+                    <p class="text-muted">Uploaded Certificates</p>
                 </div>
             </div>
 
-            <div class="col-lg-3 col-md-6 mb-3">
-                <div class="card dashboard-card orange">
-                    <div>
-                        <h5>Total Tutors</h5>
-                        <h1>{{ total_tutors }}</h1>
-                    </div>
-                    <i class="bi bi-person-workspace"></i>
+            <div class="col-lg-3 col-md-6">
+                <div class="dashboard-card">
+                    <div class="icon department"><i class="bi bi-person-workspace"></i></div>
+                    <h3>Total Tutors</h3>
+                    <h1>{{ total_tutors }}</h1>
+                    <p class="text-muted">Assigned Tutors</p>
                 </div>
             </div>
 
-            <div class="col-lg-3 col-md-6 mb-3">
-                <div class="card dashboard-card purple">
-                    <div>
-                        <h5>Department</h5>
-                        <h1>{{ hod[1] }}</h1>
-                    </div>
-                    <i class="bi bi-building"></i>
+            <div class="col-lg-3 col-md-6">
+                <div class="dashboard-card">
+                    <div class="icon progress"><i class="bi bi-building"></i></div>
+                    <h3>Department</h3>
+                    <h1>{{ hod[1] }}</h1>
+                    <p class="text-muted">Academic Department</p>
                 </div>
             </div>
 
@@ -1716,5 +1720,6 @@ function initHodDashboard() {
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
+<script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
 </body>
 </html>

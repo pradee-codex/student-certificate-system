@@ -1,0 +1,381 @@
+/* =========================================================
+   SHARED APP UI - matches Tutor Dashboard layout/cards
+========================================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+.wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+.main,
+.main-content {
+    margin-left: 220px !important;
+    width: calc(100% - 220px) !important;
+    min-width: 0;
+    padding: 20px !important;
+    background: #eef2f7;
+}
+
+/* TOPBAR */
+.topbar {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 12px;
+    background: #fff !important;
+    padding: 14px 20px !important;
+    border-radius: 12px !important;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, .07) !important;
+    min-height: 0 !important;
+    flex-wrap: wrap;
+}
+.topbar h1,
+.topbar h2,
+.topbar h4 {
+    font-size: 22px !important;
+    font-weight: 600 !important;
+    color: #198754 !important;
+    margin: 0 0 3px !important;
+    line-height: 1.25 !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.topbar p,
+.topbar small,
+.topbar span {
+    font-size: 11px !important;
+    color: #6c757d !important;
+    margin: 0 !important;
+}
+
+/* TOP RIGHT PROFILE / ICONS */
+.top-icons,
+.topbar .top-icons {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin-left: auto;
+    flex-wrap: wrap;
+}
+.topbar .search input {
+    max-width: 260px;
+}
+.icon-box {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    background: #f5f5f5;
+    border-radius: 50% !important;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 15px;
+    color: #198754;
+    text-decoration: none;
+    border: 1px solid #e9ecef;
+    transition: .2s;
+}
+.icon-box:hover {
+    background: #e7f5ed;
+    color: #146c43;
+    border-color: #b7e1cd;
+}
+
+/* small profile info next to the top-right buttons */
+.topbar .admin-box,
+.topbar .user-box,
+.topbar .profile-section {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+.topbar .admin-box img,
+.topbar .user-box img,
+.topbar .profile-section img {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+    border-radius: 50% !important;
+    border: 2px solid #198754 !important;
+    object-fit: cover !important;
+}
+.topbar .admin-box h3,
+.topbar .user-box h3,
+.topbar .profile-section strong {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #065f46 !important;
+    margin: 0 !important;
+}
+.topbar .admin-box small,
+.topbar .user-box small,
+.topbar .profile-section small {
+    font-size: 10px !important;
+    color: #777 !important;
+}
+
+/* DASHBOARD CARDS (same as Tutor Dashboard) */
+.dashboard-card,
+.stat-card {
+    background: #fff !important;
+    padding: 18px !important;
+    margin: 0 !important;
+    border-radius: 13px !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .07) !important;
+    text-align: center !important;
+    transition: .3s;
+    display: block !important;
+    color: #222 !important;
+    height: 100%;
+    border: 0 !important;
+}
+.dashboard-card:hover,
+.stat-card:hover {
+    transform: translateY(-3px);
+}
+.icon,
+.stat-icon {
+    width: 55px;
+    height: 55px;
+    margin: 0 auto 10px !important;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 24px;
+    color: #fff;
+}
+.icon.students,
+.stat-icon.students,
+.icon.blue {
+    background: #2563eb;
+}
+.icon.certificates,
+.stat-icon.certificates,
+.icon.green {
+    background: #16a34a;
+}
+.icon.department,
+.stat-icon.department,
+.icon.orange {
+    background: #f59e0b;
+}
+.icon.progress,
+.stat-icon.progress,
+.icon.purple {
+    background: #7c3aed;
+}
+.stat-card .icon i,
+.dashboard-card .icon i {
+    color: #fff !important;
+    font-size: 24px !important;
+    opacity: 1 !important;
+    margin: 0 !important;
+}
+.dashboard-card h3,
+.dashboard-card h5,
+.stat-card h3,
+.stat-card h5 {
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    margin: 0 0 4px !important;
+    color: #222 !important;
+}
+.dashboard-card h1,
+.dashboard-card h2,
+.stat-card h1,
+.stat-card h2 {
+    font-size: 24px !important;
+    font-weight: 600 !important;
+    margin: 0 0 4px !important;
+    color: #222 !important;
+}
+.dashboard-card p,
+.stat-card p {
+    font-size: 10px !important;
+    margin: 0 !important;
+    color: #777 !important;
+}
+
+/* REPORT SUMMARY CARDS (same HOD/Tutor dashboard card theme) */
+.cards {
+    align-items: stretch;
+}
+.cards .card {
+    background: #fff !important;
+    padding: 18px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 13px !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .07) !important;
+    text-align: center !important;
+    color: #222 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0 !important;
+    height: 100%;
+    min-height: 0 !important;
+    transition: .3s !important;
+    overflow: hidden;
+    position: relative;
+}
+.cards .card:hover {
+    transform: translateY(-3px) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .07) !important;
+}
+.cards .card .icon {
+    width: 55px;
+    height: 55px;
+    min-width: 55px;
+    border-radius: 50% !important;
+    margin: 0 auto 10px !important;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #fff !important;
+}
+.cards .card .icon i {
+    color: #fff !important;
+    font-size: 24px !important;
+    opacity: 1 !important;
+    margin: 0 !important;
+    line-height: 1;
+}
+.cards .card h3,
+.cards .card h5,
+.cards .card h6 {
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    margin: 0 0 4px !important;
+    color: #222 !important;
+    line-height: 1.3;
+}
+.cards .card h1,
+.cards .card h2 {
+    font-size: 24px !important;
+    font-weight: 600 !important;
+    margin: 0 0 4px !important;
+    color: #222 !important;
+    line-height: 1.25;
+}
+.cards .card p {
+    font-size: 10px !important;
+    margin: 0 !important;
+    color: #777 !important;
+    font-weight: 400 !important;
+}
+
+/* STAT ROW (Manage Students 3-card grid) */
+.stats-row {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px !important;
+    margin: 16px 0 18px !important;
+}
+.stats-row > [class*="col-"] {
+    display: flex;
+    min-width: 0;
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: none !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+}
+.stats-row > [class*="col-"] > .stat-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100%;
+}
+
+/* equal-height, evenly aligned card rows (works with or without Bootstrap) */
+.cards-row {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px !important;
+    margin: 16px 0 18px !important;
+}
+.cards-row > [class*="col-"] {
+    display: flex;
+    min-width: 0;
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: none !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+}
+.cards-row > [class*="col-"] > .dashboard-card,
+.cards-row > [class*="col-"] > .stat-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100%;
+    display: block !important;
+}
+@media (max-width: 992px) {
+    .cards-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 576px) {
+    .cards-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+    .stats-row { grid-template-columns: 1fr; }
+}
+/* CONTENT CARD CONSISTENCY */
+.card,
+.explorer-card,
+.table-card,
+.student-search-card {
+    border-radius: 13px !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .07) !important;
+}
+
+/* COLLAPSED SIDEBAR OFFSET */
+body.sidebar-collapsed .main,
+body.sidebar-collapsed .main-content {
+    margin-left: 76px !important;
+    width: calc(100% - 76px) !important;
+}
+
+/* RESPONSIVE (matches Tutor Dashboard) */
+@media (max-width: 768px) {
+    .main,
+    .main-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+        padding: 12px !important;
+    }
+    body.sidebar-collapsed .main,
+    body.sidebar-collapsed .main-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
+    .topbar {
+        flex-direction: column !important;
+        gap: 10px !important;
+        align-items: flex-start !important;
+    }
+    .topbar h1,
+    .topbar h2,
+    .topbar h4 {
+        font-size: 20px !important;
+    }
+    .top-icons {
+        align-self: flex-end;
+        flex-wrap: wrap;
+    }
+    .topbar .search input {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+}
