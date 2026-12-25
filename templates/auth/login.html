@@ -1,419 +1,442 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Student Certificate Management System</title>
 
-
     <!-- Bootstrap -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
-
 
     <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
           rel="stylesheet">
 
-
-    <!-- Your CSS -->
+    <!-- Main CSS -->
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
 
-
     <style>
 
-        /* =================================
-           RESET
-        ================================= */
+        /* =========================================
+           GLOBAL
+        ========================================= */
 
         * {
             box-sizing: border-box;
         }
 
-        html,
-        body {
+        html, body {
             width: 100%;
-            height: 100%;
+            min-height: 100%;
             margin: 0;
             padding: 0;
         }
 
         body {
-            overflow: hidden;
+            overflow-x: hidden;
+            overflow-y: auto;
         }
 
 
-        /* =================================
+        /* =========================================
            LOGIN CONTAINER
-        ================================= */
+        ========================================= */
 
         .login-container {
             min-height: 100vh;
             width: 100%;
 
             display: flex;
-            align-items: center;
             justify-content: center;
+            align-items: center;
 
-            padding: 15px;
+            padding: 12px;
         }
 
 
-        /* =================================
+        /* =========================================
            LOGIN CARD
-        ================================= */
+        ========================================= */
 
         .login-card {
-            width: 100%;
-            max-width: 390px !important;
+            width: 100% !important;
+            max-width: 350px !important;
 
-            padding: 22px 28px !important;
+            padding: 16px 22px !important;
 
-            border-radius: 20px !important;
+            margin: auto !important;
 
-            margin: auto;
+            border-radius: 16px !important;
+
+            overflow: hidden !important;
         }
 
 
-        /* =================================
-           LOGO
-        ================================= */
+        /* =========================================
+           LOGO CONTAINER - PERFECT CIRCLE
+        ========================================= */
 
         .login-card .logo {
-            display: flex;
+            width: 65px !important;
+            height: 65px !important;
 
-            justify-content: center;
-            align-items: center;
+            min-width: 65px !important;
+            max-width: 65px !important;
 
-            margin-bottom: 8px !important;
-        }
+            margin: 0 auto 7px !important;
 
-        .login-card .logo img {
-            width: 75px !important;
-            height: 75px !important;
+            background: #ffffff !important;
 
             border-radius: 50% !important;
 
-            object-fit: contain;
+            display: flex !important;
 
-            background: #ffffff;
+            justify-content: center !important;
+            align-items: center !important;
 
-            padding: 4px;
+            overflow: hidden !important;
 
-            display: block;
+            box-shadow:
+                0 5px 15px rgba(0, 0, 0, 0.20);
         }
 
 
-        /* =================================
+        /* =========================================
+           LOGO IMAGE
+        ========================================= */
+
+        .login-card .logo img {
+            width: 52px !important;
+            height: 52px !important;
+
+            min-width: 52px !important;
+            max-width: 52px !important;
+
+            min-height: 52px !important;
+            max-height: 52px !important;
+
+            object-fit: contain !important;
+
+            display: block !important;
+
+            border-radius: 0 !important;
+
+            background: transparent !important;
+
+            padding: 0 !important;
+
+            margin: 0 !important;
+        }
+
+
+        /* =========================================
            TITLE
-        ================================= */
+        ========================================= */
 
         .login-card h2 {
-            font-size: 25px !important;
+            font-size: 21px !important;
 
-            line-height: 1.1;
+            line-height: 1.15 !important;
 
-            margin: 3px 0 2px !important;
+            font-weight: 700 !important;
 
-            font-weight: 700;
+            margin: 2px 0 !important;
+
+            text-align: center !important;
+
+            color: #ffffff !important;
         }
 
         .login-card h5 {
-            font-size: 18px !important;
+            font-size: 15px !important;
 
-            margin: 0 0 2px !important;
+            font-weight: 600 !important;
 
-            font-weight: 600;
+            margin: 0 !important;
+
+            text-align: center !important;
         }
 
         .login-card p {
-            font-size: 11px !important;
+            font-size: 10px !important;
 
-            margin-bottom: 13px !important;
+            margin: 3px 0 9px !important;
         }
 
 
-        /* =================================
+        /* =========================================
            FLASH MESSAGE
-        ================================= */
+        ========================================= */
 
         .login-card .alert {
             position: relative;
 
-            font-size: 11px !important;
+            font-size: 10px !important;
 
-            padding: 9px 38px 9px 12px !important;
+            padding: 7px 30px 7px 9px !important;
 
-            margin-bottom: 12px !important;
+            margin-bottom: 8px !important;
 
-            border-radius: 8px !important;
+            border-radius: 7px !important;
 
-            min-height: 40px;
+            min-height: 30px;
 
             display: flex;
 
             align-items: center;
         }
 
-
-        /* SUCCESS MESSAGE */
-
-        .login-card .alert-success {
-            background-color: #d1e7dd;
-
-            color: #0f5132;
-
-            border: 1px solid #badbcc;
-        }
-
-
-        /* ERROR MESSAGE */
-
-        .login-card .alert-danger {
-            background-color: #f8d7da;
-
-            color: #842029;
-
-            border: 1px solid #f5c2c7;
-        }
-
-
-        /* ALERT CLOSE BUTTON */
-
         .login-card .alert .btn-close {
+            width: 13px;
+            height: 13px;
+
+            padding: 2px;
+
             position: absolute;
 
-            right: 9px;
-
+            right: 7px;
             top: 50%;
 
             transform: translateY(-50%);
-
-            width: 18px;
-
-            height: 18px;
-
-            padding: 4px;
-
-            opacity: 0.8;
-        }
-
-        .login-card .alert .btn-close:hover {
-            opacity: 1;
         }
 
 
-        /* =================================
+        /* =========================================
            LABEL
-        ================================= */
+        ========================================= */
 
         .login-card .form-label {
-            font-size: 12px !important;
+            font-size: 11px !important;
 
-            font-weight: 600;
+            font-weight: 600 !important;
 
-            margin-bottom: 4px !important;
+            margin-bottom: 3px !important;
+
+            color: #ffffff !important;
         }
 
 
-        /* =================================
+        /* =========================================
            INPUT GROUP
-        ================================= */
+        ========================================= */
 
         .login-card .input-group {
-            height: 42px;
+            height: 37px !important;
+
+            margin-bottom: 0 !important;
         }
 
         .login-card .input-group-text {
-            width: 42px;
+            width: 35px !important;
+
+            min-width: 35px !important;
+
+            height: 37px !important;
 
             justify-content: center;
 
-            font-size: 14px;
+            font-size: 12px !important;
 
-            border-radius: 8px 0 0 8px !important;
+            padding: 4px !important;
+
+            border-radius: 7px 0 0 7px !important;
         }
 
         .login-card .form-control {
-            height: 42px !important;
+            height: 37px !important;
 
-            font-size: 12px !important;
+            font-size: 11px !important;
 
-            padding: 6px 10px !important;
+            padding: 5px 8px !important;
+
+            border-radius: 0 !important;
         }
 
         .login-card .input-group .btn {
-            height: 42px;
+            width: 35px !important;
 
-            width: 42px;
+            height: 37px !important;
 
-            padding: 0;
+            padding: 0 !important;
 
-            font-size: 14px;
+            font-size: 12px !important;
 
-            border-radius: 0 8px 8px 0 !important;
+            border-radius: 0 7px 7px 0 !important;
         }
 
 
-        /* =================================
+        /* =========================================
            FORM SPACING
-        ================================= */
+        ========================================= */
 
         .login-card .mb-3 {
-            margin-bottom: 10px !important;
+            margin-bottom: 8px !important;
         }
 
 
-        /* =================================
+        /* =========================================
            FORGOT PASSWORD
-        ================================= */
+        ========================================= */
 
         .login-card .text-end {
-            margin-bottom: 11px !important;
+            margin-bottom: 8px !important;
         }
 
         .login-card .text-end a {
-            font-size: 11px !important;
+            font-size: 10px !important;
 
-            font-weight: 500;
+            font-weight: 500 !important;
         }
 
 
-        /* =================================
+        /* =========================================
            LOGIN BUTTON
-        ================================= */
+        ========================================= */
 
         .login-card .login-btn {
-            height: 42px !important;
+            height: 37px !important;
 
-            padding: 6px 12px !important;
+            padding: 5px 10px !important;
 
-            border-radius: 8px !important;
+            border-radius: 7px !important;
 
-            font-size: 13px !important;
+            font-size: 12px !important;
 
-            font-weight: 600;
+            font-weight: 600 !important;
+
+            margin-top: 0 !important;
         }
 
 
-        /* =================================
-           HR
-        ================================= */
+        /* =========================================
+           GOOGLE BUTTON
+        ========================================= */
+
+        .login-card .google-btn {
+            width: 100% !important;
+
+            height: 37px !important;
+
+            border: 1px solid #ced4da !important;
+
+            background: #ffffff !important;
+
+            color: #333333 !important;
+
+            border-radius: 7px !important;
+
+            font-size: 11px !important;
+
+            font-weight: 600 !important;
+
+            display: flex !important;
+
+            justify-content: center !important;
+
+            align-items: center !important;
+
+            gap: 8px !important;
+
+            transition: 0.2s;
+
+            margin: 0 !important;
+        }
+
+        .login-card .google-btn:hover {
+            background: #f1f3f4 !important;
+
+            border-color: #adb5bd !important;
+        }
+
+        .login-card .google-btn:disabled {
+            opacity: 0.65;
+
+            cursor: not-allowed;
+        }
+
+        .login-card .google-icon {
+            width: 16px !important;
+
+            height: 16px !important;
+        }
+
+
+        /* =========================================
+           OR DIVIDER
+        ========================================= */
+
+        .login-card .divider {
+            margin: 8px 0 !important;
+
+            font-size: 10px !important;
+        }
+
+
+        /* =========================================
+           FOOTER
+        ========================================= */
 
         .login-card hr {
-            margin: 13px 0 9px !important;
+            margin: 9px 0 7px !important;
         }
-
-
-        /* =================================
-           FOOTER
-        ================================= */
 
         .login-card small {
             font-size: 8px !important;
 
-            line-height: 1.3;
+            line-height: 1.3 !important;
 
             display: block;
+
+            text-align: center;
         }
 
 
-        /* =================================
-           TABLET
-        ================================= */
-
-        @media (max-width: 768px) {
-
-            .login-container {
-                padding: 12px;
-            }
-
-            .login-card {
-                max-width: 360px !important;
-
-                padding: 20px 23px !important;
-
-                border-radius: 18px !important;
-            }
-
-            .login-card .logo img {
-                width: 68px !important;
-
-                height: 68px !important;
-            }
-
-            .login-card h2 {
-                font-size: 23px !important;
-            }
-
-            .login-card h5 {
-                font-size: 17px !important;
-            }
-        }
-
-
-        /* =================================
+        /* =========================================
            MOBILE
-        ================================= */
+        ========================================= */
 
         @media (max-width: 500px) {
 
-            .login-card {
-                max-width: 340px !important;
+            .login-container {
+                padding: 10px;
+            }
 
-                padding: 18px 20px !important;
+            .login-card {
+                max-width: 330px !important;
+
+                padding: 15px 18px !important;
+            }
+
+            .login-card .logo {
+                width: 60px !important;
+                height: 60px !important;
+
+                min-width: 60px !important;
+                max-width: 60px !important;
             }
 
             .login-card .logo img {
-                width: 62px !important;
+                width: 48px !important;
+                height: 48px !important;
 
-                height: 62px !important;
+                min-width: 48px !important;
+                max-width: 48px !important;
+
+                min-height: 48px !important;
+                max-height: 48px !important;
             }
 
             .login-card h2 {
-                font-size: 21px !important;
+                font-size: 19px !important;
             }
 
             .login-card h5 {
-                font-size: 16px !important;
-            }
-
-            .login-card p {
-                font-size: 10px !important;
-            }
-
-            .login-card .input-group {
-                height: 40px;
-            }
-
-            .login-card .input-group-text {
-                width: 40px;
-            }
-
-            .login-card .form-control {
-                height: 40px !important;
-            }
-
-            .login-card .input-group .btn {
-                height: 40px;
-
-                width: 40px;
-            }
-
-            .login-card .login-btn {
-                height: 40px !important;
-
-                font-size: 12px !important;
-            }
-
-            .login-card .alert {
-                font-size: 10px !important;
-
-                min-height: 38px;
+                font-size: 14px !important;
             }
         }
 
@@ -421,32 +444,23 @@
 
 </head>
 
-
 <body>
 
-
-    <!-- =================================
-         BACKGROUND
-    ================================== -->
+    <!-- BACKGROUND -->
 
     <div class="background"></div>
 
 
-    <!-- =================================
-         LOGIN CONTAINER
-    ================================== -->
+    <!-- LOGIN CONTAINER -->
 
     <div class="login-container">
 
         <div class="login-card">
 
 
-            <!-- =================================
-                 LOGO + TITLE
-            ================================== -->
+            <!-- LOGO + TITLE -->
 
             <div class="text-center">
-
 
                 <div class="logo">
 
@@ -456,28 +470,16 @@
 
                 </div>
 
+                <h2>Student Certificate</h2>
 
-                <h2>
-                    Student Certificate
-                </h2>
+                <h5>Management System</h5>
 
-
-                <h5>
-                    Management System
-                </h5>
-
-
-                <p class="text-muted">
-                    Secure Login Portal
-                </p>
-
+                <p class="text-muted">Secure Login Portal</p>
 
             </div>
 
 
-            <!-- =================================
-                 FLASH MESSAGE
-            ================================== -->
+            <!-- FLASH MESSAGE -->
 
             {% with messages = get_flashed_messages(with_categories=true) %}
 
@@ -485,8 +487,7 @@
 
                     {% for category, message in messages %}
 
-                        <div
-                            class="alert
+                        <div class="alert
                             {% if category == 'success' %}
                                 alert-success
                             {% else %}
@@ -507,7 +508,6 @@
 
                             {{ message }}
 
-
                             <button
                                 type="button"
                                 class="btn-close"
@@ -524,11 +524,9 @@
             {% endwith %}
 
 
-            <!-- =================================
-                 LOGIN FORM
-            ================================== -->
+            <!-- NORMAL LOGIN -->
 
-            <form action="/login" method="POST">
+            <form action="/login" method="POST" id="loginForm">
 
 
                 <!-- USERNAME -->
@@ -539,7 +537,6 @@
                         Username
                     </label>
 
-
                     <div class="input-group">
 
                         <span class="input-group-text">
@@ -547,7 +544,6 @@
                             <i class="bi bi-person-fill"></i>
 
                         </span>
-
 
                         <input
                             type="text"
@@ -569,16 +565,13 @@
                         Password
                     </label>
 
-
                     <div class="input-group">
-
 
                         <span class="input-group-text">
 
                             <i class="bi bi-lock-fill"></i>
 
                         </span>
-
 
                         <input
                             id="password"
@@ -588,28 +581,21 @@
                             placeholder="Enter Password"
                             required>
 
-
                         <button
                             class="btn btn-outline-secondary"
                             type="button"
                             onclick="togglePassword()">
 
-                            <i
-                                id="eye"
-                                class="bi bi-eye">
-                            </i>
+                            <i id="eye" class="bi bi-eye"></i>
 
                         </button>
-
 
                     </div>
 
                 </div>
 
 
-                <!-- =================================
-                     FORGOT PASSWORD
-                ================================== -->
+                <!-- FORGOT PASSWORD -->
 
                 <div class="text-end mb-3">
 
@@ -626,13 +612,12 @@
                 </div>
 
 
-                <!-- =================================
-                     LOGIN BUTTON
-                ================================== -->
+                <!-- LOGIN BUTTON -->
 
                 <button
                     type="submit"
-                    class="btn btn-primary login-btn w-100">
+                    class="btn btn-primary login-btn w-100"
+                    id="loginButton">
 
                     <i class="bi bi-box-arrow-in-right"></i>
 
@@ -640,16 +625,72 @@
 
                 </button>
 
-
             </form>
 
 
-            <!-- =================================
-                 FOOTER
-            ================================== -->
+            <!-- OR DIVIDER -->
+
+            <div class="text-center divider">
+
+                <span class="text-muted">OR</span>
+
+            </div>
+
+
+            <!-- GOOGLE LOGIN -->
+
+            <button
+                type="button"
+                class="google-btn"
+                id="googleLoginButton">
+
+                <svg
+                    class="google-icon"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 48 48">
+
+                    <path
+                        fill="#EA4335"
+                        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+
+                    <path
+                        fill="#4285F4"
+                        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.42 37.96 46.98 31.7 46.98 24.55z"/>
+
+                    <path
+                        fill="#FBBC05"
+                        d="M10.53 28.59A14.4 14.4 0 0 1 9.5 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/>
+
+                    <path
+                        fill="#34A853"
+                        d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48z"/>
+
+                </svg>
+
+                <span id="googleButtonText">
+                    Sign in with Google
+                </span>
+
+            </button>
+
+
+            <!-- COLLEGE DOMAIN MESSAGE -->
+
+            <div class="text-center mt-2">
+
+                <small class="text-muted"
+                       style="font-size:8px !important;">
+
+                    Only @sritcbe.ac.in college accounts are allowed
+
+                </small>
+
+            </div>
+
+
+            <!-- FOOTER -->
 
             <hr>
-
 
             <div class="text-center">
 
@@ -665,66 +706,51 @@
 
             </div>
 
-
         </div>
 
     </div>
 
 
-    <!-- =================================
-         BOOTSTRAP JS
-    ================================== -->
+    <!-- BOOTSTRAP JS -->
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
     </script>
 
 
-    <!-- =================================
-         PASSWORD TOGGLE
-    ================================== -->
+    <!-- PASSWORD TOGGLE + LOADING -->
 
     <script>
 
         function togglePassword() {
 
-            let password =
-                document.getElementById("password");
+            let password = document.getElementById("password");
 
-            let eye =
-                document.getElementById("eye");
-
+            let eye = document.getElementById("eye");
 
             if (password.type === "password") {
 
                 password.type = "text";
 
-                eye.className =
-                    "bi bi-eye-slash";
+                eye.className = "bi bi-eye-slash";
 
-            }
-
-            else {
+            } else {
 
                 password.type = "password";
 
-                eye.className =
-                    "bi bi-eye";
+                eye.className = "bi bi-eye";
 
             }
 
         }
 
 
-        /* =================================
-           LOGIN LOADING
-        ================================= */
+        // NORMAL LOGIN LOADING
 
-        document.querySelector("form").addEventListener(
+        document.getElementById("loginForm").addEventListener(
             "submit",
             function () {
 
-                let button =
-                    document.querySelector(".login-btn");
+                let button = document.getElementById("loginButton");
 
                 button.innerHTML =
                     '<span class="spinner-border spinner-border-sm me-1"></span> Logging in...';
@@ -735,20 +761,15 @@
         );
 
 
-        /* =================================
-           AUTO HIDE SUCCESS MESSAGE
-           AFTER 4 SECONDS
-        ================================= */
+        // AUTO HIDE FLASH MESSAGE
 
         setTimeout(function () {
 
-            let alert =
-                document.querySelector(".alert");
+            let alert = document.querySelector(".login-card .alert");
 
             if (alert) {
 
-                let bsAlert =
-                    bootstrap.Alert.getOrCreateInstance(alert);
+                let bsAlert = bootstrap.Alert.getOrCreateInstance(alert);
 
                 bsAlert.close();
 
@@ -758,6 +779,209 @@
 
     </script>
 
+
+    <!-- FIREBASE GOOGLE SIGN-IN -->
+
+    <script type="module">
+
+        import { initializeApp }
+            from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+
+        import {
+            getAuth,
+            GoogleAuthProvider,
+            signInWithPopup,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+
+        // FIREBASE CONFIGURATION
+
+        const firebaseConfig = {
+
+            apiKey: "AIzaSyBHFC28WjBOETf80N3K-LVy9o0DfYttyIU",
+
+            authDomain: "student-management-syste-6bb43.firebaseapp.com",
+
+            projectId: "student-management-syste-6bb43",
+
+            storageBucket: "student-management-syste-6bb43.firebasestorage.app",
+
+            messagingSenderId: "528474804480",
+
+            appId: "1:528474804480:web:0cb8d97d88176734a8a3e5",
+
+            measurementId: "G-P3D4YGPM88"
+
+        };
+
+
+        // INITIALIZE FIREBASE
+
+        const app = initializeApp(firebaseConfig);
+
+        const auth = getAuth(app);
+
+        const provider = new GoogleAuthProvider();
+
+
+        // COLLEGE ACCOUNT FILTER
+
+        provider.setCustomParameters({
+
+            hd: "sritcbe.ac.in",
+
+            prompt: "select_account"
+
+        });
+
+
+        // GOOGLE BUTTON
+
+        const googleButton =
+            document.getElementById("googleLoginButton");
+
+        const googleButtonText =
+            document.getElementById("googleButtonText");
+
+
+        googleButton.addEventListener("click", async function () {
+
+            googleButton.disabled = true;
+
+            googleButtonText.innerHTML =
+                '<span class="spinner-border spinner-border-sm me-1"></span> Signing in...';
+
+
+            try {
+
+                // OPEN GOOGLE LOGIN POPUP
+
+                const result = await signInWithPopup(auth, provider);
+
+                const user = result.user;
+
+                const email = (user.email || "").toLowerCase().trim();
+
+
+                // DOMAIN VALIDATION
+
+                if (!email.endsWith("@sritcbe.ac.in")) {
+
+                    await signOut(auth);
+
+                    alert(
+                        "Only @sritcbe.ac.in college email IDs are allowed."
+                    );
+
+                    return;
+
+                }
+
+
+                // EMAIL VERIFICATION
+
+                if (!user.emailVerified) {
+
+                    await signOut(auth);
+
+                    alert(
+                        "Please use a verified college Google account."
+                    );
+
+                    return;
+
+                }
+
+
+                // GET FIREBASE ID TOKEN
+
+                const idToken = await user.getIdToken();
+
+
+                // SEND TOKEN TO FLASK BACKEND
+
+                const response = await fetch("/google_login", {
+
+                    method: "POST",
+
+                    headers: {
+
+                        "Content-Type": "application/json"
+
+                    },
+
+                    body: JSON.stringify({
+
+                        id_token: idToken
+
+                    })
+
+                });
+
+
+                const data = await response.json();
+
+
+                // LOGIN SUCCESS
+
+                if (response.ok && data.success) {
+
+                    window.location.href = data.redirect;
+
+                } else {
+
+                    await signOut(auth);
+
+                    alert(
+                        data.message || "Google login failed."
+                    );
+
+                }
+
+            } catch (error) {
+
+                console.error("Google Sign-In Error:", error);
+
+
+                if (error.code === "auth/popup-closed-by-user") {
+
+                    alert(
+                        "Google login popup was closed."
+                    );
+
+                } else if (error.code === "auth/unauthorized-domain") {
+
+                    alert(
+                        "This domain is not authorized in Firebase."
+                    );
+
+                } else if (error.code === "auth/popup-blocked") {
+
+                    alert(
+                        "Popup blocked. Please allow popups for this site."
+                    );
+
+                } else {
+
+                    alert(
+                        "Google Sign-In failed. Please try again."
+                    );
+
+                }
+
+            } finally {
+
+                googleButton.disabled = false;
+
+                googleButtonText.textContent =
+                    "Sign in with Google";
+
+            }
+
+        });
+
+    </script>
 
 </body>
 

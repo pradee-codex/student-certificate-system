@@ -8,7 +8,8 @@ from flask import (
     g,
     send_from_directory,
     send_file,
-    url_for
+    url_for,
+    jsonify
 )
 
 from pymysql import connect as mysql_connect
@@ -19,6 +20,7 @@ from drive_service import upload_to_drive
 from firebase_config import db
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
+from firebase_admin import auth
 
 import os
 import re
@@ -491,6 +493,90 @@ def login():
         return redirect("/")
 
     return redirect("/")
+
+#------------------------------------------------
+
+@app.route("/google_login", methods=["POST"])
+def google_login():
+
+    try:
+        # Get Firebase ID token from frontend
+        id_token = request.json.get("id_token")
+
+        if not id_token:
+            return jsonify({
+                "success": False,
+                "message": "Google login token missing"
+            }), 400
+
+        # Verify token using Firebase Admin SDK
+        decoded_token = auth.verify_id_token(id_token)
+
+        email = decoded_token.get("email", "").lower().strip()
+        email_verified = decoded_token.get("email_verified", False)
+
+        # Allow only verified SRIT college emails
+        if not email_verified or not email.endswith("@sritcbe.ac.in"):
+            return jsonify({
+                "success": False,
+                "message": "Only verified @sritcbe.ac.in email IDs are allowed"
+            }), 403
+
+        # Find user in Firestore using email
+        users_ref = db.collection("users")
+
+        user_docs = users_ref.where(
+            "email", "==", email
+        ).limit(1).stream()
+
+        user_doc = next(user_docs, None)
+
+        if not user_doc:
+            return jsonify({
+                "success": False,
+                "message": "Your college email is not registered in SCMS"
+            }), 403
+
+        user_data = user_doc.to_dict()
+
+        role = str(user_data.get("role", "")).lower().strip()
+
+        # Admin is not allowed through Google Sign-In
+        if role not in ["student", "tutor", "hod"]:
+            return jsonify({
+                "success": False,
+                "message": "Google login is not allowed for this account"
+            }), 403
+
+        # Create Flask session
+        session["user_id"] = user_data.get("id", user_doc.id)
+        session["username"] = user_data.get("username")
+        session["role"] = role
+        session["profile_photo"] = user_data.get("profile_photo")
+
+        # Role-based dashboard
+        if role == "student":
+            dashboard = "/student"
+
+        elif role == "tutor":
+            dashboard = "/tutor"
+
+        elif role == "hod":
+            dashboard = "/hod"
+
+        return jsonify({
+            "success": True,
+            "redirect": dashboard
+        }), 200
+
+    except Exception as e:
+
+        print("Google Login Error:", str(e))
+
+        return jsonify({
+            "success": False,
+            "message": "Google login failed. Please try again."
+        }), 401
 
 
 # =====================================
