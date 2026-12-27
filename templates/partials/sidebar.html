@@ -1,0 +1,105 @@
+{% set role = session.get('role', 'student') %}
+{% set current_path = request.path %}
+
+<aside class="sidebar" id="sidebar">
+    <div class="logo">
+        <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="Logo">
+        <h4>Certificate Portal</h4>
+        <p>
+            {% if role == 'admin' %}Admin Portal
+            {% elif role == 'hod' %}HOD Portal
+            {% elif role == 'tutor' %}Tutor Portal
+            {% else %}Student Portal{% endif %}
+        </p>
+    </div>
+
+    <ul>
+        {% if role == 'admin' %}
+            <li class="{% if current_path == '/admin' %}active{% endif %}">
+                <a href="/admin"><i class="bi bi-speedometer2"></i><span class="menu-text">Dashboard</span></a>
+            </li>
+            <li>
+                <a href="/admin#students"><i class="bi bi-people-fill"></i><span class="menu-text">Students</span></a>
+            </li>
+            <li class="{% if current_path.startswith('/manage_hod') or current_path.startswith('/edit_hod') %}active{% endif %}">
+                <a href="/manage_hod"><i class="bi bi-person-badge"></i><span class="menu-text">Manage HOD</span></a>
+            </li>
+            <li>
+                <a href="/admin#certificates"><i class="bi bi-award-fill"></i><span class="menu-text">Certificates</span></a>
+            </li>
+            <li class="{% if current_path == '/leaderboard' %}active{% endif %}">
+                <a href="/leaderboard"><i class="bi bi-trophy"></i><span class="menu-text">Leaderboard</span></a>
+            </li>
+            <li class="{% if current_path == '/reports' %}active{% endif %}">
+                <a href="/reports"><i class="bi bi-file-earmark-bar-graph"></i><span class="menu-text">Reports</span></a>
+            </li>
+            <li>
+                <a href="/logout"><i class="bi bi-box-arrow-right"></i><span class="menu-text">Logout</span></a>
+            </li>
+        {% elif role == 'hod' %}
+            <li class="{% if current_path == '/hod' %}active{% endif %}">
+                <a href="/hod" data-page="dashboard"><i class="bi bi-speedometer2"></i><span class="menu-text">Dashboard</span></a>
+            </li>
+            <li class="{% if current_path == '/leaderboard' %}active{% endif %}">
+                <a href="/leaderboard" data-page="leaderboard"><i class="bi bi-trophy"></i><span class="menu-text">Leaderboard</span></a>
+            </li>
+            <li class="{% if current_path == '/hod_reports' %}active{% endif %}">
+                <a href="/hod_reports" data-page="reports"><i class="bi bi-file-earmark-bar-graph"></i><span class="menu-text">Reports</span></a>
+            </li>
+            <li class="{% if current_path.startswith('/manage_tutor') or current_path.startswith('/edit_tutor') %}active{% endif %}">
+                <a href="/manage_tutor" data-page="manage_tutor"><i class="bi bi-people"></i><span class="menu-text">Manage Tutors</span></a>
+            </li>
+            <li class="{% if current_path == '/hod_profile' %}active{% endif %}">
+                <a href="/hod_profile" data-page="profile"><i class="bi bi-person-circle"></i><span class="menu-text">My Profile</span></a>
+            </li>
+            <li>
+                <a href="/logout"><i class="bi bi-box-arrow-right"></i><span class="menu-text">Logout</span></a>
+            </li>
+        {% elif role == 'tutor' %}
+            <li class="{% if current_path == '/tutor' %}active{% endif %}">
+                <a href="/tutor"><i class="bi bi-speedometer2"></i><span class="menu-text">Dashboard</span></a>
+            </li>
+            <li class="{% if current_path.startswith('/manage_student') or current_path.startswith('/edit_student') %}active{% endif %}">
+                <a href="/manage_student"><i class="bi bi-people"></i><span class="menu-text">Students</span></a>
+            </li>
+            <li class="{% if current_path == '/leaderboard' %}active{% endif %}">
+                <a href="/leaderboard"><i class="bi bi-trophy"></i><span class="menu-text">Leaderboard</span></a>
+            </li>
+            <li class="{% if current_path == '/tutor_reports' %}active{% endif %}">
+                <a href="/tutor_reports"><i class="bi bi-file-earmark-bar-graph"></i><span class="menu-text">Reports</span></a>
+            </li>
+            <li class="{% if current_path == '/certificate_categories' %}active{% endif %}">
+                <a href="/certificate_categories"><i class="bi bi-tags"></i><span class="menu-text">Certificate Categories</span></a>
+            </li>
+            <li class="{% if current_path == '/tutor_profile' %}active{% endif %}">
+                <a href="/tutor_profile"><i class="bi bi-person-circle"></i><span class="menu-text">My Profile</span></a>
+            </li>
+            <li>
+                <a href="/logout"><i class="bi bi-box-arrow-right"></i><span class="menu-text">Logout</span></a>
+            </li>
+        {% else %}
+            <li class="{% if current_path == '/student' %}active{% endif %}">
+                <a href="/student"><i class="bi bi-speedometer2"></i><span class="menu-text">Dashboard</span></a>
+            </li>
+            <li>
+                <a href="/student#upload"><i class="bi bi-cloud-upload"></i><span class="menu-text">Upload Certificate</span></a>
+            </li>
+            <li>
+                <a href="/student#certificates"><i class="bi bi-folder2-open"></i><span class="menu-text">My Certificates</span></a>
+            </li>
+            <li>
+                <a href="/student#analytics"><i class="bi bi-bar-chart"></i><span class="menu-text">Analytics</span></a>
+            </li>
+            <li class="{% if current_path == '/student_profile' %}active{% endif %}">
+                <a href="/student_profile"><i class="bi bi-person-circle"></i><span class="menu-text">My Profile</span></a>
+            </li>
+            <li>
+                <a href="/logout"><i class="bi bi-box-arrow-right"></i><span class="menu-text">Logout</span></a>
+            </li>
+        {% endif %}
+    </ul>
+
+    <button type="button" class="sidebar-toggle-btn" id="sidebarToggle" aria-label="Toggle sidebar" aria-expanded="true">
+        <i class="bi bi-layout-sidebar-inset"></i> <span class="menu-text">Collapse</span>
+    </button>
+</aside>

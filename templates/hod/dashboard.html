@@ -267,61 +267,11 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
 </head>
 
-<body>
+<body class="role-hod">
 
 <div class="wrapper">
 
-    <!-- SIDEBAR - DO NOT REPLACE THIS DURING AJAX -->
-    <div class="sidebar" id="appSidebar">
-
-        <div class="logo">
-            <i class="bi bi-mortarboard-fill"></i>
-            <h3 class="brand-title"><span class="sidebar-title-text">HOD PANEL</span></h3>
-            <small class="brand-subtitle">Department Management</small>
-        </div>
-
-        <ul>
-            <li class="active">
-                <a href="/hod" data-page="dashboard">
-                    <i class="bi bi-grid-fill"></i> <span class="menu-text">Dashboard</span>
-                </a>
-            </li>
-
-            <li>
-                <a href="/leaderboard" data-page="leaderboard">
-                    <i class="bi bi-trophy-fill"></i> <span class="menu-text">Leaderboard</span>
-                </a>
-            </li>
-
-            <li>
-                <a href="/hod_reports" data-page="reports">
-                    <i class="bi bi-bar-chart-fill"></i> <span class="menu-text">Reports</span>
-                </a>
-            </li>
-
-            <li>
-                <a href="/manage_tutor" data-page="manage_tutor">
-                    <i class="bi bi-person-workspace"></i> <span class="menu-text">Manage Tutors</span>
-                </a>
-            </li>
-
-            <li>
-                <a href="/hod_profile" data-page="profile">
-                    <i class="bi bi-person-circle"></i> <span class="menu-text">My Profile</span>
-                </a>
-            </li>
-
-            <li>
-                <a href="/logout">
-                    <i class="bi bi-box-arrow-right"></i> <span class="menu-text">Logout</span>
-                </a>
-            </li>
-        </ul>
-
-        <button type="button" class="sidebar-toggle-btn" id="sidebarToggle" aria-label="Toggle sidebar" aria-expanded="true">
-            <i class="bi bi-layout-sidebar-inset"></i> <span class="menu-text">Collapse</span>
-        </button>
-    </div>
+    {% include 'partials/sidebar.html' %}
 
     <!-- RIGHT SIDE CONTENT -->
     <div class="main" id="mainContent">
@@ -1615,7 +1565,11 @@ function initHodDashboard() {
                 pageName
             );
 
-            const newContent = contentElement.innerHTML;
+            const newContent =
+                pageName === "leaderboard" &&
+                contentElement.classList.contains("leaderboard-content")
+                    ? contentElement.outerHTML
+                    : contentElement.innerHTML;
 
             // Right-side content மட்டும் replace ஆகும்.
             mainContent.innerHTML = newContent;

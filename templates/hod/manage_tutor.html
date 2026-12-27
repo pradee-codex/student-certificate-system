@@ -233,11 +233,17 @@
 
     </style>
 
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
 </head>
 
 
-<body>
+<body class="role-hod">
+
+<div class="wrapper">
+{% include 'partials/sidebar.html' %}
+
+<div class="main manage-tutor-content">
 
 <div class="container-fluid manage-tutor-container">
 
@@ -585,8 +591,15 @@
 
 </div>
 
+</div>
 
+</div>
+
+
+{% if request.args.get('partial') != '1' %}
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+{% endif %}
 
 </body>
 

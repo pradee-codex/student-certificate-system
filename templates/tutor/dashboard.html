@@ -163,53 +163,10 @@ footer small{font-size:9px}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
 </head>
 
-<body>
+<body class="role-tutor">
 <div class="wrapper">
 
-<!-- FIXED SIDEBAR -->
-<div class="sidebar" id="appSidebar">
-
-
-    <div class="profile">
-        {% if tutor[4] %}
-        <img src="{{ url_for('static', filename='uploads/profile/' ~ tutor[4]) }}" class="profile-img" onerror="this.src='{{ url_for('static', filename='uploads/profile/default.png') }}';">
-        {% else %}
-        <img src="{{ url_for('static', filename='uploads/profile/default.png') }}" class="profile-img">
-        {% endif %}
-
-        <h4>{{ tutor[0] }}</h4>
-        <span class="badge bg-light text-success">Tutor</span>
-        <p>{{ tutor[1] }}</p>
-    </div>
-
-    <ul>
-        <li class="active">
-            <a href="/tutor"><i class="bi bi-speedometer2"></i> <span class="menu-text">Dashboard</span></a>
-        </li>
-        <li>
-            <a href="/manage_student"><i class="bi bi-people-fill"></i> <span class="menu-text">Students</span></a>
-        </li>
-        <li>
-            <a href="/leaderboard"><i class="bi bi-trophy-fill"></i> <span class="menu-text">Leaderboard</span></a>
-        </li>
-        <li>
-            <a href="/tutor_reports"><i class="bi bi-bar-chart-fill"></i> <span class="menu-text">Reports</span></a>
-        </li>
-        <li>
-            <a href="/certificate_categories"><i class="bi bi-grid-fill"></i> <span class="menu-text">Categories</span></a>
-        </li>
-        <li>
-            <a href="/tutor_profile"><i class="bi bi-person-circle"></i> <span class="menu-text">Profile</span></a>
-        </li>
-        <li>
-            <a href="/logout"><i class="bi bi-box-arrow-right"></i> <span class="menu-text">Logout</span></a>
-        </li>
-    </ul>
-
-    <button type="button" class="sidebar-toggle-btn" id="sidebarToggle" aria-label="Toggle sidebar" aria-expanded="true">
-        <i class="bi bi-layout-sidebar-inset"></i> <span class="menu-text">Collapse</span>
-    </button>
-</div>
+{% include 'partials/sidebar.html' %}
 
 <!-- MAIN CONTENT -->
 <div class="main-content" id="mainContent">

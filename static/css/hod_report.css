@@ -1169,3 +1169,66 @@ body {
     }
 
 }
+
+/* =====================================================
+   SHARED LAYOUT GUARDS
+   Keep sidebar / main / topbar consistent with all pages
+   ===================================================== */
+
+body .sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: var(--sb-width, 220px) !important;
+    min-width: var(--sb-width, 220px) !important;
+    max-width: var(--sb-width, 220px) !important;
+    height: 100vh !important;
+    padding: 18px 14px 14px !important;
+    background: linear-gradient(
+        180deg,
+        var(--sb-bg1, #0b6f45) 0%,
+        var(--sb-bg3, #0f7f53) 45%,
+        var(--sb-bg2, #169a62) 100%
+    ) !important;
+    z-index: 1000 !important;
+}
+
+body .sidebar .logo p,
+body .sidebar .logo small {
+    display: block !important;
+}
+
+body .main-content {
+    margin-left: 220px !important;
+    width: calc(100% - 220px) !important;
+    min-width: 0 !important;
+    padding: 20px !important;
+}
+
+body .topbar {
+    background: #fff !important;
+    border: 0 !important;
+    min-height: 0 !important;
+    padding: 14px 20px !important;
+    border-radius: 12px !important;
+    margin-bottom: 20px !important;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, .07) !important;
+    overflow: visible !important;
+}
+
+body .topbar::before,
+body .topbar::after {
+    display: none !important;
+}
+
+body.sidebar-collapsed .sidebar {
+    width: var(--sb-collapsed, 76px) !important;
+    min-width: var(--sb-collapsed, 76px) !important;
+    max-width: var(--sb-collapsed, 76px) !important;
+    padding: 16px 10px !important;
+}
+
+body.sidebar-collapsed .main-content {
+    margin-left: var(--sb-collapsed, 76px) !important;
+    width: calc(100% - var(--sb-collapsed, 76px)) !important;
+}

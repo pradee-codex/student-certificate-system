@@ -1,0 +1,130 @@
+<div class="leaderboard-content">
+    <div class="topbar">
+        <div>
+            <h4><i class="bi bi-trophy-fill"></i> Leaderboard</h4>
+            {% if tutor is defined and tutor %}
+                <p>Student performance ranking in your department</p>
+            {% elif session.get('role') == 'hod' %}
+                <p>Student performance ranking</p>
+            {% else %}
+                <p>Overall student performance ranking</p>
+            {% endif %}
+        </div>
+        <div class="profile-section">
+            <i class="bi bi-person-circle"></i>
+            <span>{{ session.get('username', 'User') }}</span>
+            <small>{{ session.get('role', '')|capitalize }}</small>
+        </div>
+    </div>
+
+    <div class="table-card">
+        <div class="page-heading">
+            <div class="d-flex align-items-center gap-3">
+                <div class="trophy-icon"><i class="bi bi-trophy-fill"></i></div>
+                <div>
+                    <h3>Student Rankings</h3>
+                    <p>Ranked by total points and certificates</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="filter-row">
+            <div class="search-box">
+                <input type="text" id="searchInput" class="form-control" placeholder="Search student name or register number...">
+            </div>
+            <div class="department-box">
+                <select id="departmentFilter" class="form-select">
+                    <option value="">All Departments</option>
+                    {% for department in departments %}
+                        <option value="{{ department|lower }}">{{ department }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="leaderboardTable">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Student Name</th>
+                        <th>Register No</th>
+                        <th>Department</th>
+                        <th>Year</th>
+                        <th>Certificates</th>
+                        <th>Total Points</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if students %}
+                        {% for student in students %}
+                            <tr data-department="{{ student.department|default('', true)|lower }}">
+                                <td>
+                                    {% if student.rank == 1 %}
+                                        <span class="rank-badge rank-first"><i class="bi bi-trophy-fill"></i></span>
+                                    {% elif student.rank == 2 %}
+                                        <span class="rank-badge rank-second">{{ student.rank }}</span>
+                                    {% elif student.rank == 3 %}
+                                        <span class="rank-badge rank-third">{{ student.rank }}</span>
+                                    {% else %}
+                                        <span class="rank-badge">{{ student.rank }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="student-name">{{ student.student_name }}</td>
+                                <td>{{ student.register_no }}</td>
+                                <td>{{ student.department or '-' }}</td>
+                                <td>{{ student.year or '-' }}</td>
+                                <td>
+                                    <span class="certificate-count">
+                                        <i class="bi bi-patch-check-fill"></i> {{ student.total_certificates }}
+                                    </span>
+                                </td>
+                                <td class="points">{{ student.total_points }}</td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="empty-message">
+                                <i class="bi bi-inbox"></i> No student records found
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="footer">
+        <small>Certificate Portal &copy; 2026</small>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const searchInput = document.getElementById('searchInput');
+        const departmentFilter = document.getElementById('departmentFilter');
+        const table = document.getElementById('leaderboardTable');
+
+        if (!table) return;
+
+        function filterLeaderboard() {
+            const searchValue = (searchInput ? searchInput.value : '').toLowerCase().trim();
+            const departmentValue = departmentFilter ? departmentFilter.value.toLowerCase().trim() : '';
+            const rows = table.querySelectorAll('tbody tr[data-department]');
+
+            rows.forEach(row => {
+                const nameCell = row.querySelector('.student-name');
+                const nameText = nameCell ? nameCell.textContent.toLowerCase() : '';
+                const registerText = (row.cells[2] ? row.cells[2].textContent.toLowerCase() : '');
+                const rowDepartment = (row.dataset.department || '').toLowerCase();
+
+                const matchesSearch = !searchValue || nameText.includes(searchValue) || registerText.includes(searchValue);
+                const matchesDepartment = !departmentValue || rowDepartment === departmentValue;
+                row.style.display = matchesSearch && matchesDepartment ? '' : 'none';
+            });
+        }
+
+        if (searchInput) searchInput.addEventListener('input', filterLeaderboard);
+        if (departmentFilter) departmentFilter.addEventListener('change', filterLeaderboard);
+    })();
+</script>
