@@ -1,5 +1,11 @@
 /* Unified sidebar (all roles) */
 :root{
+  --role-accent:#198754;
+  --role-accent-dark:#146c43;
+  --role-accent-soft:#ecfdf5;
+  --role-accent-soft-2:#d1fae5;
+  --role-accent-ring:rgba(25,135,84,.16);
+  --role-gradient:linear-gradient(135deg,#198754,#16a34a);
   --sb-bg1:#0b6f45;
   --sb-bg2:#169a62;
   --sb-bg3:#0f7f53;
@@ -13,6 +19,62 @@
   --sb-collapsed:76px;
   --sb-radius:12px;
   --sb-transition:.25s ease;
+}
+
+body.role-hod{
+  --role-accent:#198754;
+  --role-accent-dark:#146c43;
+  --role-accent-soft:#ecfdf5;
+  --role-accent-soft-2:#d1fae5;
+  --role-accent-ring:rgba(25,135,84,.16);
+  --role-gradient:linear-gradient(135deg,#198754,#16a34a);
+  --sb-bg1:#0b6f45;
+  --sb-bg2:#169a62;
+  --sb-bg3:#0f7f53;
+  --sb-active-bg:#f4fbf7;
+  --sb-active-text:#147a4f;
+}
+
+body.role-admin{
+  --role-accent:#2563eb;
+  --role-accent-dark:#1d4ed8;
+  --role-accent-soft:#eff6ff;
+  --role-accent-soft-2:#dbeafe;
+  --role-accent-ring:rgba(37,99,235,.16);
+  --role-gradient:linear-gradient(135deg,#2563eb,#3b82f6);
+  --sb-bg1:#1e3a8a;
+  --sb-bg2:#3b82f6;
+  --sb-bg3:#1d4ed8;
+  --sb-active-bg:#f8fbff;
+  --sb-active-text:#1d4ed8;
+}
+
+body.role-tutor{
+  --role-accent:#7c3aed;
+  --role-accent-dark:#6d28d9;
+  --role-accent-soft:#f5f3ff;
+  --role-accent-soft-2:#ede9fe;
+  --role-accent-ring:rgba(124,58,237,.16);
+  --role-gradient:linear-gradient(135deg,#7c3aed,#8b5cf6);
+  --sb-bg1:#4c1d95;
+  --sb-bg2:#8b5cf6;
+  --sb-bg3:#6d28d9;
+  --sb-active-bg:#faf8ff;
+  --sb-active-text:#6d28d9;
+}
+
+body.role-student{
+  --role-accent:#0d9488;
+  --role-accent-dark:#0f766e;
+  --role-accent-soft:#f0fdfa;
+  --role-accent-soft-2:#ccfbf1;
+  --role-accent-ring:rgba(13,148,136,.16);
+  --role-gradient:linear-gradient(135deg,#0d9488,#14b8a6);
+  --sb-bg1:#115e59;
+  --sb-bg2:#14b8a6;
+  --sb-bg3:#0f766e;
+  --sb-active-bg:#f2fdfb;
+  --sb-active-text:#0f766e;
 }
 
 .sidebar{
@@ -58,6 +120,7 @@
 }
 .sidebar .logo h2,
 .sidebar .logo h3,
+.sidebar .logo h4,
 .sidebar .sidebar-title,
 .sidebar .brand-title{
   font-size:20px !important;
@@ -209,6 +272,7 @@ body.sidebar-collapsed .sidebar{
 }
 body.sidebar-collapsed .sidebar .logo h2,
 body.sidebar-collapsed .sidebar .logo h3,
+body.sidebar-collapsed .sidebar .logo h4,
 body.sidebar-collapsed .sidebar .logo p,
 body.sidebar-collapsed .sidebar .logo small,
 body.sidebar-collapsed .sidebar .brand-subtitle,

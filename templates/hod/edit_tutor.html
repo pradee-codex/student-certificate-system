@@ -17,14 +17,23 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
           rel="stylesheet">
 
+    <!-- CSS -->
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/ui.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/sidebar.css') }}">
 
     <style>
 
         body {
             background: #eef3f7;
             font-family: 'Poppins', sans-serif;
+        }
+
+        .edit-tutor-container {
+            max-width: 1100px;
+            margin: 35px auto !important;
         }
 
         .card {
@@ -83,8 +92,9 @@
 
         @media (max-width: 576px) {
 
-            .container {
+            .edit-tutor-container {
                 margin-top: 25px !important;
+                padding: 0 10px;
             }
 
             .card-header {
@@ -108,226 +118,231 @@
 
 </head>
 
-<body>
+<body class="role-hod">
 
-<div class="container mt-5 mb-5">
+<div class="wrapper">
 
-    <div class="card">
+    {% include 'partials/sidebar.html' %}
 
-        <!-- HEADER -->
+    <div class="main">
 
-        <div class="card-header">
+        <!-- MAIN CONTAINER -->
 
-            <i class="bi bi-pencil-square"></i>
+        <div class="container-fluid edit-tutor-container">
 
-            Edit Tutor
+            <div class="card">
 
-        </div>
+                <!-- HEADER -->
 
-        <!-- BODY -->
+                <div class="card-header">
 
-        <div class="card-body p-4">
-
-            <!-- EDIT FORM -->
-
-            <form method="POST">
-
-                <div class="row">
-
-                    <!-- TUTOR NAME -->
-
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">
-                            Tutor Name
-                        </label>
-
-                        <input
-                            type="text"
-                            name="tutor_name"
-                            class="form-control"
-                            value="{{ tutor[0] }}"
-                            required>
-
-                    </div>
-
-                    <!-- DEPARTMENT -->
-
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">
-                            Department
-                        </label>
-
-                        <input
-                            type="text"
-                            name="department"
-                            class="form-control"
-                            value="{{ tutor[1] }}"
-                            required>
-
-                    </div>
-
-                    <!-- BATCH: TYPE + DROPDOWN -->
-
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">
-                            Batch
-                        </label>
-
-                        <input
-                            type="text"
-                            name="batch"
-                            class="form-control"
-                            list="batchOptions"
-                            value="{{ tutor[2] }}"
-                            placeholder="Select or type Batch"
-                            autocomplete="off"
-                            required>
-
-                        <datalist id="batchOptions">
-
-                            <option value="2025-2029">
-                            <option value="2026-2030">
-                            <option value="2027-2031">
-                            <option value="2028-2032">
-                            <option value="2029-2033">
-
-                        </datalist>
-
-                    </div>
-
-                    <!-- SECTION -->
-
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">
-                            Section
-                        </label>
-
-                        <select
-                            name="section"
-                            class="form-select"
-                            required>
-
-                            <option
-                                value=""
-                                {% if not tutor[3] %}selected{% endif %}>
-                                Select Section
-                            </option>
-
-                            <option
-                                value="A"
-                                {% if tutor[3]|string == "A" %}selected{% endif %}>
-                                A
-                            </option>
-
-                            <option
-                                value="B"
-                                {% if tutor[3]|string == "B" %}selected{% endif %}>
-                                B
-                            </option>
-
-                            <option
-                                value="C"
-                                {% if tutor[3]|string == "C" %}selected{% endif %}>
-                                C
-                            </option>
-
-                        </select>
-
-                    </div>
-
-                    <!-- EMAIL -->
-
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">
-                            Email
-                        </label>
-
-                        <input
-                            type="email"
-                            name="email"
-                            class="form-control"
-                            value="{{ tutor[4] }}"
-                            required>
-
-                    </div>
-
-                    <!-- USERNAME -->
-
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">
-                            Username
-                        </label>
-
-                        <input
-                            type="text"
-                            name="username"
-                            class="form-control"
-                            value="{{ tutor[5] }}"
-                            required>
-
-                    </div>
-
-                    <!-- PASSWORD -->
-
-                    <div class="col-md-12 mb-4">
-
-                        <label class="form-label">
-
-                            Password
-
-                            <small class="text-muted">
-                                (Leave blank if no change)
-                            </small>
-
-                        </label>
-
-                        <input
-                            type="password"
-                            name="password"
-                            class="form-control"
-                            placeholder="Enter new password">
-
-                    </div>
+                    <i class="bi bi-pencil-square"></i>
+                    Edit Tutor
 
                 </div>
 
-                <!-- BUTTONS -->
+                <!-- BODY -->
 
-                <div class="text-center">
+                <div class="card-body p-4">
 
-                    <!-- UPDATE -->
+                    <!-- EDIT FORM -->
 
-                    <button
-                        type="submit"
-                        class="btn btn-success">
+                    <form method="POST">
 
-                        <i class="bi bi-check-circle-fill"></i>
+                        <div class="row">
 
-                        Update Tutor
+                            <!-- TUTOR NAME -->
 
-                    </button>
+                            <div class="col-md-6 mb-3">
 
-                    <!-- BACK -->
+                                <label class="form-label">
+                                    Tutor Name
+                                </label>
 
-                    <a
-                        href="{{ url_for('manage_tutor') }}"
-                        class="btn btn-secondary ms-2">
+                                <input
+                                    type="text"
+                                    name="tutor_name"
+                                    class="form-control"
+                                    value="{{ tutor[0] }}"
+                                    required>
 
-                        <i class="bi bi-arrow-left-circle-fill"></i>
+                            </div>
 
-                        Back
+                            <!-- DEPARTMENT -->
 
-                    </a>
+                            <div class="col-md-6 mb-3">
+
+                                <label class="form-label">
+                                    Department
+                                </label>
+
+                                <input
+                                    type="text"
+                                    name="department"
+                                    class="form-control"
+                                    value="{{ tutor[1] }}"
+                                    required>
+
+                            </div>
+
+                            <!-- BATCH -->
+
+                            <div class="col-md-6 mb-3">
+
+                                <label class="form-label">
+                                    Batch
+                                </label>
+
+                                <input
+                                    type="text"
+                                    name="batch"
+                                    class="form-control"
+                                    list="batchOptions"
+                                    value="{{ tutor[2] }}"
+                                    placeholder="Select or type Batch"
+                                    autocomplete="off"
+                                    required>
+
+                                <datalist id="batchOptions">
+
+                                    <option value="2025-2029">
+                                    <option value="2026-2030">
+                                    <option value="2027-2031">
+                                    <option value="2028-2032">
+                                    <option value="2029-2033">
+
+                                </datalist>
+
+                            </div>
+
+                            <!-- SECTION -->
+
+                            <div class="col-md-6 mb-3">
+
+                                <label class="form-label">
+                                    Section
+                                </label>
+
+                                <select
+                                    name="section"
+                                    class="form-select"
+                                    required>
+
+                                    <option
+                                        value=""
+                                        {% if not tutor[3] %}selected{% endif %}>
+                                        Select Section
+                                    </option>
+
+                                    <option
+                                        value="A"
+                                        {% if tutor[3]|string == "A" %}selected{% endif %}>
+                                        A
+                                    </option>
+
+                                    <option
+                                        value="B"
+                                        {% if tutor[3]|string == "B" %}selected{% endif %}>
+                                        B
+                                    </option>
+
+                                    <option
+                                        value="C"
+                                        {% if tutor[3]|string == "C" %}selected{% endif %}>
+                                        C
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <!-- EMAIL -->
+
+                            <div class="col-md-6 mb-3">
+
+                                <label class="form-label">
+                                    Email
+                                </label>
+
+                                <input
+                                    type="email"
+                                    name="email"
+                                    class="form-control"
+                                    value="{{ tutor[4] }}"
+                                    required>
+
+                            </div>
+
+                            <!-- USERNAME -->
+
+                            <div class="col-md-6 mb-3">
+
+                                <label class="form-label">
+                                    Username
+                                </label>
+
+                                <input
+                                    type="text"
+                                    name="username"
+                                    class="form-control"
+                                    value="{{ tutor[5] }}"
+                                    required>
+
+                            </div>
+
+                            <!-- PASSWORD -->
+
+                            <div class="col-md-12 mb-4">
+
+                                <label class="form-label">
+
+                                    Password
+
+                                    <small class="text-muted">
+                                        (Leave blank if no change)
+                                    </small>
+
+                                </label>
+
+                                <input
+                                    type="password"
+                                    name="password"
+                                    class="form-control"
+                                    placeholder="Enter new password">
+
+                            </div>
+
+                        </div>
+
+                        <!-- BUTTONS -->
+
+                        <div class="text-center">
+
+                            <button
+                                type="submit"
+                                class="btn btn-success">
+
+                                <i class="bi bi-check-circle-fill"></i>
+                                Update Tutor
+
+                            </button>
+
+                            <a
+                                href="{{ url_for('manage_tutor') }}"
+                                class="btn btn-secondary ms-2">
+
+                                <i class="bi bi-arrow-left-circle-fill"></i>
+                                Back
+
+                            </a>
+
+                        </div>
+
+                    </form>
 
                 </div>
 
-            </form>
+            </div>
 
         </div>
 
@@ -337,8 +352,9 @@
 
 <!-- Bootstrap JS -->
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
-</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
 
 </body>
 

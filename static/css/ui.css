@@ -6,18 +6,24 @@
     box-sizing: border-box;
 }
 
+body {
+    background: #eef2f7 !important;
+}
+
 .wrapper {
     display: flex;
     min-height: 100vh;
 }
 
 .main,
-.main-content {
+.main-content,
+.standalone-content {
     margin-left: 220px !important;
     width: calc(100% - 220px) !important;
     min-width: 0;
+    min-height: 100vh;
     padding: 20px !important;
-    background: #eef2f7;
+    background: #eef2f7 !important;
 }
 
 /* TOPBAR */
@@ -31,14 +37,22 @@
     border-radius: 12px !important;
     box-shadow: 0 5px 18px rgba(0, 0, 0, .07) !important;
     min-height: 0 !important;
+    margin-bottom: 20px !important;
+    border: 0 !important;
     flex-wrap: wrap;
+    overflow: visible !important;
+}
+.topbar::before,
+.topbar::after {
+    display: none !important;
 }
 .topbar h1,
 .topbar h2,
-.topbar h4 {
+.topbar h4,
+.topbar h5 {
     font-size: 22px !important;
     font-weight: 600 !important;
-    color: #198754 !important;
+    color: var(--role-accent) !important;
     margin: 0 0 3px !important;
     line-height: 1.25 !important;
     display: flex;
@@ -51,6 +65,17 @@
     font-size: 11px !important;
     color: #6c757d !important;
     margin: 0 !important;
+}
+.topbar .role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px !important;
+    border-radius: 20px !important;
+    background: var(--role-accent-soft) !important;
+    color: var(--role-accent) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
 }
 
 /* TOP RIGHT PROFILE / ICONS */
@@ -75,15 +100,15 @@
     justify-content: center;
     align-items: center;
     font-size: 15px;
-    color: #198754;
+    color: var(--role-accent);
     text-decoration: none;
     border: 1px solid #e9ecef;
     transition: .2s;
 }
 .icon-box:hover {
-    background: #e7f5ed;
-    color: #146c43;
-    border-color: #b7e1cd;
+    background: var(--role-accent-soft);
+    color: var(--role-accent-dark);
+    border-color: var(--role-accent-soft-2);
 }
 
 /* small profile info next to the top-right buttons */
@@ -93,6 +118,9 @@
     display: flex;
     align-items: center;
     gap: 9px;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
 }
 .topbar .admin-box img,
 .topbar .user-box img,
@@ -102,15 +130,16 @@
     min-width: 36px !important;
     max-width: 36px !important;
     border-radius: 50% !important;
-    border: 2px solid #198754 !important;
+    border: 2px solid var(--role-accent) !important;
     object-fit: cover !important;
 }
 .topbar .admin-box h3,
 .topbar .user-box h3,
-.topbar .profile-section strong {
+.topbar .profile-section strong,
+.topbar .profile-section span {
     font-size: 13px !important;
     font-weight: 600 !important;
-    color: #065f46 !important;
+    color: var(--role-accent-dark) !important;
     margin: 0 !important;
 }
 .topbar .admin-box small,
@@ -118,6 +147,7 @@
 .topbar .profile-section small {
     font-size: 10px !important;
     color: #777 !important;
+    display: block;
 }
 
 /* DASHBOARD CARDS (same as Tutor Dashboard) */
@@ -340,9 +370,542 @@
     box-shadow: 0 6px 20px rgba(0, 0, 0, .07) !important;
 }
 
+/* ROLE THEME HELPERS */
+body.role-admin .btn-success,
+body.role-admin .btn-primary,
+body.role-hod .btn-success,
+body.role-hod .btn-primary,
+body.role-tutor .btn-success,
+body.role-tutor .btn-primary,
+body.role-student .btn-success,
+body.role-student .btn-primary {
+    background: var(--role-accent) !important;
+    border-color: var(--role-accent) !important;
+    color: #fff !important;
+}
+body.role-admin .btn-success:hover,
+body.role-admin .btn-primary:hover,
+body.role-hod .btn-success:hover,
+body.role-hod .btn-primary:hover,
+body.role-tutor .btn-success:hover,
+body.role-tutor .btn-primary:hover,
+body.role-student .btn-success:hover,
+body.role-student .btn-primary:hover {
+    background: var(--role-accent-dark) !important;
+    border-color: var(--role-accent-dark) !important;
+}
+body.role-admin .text-success,
+body.role-hod .text-success,
+body.role-tutor .text-success,
+body.role-student .text-success {
+    color: var(--role-accent) !important;
+}
+.main .form-control:focus,
+.main .form-select:focus,
+.main-content .form-control:focus,
+.main-content .form-select:focus {
+    border-color: var(--role-accent) !important;
+    box-shadow: 0 0 0 3px var(--role-accent-ring) !important;
+}
+
+/* UNIFIED CARDS AND HEADINGS */
+.main .card,
+.main-content .card,
+.standalone-content .card {
+    background: #fff;
+    border: 0 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .07) !important;
+}
+.main .card-header,
+.main-content .card-header,
+.standalone-content .card-header {
+    background: var(--role-gradient) !important;
+    color: #fff !important;
+    border: 0 !important;
+    padding: 14px 20px !important;
+    font-weight: 600;
+}
+.main .card-header h1,
+.main .card-header h2,
+.main .card-header h3,
+.main .card-header h4,
+.main .card-header h5,
+.main .card-header h6,
+.main .card-header i,
+.main-content .card-header h1,
+.main-content .card-header h2,
+.main-content .card-header h3,
+.main-content .card-header h4,
+.main-content .card-header h5,
+.main-content .card-header h6,
+.main-content .card-header i,
+.standalone-content .card-header h1,
+.standalone-content .card-header h2,
+.standalone-content .card-header h3,
+.standalone-content .card-header h4,
+.standalone-content .card-header h5,
+.standalone-content .card-header h6,
+.standalone-content .card-header i {
+    color: #fff !important;
+}
+.table-header h2,
+.table-header h3,
+.box-header h2,
+.box-header h3,
+.page-heading h3,
+.report-header h4,
+.explorer-step-title,
+.student-search-title h2,
+.report-card h2,
+.report-box h2 {
+    color: var(--role-accent) !important;
+}
+
+/* UNIFIED TABLES */
+.table-card {
+    background: #fff !important;
+    border-radius: 14px !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .07) !important;
+    padding: 20px !important;
+    margin-bottom: 20px !important;
+    border: 0 !important;
+}
+.report-box,
+.report-card {
+    background: #fff !important;
+    border-radius: 14px !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .07) !important;
+    padding: 20px !important;
+    margin-bottom: 20px !important;
+    border: 0 !important;
+}
+.main .table-responsive,
+.main-content .table-responsive {
+    overflow-x: auto;
+    border-radius: 10px;
+}
+.main table,
+.main-content table,
+.standalone-content table,
+.leaderboard-content table {
+    width: 100% !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    margin-bottom: 0 !important;
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+}
+.main table thead th,
+.main-content table thead th,
+.standalone-content table thead th,
+.leaderboard-content table thead th {
+    background: var(--role-accent) !important;
+    color: #fff !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    padding: 13px 14px !important;
+    border: none !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+    text-align: left !important;
+    white-space: nowrap;
+    vertical-align: middle !important;
+    letter-spacing: .2px;
+}
+.main table thead th:first-child,
+.main-content table thead th:first-child,
+.standalone-content table thead th:first-child,
+.leaderboard-content table thead th:first-child {
+    border-radius: 10px 0 0 0 !important;
+}
+.main table thead th:last-child,
+.main-content table thead th:last-child,
+.standalone-content table thead th:last-child,
+.leaderboard-content table thead th:last-child {
+    border-radius: 0 10px 0 0 !important;
+}
+.main table tbody td,
+.main-content table tbody td,
+.standalone-content table tbody td,
+.leaderboard-content table tbody td {
+    padding: 12px 14px !important;
+    font-size: 12px !important;
+    color: #475569 !important;
+    border: none !important;
+    border-bottom: 1px solid #eef2f5 !important;
+    background: #fff !important;
+    text-align: left !important;
+    vertical-align: middle !important;
+    box-shadow: none !important;
+}
+.main table tbody tr:nth-child(even) td,
+.main-content table tbody tr:nth-child(even) td,
+.standalone-content table tbody tr:nth-child(even) td,
+.leaderboard-content table tbody tr:nth-child(even) td {
+    background: #fafbfc !important;
+}
+.main table tbody tr:hover td,
+.main-content table tbody tr:hover td,
+.standalone-content table tbody tr:hover td,
+.leaderboard-content table tbody tr:hover td {
+    background: var(--role-accent-soft) !important;
+}
+.main table tbody tr:last-child td,
+.main-content table tbody tr:last-child td,
+.standalone-content table tbody tr:last-child td,
+.leaderboard-content table tbody tr:last-child td {
+    border-bottom: 0 !important;
+}
+.main table tbody tr.total-row td,
+.main-content table tbody tr.total-row td {
+    background: var(--role-accent-soft) !important;
+    font-weight: 700 !important;
+    color: var(--role-accent-dark) !important;
+}
+.main table td.text-center,
+.main table th.text-center,
+.main-content table td.text-center,
+.main-content table th.text-center {
+    text-align: center !important;
+}
+.main table td[colspan],
+.main-content table td[colspan] {
+    text-align: center !important;
+}
+
+/* TABLE ACTION BUTTONS */
+.view,
+.download,
+.delete {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px !important;
+    border-radius: 8px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    text-decoration: none !important;
+    border: 0 !important;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: none !important;
+    transform: none !important;
+}
+.view {
+    background: var(--role-accent) !important;
+    color: #fff !important;
+}
+.view:hover {
+    background: var(--role-accent-dark) !important;
+    color: #fff !important;
+}
+.download {
+    background: var(--role-accent-dark) !important;
+    color: #fff !important;
+}
+.download:hover {
+    background: var(--role-accent) !important;
+    color: #fff !important;
+}
+.delete {
+    background: #dc2626 !important;
+    color: #fff !important;
+}
+.delete:hover {
+    background: #b91c1c !important;
+    color: #fff !important;
+}
+body #certificateTable .view,
+body #certificateTable .download,
+body #certificateTable .delete {
+    border-radius: 8px !important;
+    padding: 7px 12px !important;
+    font-size: 11px !important;
+}
+body.role-student #certificateTable .view {
+    background: var(--role-accent) !important;
+    color: #fff !important;
+}
+body.role-student #certificateTable .download {
+    background: var(--role-accent-dark) !important;
+    color: #fff !important;
+}
+body.role-student #certificateTable td:nth-last-child(3) a,
+body.role-student #certificateTable td:nth-last-child(3) button {
+    background: var(--role-accent) !important;
+    color: #fff !important;
+}
+body.role-student #certificateTable td:nth-last-child(3) a:hover,
+body.role-student #certificateTable td:nth-last-child(3) button:hover {
+    background: var(--role-accent-dark) !important;
+    color: #fff !important;
+}
+body.role-student #certificateTable td:nth-last-child(2) a,
+body.role-student #certificateTable td:nth-last-child(2) button {
+    background: var(--role-accent-dark) !important;
+    color: #fff !important;
+}
+body.role-student #certificateTable td:nth-last-child(2) a:hover,
+body.role-student #certificateTable td:nth-last-child(2) button:hover {
+    background: var(--role-accent) !important;
+    color: #fff !important;
+}
+body.role-student #certificateTable td:nth-last-child(1) button {
+    background: #dc2626 !important;
+    color: #fff !important;
+}
+body.role-student #certificateTable td:nth-last-child(1) button:hover {
+    background: #b91c1c !important;
+    color: #fff !important;
+}
+.view-btn {
+    background: var(--role-accent-soft) !important;
+    color: var(--role-accent) !important;
+    border: 1px solid var(--role-accent-soft-2) !important;
+    border-radius: 8px !important;
+    padding: 6px 11px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    text-decoration: none !important;
+}
+.view-btn:hover {
+    background: var(--role-accent) !important;
+    color: #fff !important;
+}
+.download-btn {
+    background: var(--role-accent) !important;
+    color: #fff !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    padding: 6px 11px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    text-decoration: none !important;
+}
+.download-btn:hover {
+    background: var(--role-accent-dark) !important;
+    color: #fff !important;
+}
+
+/* LEADERBOARD */
+.leaderboard-content {
+    width: 100%;
+    min-height: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+}
+.explorer-header h2 {
+    color: var(--role-accent) !important;
+}
+.explorer-back,
+.student-open-btn {
+    background: var(--role-accent) !important;
+    color: #fff !important;
+    border: 0 !important;
+}
+.explorer-back:hover,
+.student-open-btn:hover {
+    background: var(--role-accent-dark) !important;
+}
+.explorer-table th {
+    background: var(--role-accent) !important;
+    color: #fff !important;
+}
+.explorer-step-title,
+.explorer-student-name {
+    color: var(--role-accent) !important;
+}
+.categories-content h2 {
+    color: var(--role-accent) !important;
+    font-size: 22px;
+    font-weight: 600;
+}
+.main .hod-profile-page {
+    min-height: 0 !important;
+    padding: 0 !important;
+}
+body.role-student .main button:not(.btn-close) {
+    background: var(--role-gradient) !important;
+    color: #fff !important;
+}
+body.role-student .main button:not(.btn-close):hover {
+    background: var(--role-accent-dark) !important;
+}
+.leaderboard-content .page-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+.leaderboard-content .page-heading h3 {
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--role-accent) !important;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.leaderboard-content .page-heading p {
+    font-size: 12px;
+    color: #777;
+    margin: 4px 0 0;
+}
+.leaderboard-content .trophy-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--role-accent-soft);
+    color: var(--role-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+.leaderboard-content .filter-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+.leaderboard-content .filter-row .form-control,
+.leaderboard-content .filter-row .form-select {
+    height: 42px;
+    border-radius: 8px;
+    font-size: 13px;
+    border: 1px solid #e2e8f0;
+    box-shadow: none;
+}
+.leaderboard-content .filter-row .form-control:focus,
+.leaderboard-content .filter-row .form-select:focus {
+    border-color: var(--role-accent) !important;
+    box-shadow: 0 0 0 3px var(--role-accent-ring) !important;
+}
+.leaderboard-content .search-box {
+    flex: 1;
+    min-width: 220px;
+}
+.leaderboard-content .department-box {
+    width: 220px;
+}
+.leaderboard-content #leaderboardTable {
+    min-width: 850px;
+}
+.rank-badge {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--role-accent-soft);
+    color: var(--role-accent);
+    font-weight: 700;
+    font-size: 12px;
+}
+.rank-first {
+    background: #fff1c2 !important;
+    color: #b88600 !important;
+}
+.rank-second {
+    background: #eef2f7 !important;
+    color: #64748b !important;
+}
+.rank-third {
+    background: #fde8d7 !important;
+    color: #c2410c !important;
+}
+.leaderboard-content .student-name {
+    font-weight: 600;
+    color: #1f2937 !important;
+}
+.leaderboard-content .points {
+    font-weight: 700;
+    color: var(--role-accent) !important;
+}
+.leaderboard-content .certificate-count {
+    display: inline-block;
+    padding: 5px 11px;
+    border-radius: 20px;
+    background: var(--role-accent-soft);
+    color: var(--role-accent);
+    font-weight: 600;
+    font-size: 11px;
+}
+.leaderboard-content .empty-message {
+    padding: 35px !important;
+    text-align: center;
+    color: #999 !important;
+}
+.footer {
+    text-align: center;
+    color: #999;
+    font-size: 11px;
+    margin-top: 20px;
+    background: transparent !important;
+    padding: 0 !important;
+}
+
+/* PROFILE AND WELCOME THEMES */
+.profile-header {
+    background: var(--role-gradient) !important;
+    color: #fff !important;
+}
+.profile-header h1,
+.profile-header h2,
+.profile-header h3,
+.profile-header h4,
+.profile-header p,
+.profile-header span {
+    color: #fff !important;
+}
+.profile-avatar,
+.profile-header img,
+.profile-img {
+    border-color: var(--role-accent-soft-2) !important;
+}
+.profile-info h2,
+.profile-info p {
+    color: #fff !important;
+}
+.profile-card {
+    background: var(--role-gradient) !important;
+}
+.student-profile-left {
+    background: var(--role-gradient) !important;
+}
+.btn-save {
+    background: var(--role-accent) !important;
+    color: #fff !important;
+    border-color: var(--role-accent) !important;
+}
+.btn-save:hover {
+    background: var(--role-accent-dark) !important;
+    color: #fff !important;
+}
+.welcome-banner {
+    background: var(--role-gradient) !important;
+    color: #fff !important;
+    border-left-color: var(--role-accent) !important;
+}
+.welcome-banner h1,
+.welcome-banner h2,
+.welcome-banner h3,
+.welcome-banner p {
+    color: #fff !important;
+}
+
 /* COLLAPSED SIDEBAR OFFSET */
 body.sidebar-collapsed .main,
-body.sidebar-collapsed .main-content {
+body.sidebar-collapsed .main-content,
+body.sidebar-collapsed .standalone-content {
     margin-left: 76px !important;
     width: calc(100% - 76px) !important;
 }
@@ -350,15 +913,17 @@ body.sidebar-collapsed .main-content {
 /* RESPONSIVE (matches Tutor Dashboard) */
 @media (max-width: 768px) {
     .main,
-    .main-content {
-        margin-left: 0 !important;
-        width: 100% !important;
+    .main-content,
+    .standalone-content {
+        margin-left: 220px !important;
+        width: calc(100% - 220px) !important;
         padding: 12px !important;
     }
     body.sidebar-collapsed .main,
-    body.sidebar-collapsed .main-content {
-        margin-left: 0 !important;
-        width: 100% !important;
+    body.sidebar-collapsed .main-content,
+    body.sidebar-collapsed .standalone-content {
+        margin-left: 76px !important;
+        width: calc(100% - 76px) !important;
     }
     .topbar {
         flex-direction: column !important;
@@ -377,5 +942,333 @@ body.sidebar-collapsed .main-content {
     .topbar .search input {
         width: 100% !important;
         max-width: 100% !important;
+    }
+}
+
+:root {
+    --motion-ease: cubic-bezier(.22, 1, .36, 1);
+    --motion-fast: 160ms;
+    --motion-base: 260ms;
+    --motion-slow: 420ms;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+a,
+button,
+input,
+select,
+textarea,
+.btn,
+[role="button"],
+[onclick] {
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        background-color var(--motion-base) var(--motion-ease),
+        color var(--motion-base) var(--motion-ease),
+        border-color var(--motion-base) var(--motion-ease),
+        box-shadow var(--motion-base) var(--motion-ease),
+        transform var(--motion-fast) var(--motion-ease),
+        opacity var(--motion-fast) var(--motion-ease),
+        filter var(--motion-base) var(--motion-ease) !important;
+}
+
+a[href],
+button:not(:disabled),
+select,
+label[for],
+[role="button"],
+[onclick],
+.btn,
+.icon-box:is(a, [onclick]),
+.student-name-btn,
+.sidebar-toggle-btn,
+.explorer-back,
+.student-open-btn,
+.view,
+.download,
+.delete,
+.view-btn,
+.download-btn,
+.upload-btn,
+.photo-label,
+.download-all-btn,
+.certificate-title-search button,
+.certificate-title-item {
+    cursor: pointer;
+}
+
+button:disabled,
+.btn.disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+    cursor: not-allowed;
+}
+
+.main table,
+.main-content table,
+.standalone-content table,
+.leaderboard-content table {
+    cursor: default;
+}
+
+.dashboard-card,
+.stat-card,
+.cards .card,
+.table-card,
+.explorer-card,
+.card,
+.report-box,
+.report-card,
+.summary-card,
+.certificate-card,
+.analytics-box,
+.student-chart-box,
+.student-profile-card,
+.manage-tutor-card,
+.manage-hod-card,
+.edit-hod-card,
+.profile-card,
+.student-search-card {
+    transition:
+        transform var(--motion-base) var(--motion-ease),
+        box-shadow var(--motion-base) var(--motion-ease),
+        border-color var(--motion-base) var(--motion-ease),
+        background-color var(--motion-base) var(--motion-ease) !important;
+}
+
+.dashboard-card:hover,
+.stat-card:hover,
+.cards .card:hover,
+.certificate-card:hover,
+.analytics-box:hover,
+.student-chart-box:hover {
+    transform: translateY(-4px) !important;
+    box-shadow: 0 14px 30px rgba(15, 23, 42, .12) !important;
+}
+
+.summary-card:hover,
+.report-box:hover,
+.report-card:hover {
+    transform: translateY(-3px) !important;
+    box-shadow: 0 14px 28px rgba(15, 23, 42, .10) !important;
+}
+
+.table-card:hover,
+.explorer-card:hover,
+.card:hover,
+.student-search-card:hover,
+.manage-tutor-card:hover,
+.manage-hod-card:hover,
+.edit-hod-card:hover,
+.profile-card:hover,
+.student-profile-card:hover {
+    box-shadow: 0 12px 28px rgba(15, 23, 42, .10) !important;
+}
+
+.icon-box {
+    transition:
+        background-color var(--motion-base) var(--motion-ease),
+        color var(--motion-base) var(--motion-ease),
+        border-color var(--motion-base) var(--motion-ease),
+        box-shadow var(--motion-base) var(--motion-ease),
+        transform var(--motion-fast) var(--motion-ease) !important;
+}
+
+.icon-box:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 12px var(--role-accent-ring);
+}
+
+a.icon-box:hover {
+    transform: translateY(-2px) scale(1.03);
+}
+
+.icon-box:active {
+    transform: translateY(0) scale(.94) !important;
+}
+
+.sidebar ul li {
+    transition:
+        background-color var(--motion-base) var(--motion-ease),
+        transform var(--motion-fast) var(--motion-ease) !important;
+}
+
+.sidebar ul li a i,
+.sidebar > a i {
+    transition:
+        transform var(--motion-base) var(--motion-ease),
+        color var(--motion-base) var(--motion-ease) !important;
+}
+
+.sidebar ul li a:hover i,
+.sidebar > a:hover i {
+    transform: scale(1.12);
+}
+
+.sidebar ul li a:active,
+.sidebar > a:active {
+    transform: translateX(1px) scale(.98) !important;
+}
+
+.sidebar-toggle-btn {
+    transition:
+        background-color var(--motion-base) var(--motion-ease),
+        color var(--motion-base) var(--motion-ease),
+        border-color var(--motion-base) var(--motion-ease),
+        box-shadow var(--motion-base) var(--motion-ease),
+        transform var(--motion-fast) var(--motion-ease) !important;
+}
+
+.sidebar-toggle-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 12px rgba(0, 0, 0, .15);
+}
+
+.sidebar-toggle-btn i {
+    transition: transform var(--motion-base) var(--motion-ease) !important;
+}
+
+body.sidebar-collapsed .sidebar-toggle-btn i {
+    transform: rotate(180deg);
+}
+
+.certificate-title-item {
+    transition:
+        background-color var(--motion-base) var(--motion-ease),
+        transform var(--motion-fast) var(--motion-ease) !important;
+}
+
+.certificate-title-item:hover {
+    transform: translateX(3px);
+}
+
+.certificate-title-item:active {
+    transform: translateX(1px) scale(.98) !important;
+}
+
+.btn:hover:not(:disabled),
+button:hover:not(:disabled),
+.action-btn:hover,
+.btn-save:hover,
+.btn-back:hover,
+.back-btn:hover,
+.upload-btn:hover,
+.photo-label:hover,
+.download-all-btn:hover,
+.student-btn-save:hover,
+.student-btn-back:hover {
+    transform: translateY(-1px);
+}
+
+.btn:hover:not(:disabled) {
+    box-shadow: 0 6px 14px rgba(15, 23, 42, .12) !important;
+}
+
+.btn:active:not(:disabled) {
+    box-shadow: 0 2px 5px rgba(15, 23, 42, .10) !important;
+}
+
+.view:hover,
+.download:hover,
+.delete:hover,
+.view-btn:hover,
+.download-btn:hover,
+.explorer-back:hover,
+.student-open-btn:hover,
+.action-btn:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 5px 12px rgba(15, 23, 42, .14) !important;
+}
+
+a[href]:active,
+button:not(:disabled):active,
+.btn:active:not(:disabled),
+[role="button"]:active,
+[onclick]:active,
+.icon-box:active,
+.view:active,
+.download:active,
+.delete:active,
+.view-btn:active,
+.download-btn:active,
+.student-name-btn:active,
+.explorer-back:active,
+.student-open-btn:active,
+.sidebar-toggle-btn:active,
+.download-all-btn:active,
+.upload-btn:active,
+.photo-label:active {
+    transform: translateY(0) scale(.96) !important;
+    transition-duration: 80ms !important;
+}
+
+body.role-student #certificateTable td:nth-last-child(3) a:active,
+body.role-student #certificateTable td:nth-last-child(3) button:active,
+body.role-student #certificateTable td:nth-last-child(2) a:active,
+body.role-student #certificateTable td:nth-last-child(2) button:active,
+body.role-student #certificateTable td:nth-last-child(1) a:active,
+body.role-student #certificateTable td:nth-last-child(1) button:active {
+    transform: translateY(0) scale(.96) !important;
+    transition-duration: 80ms !important;
+}
+
+table tbody tr,
+table tbody td {
+    transition:
+        background-color var(--motion-base) var(--motion-ease),
+        color var(--motion-base) var(--motion-ease) !important;
+}
+
+.form-control,
+.form-select,
+textarea,
+select,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="search"],
+input[type="number"],
+input[type="date"],
+input[type="file"] {
+    caret-color: var(--role-accent);
+    transition:
+        border-color var(--motion-base) var(--motion-ease),
+        box-shadow var(--motion-base) var(--motion-ease),
+        background-color var(--motion-base) var(--motion-ease),
+        color var(--motion-base) var(--motion-ease) !important;
+}
+
+.form-control:hover:not(:focus):not(.is-invalid),
+.form-select:hover:not(:focus):not(.is-invalid),
+input:hover:not(:disabled):not(:focus):not(.is-invalid),
+select:hover:not(:disabled):not(:focus):not(.is-invalid),
+textarea:hover:not(:disabled):not(:focus):not(.is-invalid) {
+    border-color: var(--role-accent-soft-2) !important;
+}
+
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+[role="button"]:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--role-accent-ring) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
     }
 }
