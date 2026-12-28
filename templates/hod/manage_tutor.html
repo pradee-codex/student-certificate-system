@@ -1,8 +1,8 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -17,12 +17,10 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/hod.css') }}">
 
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/ui.css') }}">
+
     <style>
-
-        /* ======================================
-           Compact Manage Tutors Page
-        ====================================== */
-
         body {
             background: #f3f8f4;
             font-family: 'Poppins', sans-serif;
@@ -35,19 +33,11 @@
             margin: 22px auto !important;
         }
 
-        /* ======================================
-           Main Card
-        ====================================== */
-
         .manage-tutor-card {
             border-radius: 12px !important;
             overflow: hidden;
             box-shadow: 0 6px 20px rgba(0, 0, 0, .08) !important;
         }
-
-        /* ======================================
-           Header
-        ====================================== */
 
         .manage-tutor-card .card-header {
             padding: 14px 18px;
@@ -64,17 +54,9 @@
             margin-right: 5px;
         }
 
-        /* ======================================
-           Body
-        ====================================== */
-
         .manage-tutor-card .card-body {
             padding: 18px;
         }
-
-        /* ======================================
-           Form
-        ====================================== */
 
         .manage-tutor-card .form-label {
             font-size: 10px;
@@ -93,10 +75,6 @@
         .manage-tutor-card .mb-3 {
             margin-bottom: 12px !important;
         }
-
-        /* ======================================
-           Buttons
-        ====================================== */
 
         .manage-tutor-card .btn {
             border-radius: 20px;
@@ -120,25 +98,13 @@
             margin-right: 3px;
         }
 
-        /* ======================================
-           Button Area
-        ====================================== */
-
         .manage-tutor-card .text-center {
             margin-top: 8px !important;
         }
 
-        /* ======================================
-           Divider
-        ====================================== */
-
         .manage-tutor-card hr {
             margin: 20px 0 !important;
         }
-
-        /* ======================================
-           Tutor List Heading
-        ====================================== */
 
         .tutor-list-title {
             font-size: 16px;
@@ -151,10 +117,6 @@
             font-size: 15px;
             margin-right: 4px;
         }
-
-        /* ======================================
-           Table
-        ====================================== */
 
         .manage-tutor-card .table {
             margin-bottom: 0;
@@ -181,12 +143,13 @@
             text-align: center;
         }
 
-        /* ======================================
-           Responsive
-        ====================================== */
+        .tutor-alert {
+            font-size: 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
 
         @media (max-width: 992px) {
-
             .manage-tutor-container {
                 margin: 15px auto !important;
                 padding: 0 10px;
@@ -205,11 +168,9 @@
                 font-size: 9px;
                 padding: 6px;
             }
-
         }
 
         @media (max-width: 576px) {
-
             .manage-tutor-container {
                 padding: 0 7px;
             }
@@ -228,14 +189,9 @@
                 padding: 6px 13px;
                 font-size: 9px;
             }
-
         }
-
     </style>
-
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
 </head>
-
 
 <body>
 
@@ -243,27 +199,42 @@
 
     <div class="card border-0 manage-tutor-card">
 
-        <!-- ======================================
-             Header
-        ====================================== -->
-
         <div class="card-header bg-success text-white">
-
             <h3>
                 <i class="bi bi-person-workspace"></i>
                 Manage Tutors
             </h3>
-
         </div>
-
 
         <div class="card-body">
 
-            <!-- ======================================
-                 Add Tutor Form
-            ====================================== -->
+            <!-- FLASH MESSAGES -->
 
-            <form action="/add_tutor" method="POST">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+
+                {% for category, message in messages %}
+
+                    <div class="alert alert-{{ category if category in ['success', 'danger', 'warning', 'info'] else 'info' }} alert-dismissible fade show tutor-alert"
+                         role="alert">
+
+                        <i class="bi bi-info-circle-fill me-2"></i>
+
+                        {{ message }}
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert">
+                        </button>
+
+                    </div>
+
+                {% endfor %}
+
+            {% endwith %}
+
+            <!-- ADD TUTOR FORM -->
+
+            <form action="{{ url_for('add_tutor') }}" method="POST">
 
                 <div class="row">
 
@@ -271,159 +242,129 @@
 
                     <div class="col-md-6 mb-3">
 
-                        <label class="form-label">
-                            Tutor Name
-                        </label>
+                        <label class="form-label">Tutor Name</label>
 
-                        <input
-                            type="text"
-                            name="tutor_name"
-                            class="form-control"
-                            required>
+                        <input type="text"
+                               name="tutor_name"
+                               class="form-control"
+                               required>
 
                     </div>
-
 
                     <!-- Department -->
 
                     <div class="col-md-6 mb-3">
 
-                        <label class="form-label">
-                            Department
-                        </label>
+                        <label class="form-label">Department</label>
 
-                        <input
-                            type="text"
-                            name="department"
-                            class="form-control"
-                            value="{{ department }}"
-                            readonly>
+                        <input type="text"
+                               name="department"
+                               class="form-control"
+                               value="{{ department }}"
+                               readonly
+                               required>
 
                     </div>
 
-
-                    <!-- ======================================
-                         Class Year
-                         None option included
-                    ====================================== -->
+                    <!-- Batch: Type + Dropdown -->
 
                     <div class="col-md-6 mb-3">
 
-                        <label class="form-label">
-                            Class Year
-                        </label>
+                        <label class="form-label">Batch</label>
 
-                        <select
-                            name="class_year"
-                            class="form-select">
+                        <input type="text"
+                               name="batch"
+                               class="form-control"
+                               list="batchOptions"
+                               placeholder="Select or type Batch (e.g. 2025-2029)"
+                               value="2025-2029"
+                               autocomplete="off"
+                               required>
 
-                            <!-- NONE -->
+                        <datalist id="batchOptions">
+                            <option value="2025-2029">
+                            <option value="2026-2030">
+                            <option value="2027-2031">
+                            <option value="2028-2032">
+                            <option value="2029-2033">
+                        </datalist>
 
-                            <option value="">
-                                None
-                            </option>
+                    </div>
 
-                            <!-- YEARS -->
+                    <!-- Section -->
 
-                            <option value="I">
-                                I Year
-                            </option>
+                    <div class="col-md-6 mb-3">
 
-                            <option value="II">
-                                II Year
-                            </option>
+                        <label class="form-label">Section</label>
 
-                            <option value="III">
-                                III Year
-                            </option>
+                        <select name="section"
+                                class="form-select"
+                                required>
 
-                            <option value="IV">
-                                IV Year
-                            </option>
+                            <option value="">Select Section</option>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
 
                         </select>
 
                     </div>
 
-
-                    <!-- ======================================
-                         Email
-                    ====================================== -->
+                    <!-- Email -->
 
                     <div class="col-md-6 mb-3">
 
-                        <label class="form-label">
-                            Email
-                        </label>
+                        <label class="form-label">Email</label>
 
-                        <input
-                            type="email"
-                            name="email"
-                            class="form-control"
-                            required>
+                        <input type="email"
+                               name="email"
+                               class="form-control"
+                               required>
 
                     </div>
 
-
-                    <!-- ======================================
-                         Username
-                    ====================================== -->
+                    <!-- Username -->
 
                     <div class="col-md-6 mb-3">
 
-                        <label class="form-label">
-                            Username
-                        </label>
+                        <label class="form-label">Username</label>
 
-                        <input
-                            type="text"
-                            name="username"
-                            class="form-control"
-                            required>
+                        <input type="text"
+                               name="username"
+                               class="form-control"
+                               required>
 
                     </div>
 
-
-                    <!-- ======================================
-                         Password
-                    ====================================== -->
+                    <!-- Password -->
 
                     <div class="col-md-6 mb-3">
 
-                        <label class="form-label">
-                            Password
-                        </label>
+                        <label class="form-label">Password</label>
 
-                        <input
-                            type="password"
-                            name="password"
-                            class="form-control"
-                            required>
+                        <input type="password"
+                               name="password"
+                               class="form-control"
+                               required>
 
                     </div>
 
                 </div>
 
-
-                <!-- ======================================
-                     Buttons
-                ====================================== -->
+                <!-- BUTTONS -->
 
                 <div class="text-center mt-4">
 
-                    <button
-                        type="submit"
-                        class="btn btn-success btn-lg">
+                    <button type="submit"
+                            class="btn btn-success btn-lg">
 
                         <i class="bi bi-plus-circle-fill"></i>
                         Create Tutor
 
                     </button>
 
-
-                    <a
-                        href="/hod"
-                        class="btn btn-secondary btn-lg ms-2">
+                    <a href="/hod"
+                       class="btn btn-secondary btn-lg ms-2">
 
                         <i class="bi bi-arrow-left-circle-fill"></i>
                         Back
@@ -434,13 +375,9 @@
 
             </form>
 
-
             <hr class="my-4">
 
-
-            <!-- ======================================
-                 Tutor List
-            ====================================== -->
+            <!-- TUTOR LIST -->
 
             <h4 class="tutor-list-title">
 
@@ -449,7 +386,6 @@
 
             </h4>
 
-
             <div class="table-responsive">
 
                 <table class="table table-bordered table-hover align-middle">
@@ -457,27 +393,18 @@
                     <thead class="table-success">
 
                         <tr>
-
                             <th>ID</th>
-
                             <th>Tutor Name</th>
-
                             <th>Department</th>
-
-                            <th>Class Year</th>
-
+                            <th>Batch</th>
+                            <th>Section</th>
                             <th>Email</th>
-
                             <th>Username</th>
-
                             <th>Edit</th>
-
                             <th>Delete</th>
-
                         </tr>
 
                     </thead>
-
 
                     <tbody>
 
@@ -485,65 +412,51 @@
 
                         <tr>
 
-                            <!-- ID -->
+                            <td>{{ tutor[0] }}</td>
+                            <td>{{ tutor[1] }}</td>
+                            <td>{{ tutor[2] }}</td>
+
+                            <!-- Batch -->
 
                             <td>
-                                {{ tutor[0] }}
-                            </td>
-
-
-                            <!-- Tutor Name -->
-
-                            <td>
-                                {{ tutor[1] }}
-                            </td>
-
-
-                            <!-- Department -->
-
-                            <td>
-                                {{ tutor[2] }}
-                            </td>
-
-
-                            <!-- Class Year -->
-
-                            <td>
-
                                 {% if tutor[3] %}
-
-                                    {{ tutor[3] }}
-
+                                    {% if tutor[3]|string == '2025' %}
+                                        2025–2029
+                                    {% elif tutor[3]|string == '2026' %}
+                                        2026–2030
+                                    {% elif tutor[3]|string == '2027' %}
+                                        2027–2031
+                                    {% elif tutor[3]|string == '2028' %}
+                                        2028–2032
+                                    {% elif tutor[3]|string == '2029' %}
+                                        2029–2033
+                                    {% else %}
+                                        {{ tutor[3] }}
+                                    {% endif %}
                                 {% else %}
-
                                     None
-
                                 {% endif %}
-
                             </td>
 
-
-                            <!-- Email -->
+                            <!-- Section -->
 
                             <td>
-                                {{ tutor[4] }}
+                                {% if tutor[4] %}
+                                    {{ tutor[4] }}
+                                {% else %}
+                                    None
+                                {% endif %}
                             </td>
 
-
-                            <!-- Username -->
-
-                            <td>
-                                {{ tutor[5] }}
-                            </td>
-
+                            <td>{{ tutor[5] }}</td>
+                            <td>{{ tutor[6] }}</td>
 
                             <!-- Edit -->
 
                             <td>
 
-                                <a
-                                    href="{{ url_for('edit_tutor', tutor_id=tutor[0]) }}"
-                                    class="btn btn-warning btn-sm">
+                                <a href="{{ url_for('edit_tutor', tutor_id=tutor[0]) }}"
+                                   class="btn btn-warning btn-sm">
 
                                     <i class="bi bi-pencil-square"></i>
                                     Edit
@@ -552,20 +465,31 @@
 
                             </td>
 
-
                             <!-- Delete -->
 
                             <td>
 
-                                <a
-                                    href="{{ url_for('delete_tutor', tutor_id=tutor[0]) }}"
-                                    class="btn btn-danger btn-sm"
-                                    onclick="return confirm('Are you sure you want to delete this tutor?')">
+                                <a href="{{ url_for('delete_tutor', tutor_id=tutor[0]) }}"
+                                   class="btn btn-danger btn-sm"
+                                   onclick="return confirm('Are you sure you want to delete this tutor?')">
 
                                     <i class="bi bi-trash-fill"></i>
                                     Delete
 
                                 </a>
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+
+                            <td colspan="9"
+                                class="text-center text-muted">
+
+                                No tutors found.
 
                             </td>
 
@@ -580,14 +504,10 @@
             </div>
 
         </div>
-
     </div>
-
 </div>
-
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
-
 </html>

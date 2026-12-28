@@ -1,10 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
 
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Edit Tutor</title>
@@ -17,21 +17,15 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
           rel="stylesheet">
 
-    <style>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/ui.css') }}">
 
-        /* ======================================
-           PAGE
-        ====================================== */
+    <style>
 
         body {
             background: #eef3f7;
             font-family: 'Poppins', sans-serif;
         }
-
-
-        /* ======================================
-           MAIN CARD
-        ====================================== */
 
         .card {
             border: none;
@@ -39,11 +33,6 @@
             box-shadow: 0 10px 30px rgba(0, 0, 0, .10);
             overflow: hidden;
         }
-
-
-        /* ======================================
-           CARD HEADER
-        ====================================== */
 
         .card-header {
             background: #198754;
@@ -58,20 +47,10 @@
             margin-right: 8px;
         }
 
-
-        /* ======================================
-           LABEL
-        ====================================== */
-
         .form-label {
             font-weight: 600;
             margin-bottom: 7px;
         }
-
-
-        /* ======================================
-           INPUT + SELECT
-        ====================================== */
 
         .form-control,
         .form-select {
@@ -85,11 +64,6 @@
             border-color: #198754;
             box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, .15);
         }
-
-
-        /* ======================================
-           BUTTONS
-        ====================================== */
 
         .btn-success {
             border-radius: 30px;
@@ -106,11 +80,6 @@
         .btn i {
             margin-right: 5px;
         }
-
-
-        /* ======================================
-           RESPONSIVE
-        ====================================== */
 
         @media (max-width: 576px) {
 
@@ -137,25 +106,15 @@
 
     </style>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui.css') }}">
 </head>
 
-
 <body>
-
-
-<!-- ======================================
-     MAIN CONTAINER
-====================================== -->
 
 <div class="container mt-5 mb-5">
 
     <div class="card">
 
-
-        <!-- ======================================
-             HEADER
-        ====================================== -->
+        <!-- HEADER -->
 
         <div class="card-header">
 
@@ -165,26 +124,17 @@
 
         </div>
 
-
-        <!-- ======================================
-             BODY
-        ====================================== -->
+        <!-- BODY -->
 
         <div class="card-body p-4">
 
-
-            <!-- ======================================
-                 EDIT FORM
-            ====================================== -->
+            <!-- EDIT FORM -->
 
             <form method="POST">
 
                 <div class="row">
 
-
-                    <!-- ==================================
-                         TUTOR NAME
-                    ================================== -->
+                    <!-- TUTOR NAME -->
 
                     <div class="col-md-6 mb-3">
 
@@ -201,10 +151,7 @@
 
                     </div>
 
-
-                    <!-- ==================================
-                         DEPARTMENT
-                    ================================== -->
+                    <!-- DEPARTMENT -->
 
                     <div class="col-md-6 mb-3">
 
@@ -221,64 +168,37 @@
 
                     </div>
 
-
-                    <!-- ==================================
-                         CLASS YEAR
-                    ================================== -->
+                    <!-- BATCH: TYPE + DROPDOWN -->
 
                     <div class="col-md-6 mb-3">
 
                         <label class="form-label">
-                            Class Year
+                            Batch
                         </label>
 
-                        <select
-                            name="class_year"
-                            class="form-select">
+                        <input
+                            type="text"
+                            name="batch"
+                            class="form-control"
+                            list="batchOptions"
+                            value="{{ tutor[2] }}"
+                            placeholder="Select or type Batch"
+                            autocomplete="off"
+                            required>
 
-                            <!-- NONE -->
-                            <option
-                                value=""
-                                {% if not tutor[2] %}selected{% endif %}>
-                                None
-                            </option>
+                        <datalist id="batchOptions">
 
-                            <!-- I YEAR -->
-                            <option
-                                value="I"
-                                {% if tutor[2] == "I" %}selected{% endif %}>
-                                I Year
-                            </option>
+                            <option value="2025-2029">
+                            <option value="2026-2030">
+                            <option value="2027-2031">
+                            <option value="2028-2032">
+                            <option value="2029-2033">
 
-                            <!-- II YEAR -->
-                            <option
-                                value="II"
-                                {% if tutor[2] == "II" %}selected{% endif %}>
-                                II Year
-                            </option>
-
-                            <!-- III YEAR -->
-                            <option
-                                value="III"
-                                {% if tutor[2] == "III" %}selected{% endif %}>
-                                III Year
-                            </option>
-
-                            <!-- IV YEAR -->
-                            <option
-                                value="IV"
-                                {% if tutor[2] == "IV" %}selected{% endif %}>
-                                IV Year
-                            </option>
-
-                        </select>
+                        </datalist>
 
                     </div>
 
-
-                    <!-- ==================================
-                         SECTION
-                    ================================== -->
+                    <!-- SECTION -->
 
                     <div class="col-md-6 mb-3">
 
@@ -288,33 +208,30 @@
 
                         <select
                             name="section"
-                            class="form-select">
+                            class="form-select"
+                            required>
 
-                            <!-- NONE -->
                             <option
                                 value=""
                                 {% if not tutor[3] %}selected{% endif %}>
-                                None
+                                Select Section
                             </option>
 
-                            <!-- SECTION A -->
                             <option
                                 value="A"
-                                {% if tutor[3] == "A" %}selected{% endif %}>
+                                {% if tutor[3]|string == "A" %}selected{% endif %}>
                                 A
                             </option>
 
-                            <!-- SECTION B -->
                             <option
                                 value="B"
-                                {% if tutor[3] == "B" %}selected{% endif %}>
+                                {% if tutor[3]|string == "B" %}selected{% endif %}>
                                 B
                             </option>
 
-                            <!-- SECTION C -->
                             <option
                                 value="C"
-                                {% if tutor[3] == "C" %}selected{% endif %}>
+                                {% if tutor[3]|string == "C" %}selected{% endif %}>
                                 C
                             </option>
 
@@ -322,10 +239,7 @@
 
                     </div>
 
-
-                    <!-- ==================================
-                         EMAIL
-                    ================================== -->
+                    <!-- EMAIL -->
 
                     <div class="col-md-6 mb-3">
 
@@ -342,10 +256,7 @@
 
                     </div>
 
-
-                    <!-- ==================================
-                         USERNAME
-                    ================================== -->
+                    <!-- USERNAME -->
 
                     <div class="col-md-6 mb-3">
 
@@ -362,10 +273,7 @@
 
                     </div>
 
-
-                    <!-- ==================================
-                         PASSWORD
-                    ================================== -->
+                    <!-- PASSWORD -->
 
                     <div class="col-md-12 mb-4">
 
@@ -387,16 +295,11 @@
 
                     </div>
 
-
                 </div>
 
-
-                <!-- ======================================
-                     BUTTONS
-                ====================================== -->
+                <!-- BUTTONS -->
 
                 <div class="text-center">
-
 
                     <!-- UPDATE -->
 
@@ -410,7 +313,6 @@
 
                     </button>
 
-
                     <!-- BACK -->
 
                     <a
@@ -423,9 +325,7 @@
 
                     </a>
 
-
                 </div>
-
 
             </form>
 
@@ -435,12 +335,10 @@
 
 </div>
 
-
 <!-- Bootstrap JS -->
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
 </script>
-
 
 </body>
 

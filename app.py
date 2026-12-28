@@ -5521,6 +5521,50 @@ def hod_export_excel():
 # MANAGE TUTORS
 # ============================================================
 
+
+# ============================================================
+# MANAGE TUTOR
+# ============================================================
+
+# ============================================================
+# HOD - MANAGE TUTORS
+# ============================================================
+
+# ============================================================
+# BATCH HELPER
+# ============================================================
+
+def normalize_tutor_batch(batch_value):
+
+    batch_value = str(batch_value or "").strip()
+
+    valid_batches = [
+        "2025-2029",
+        "2026-2030",
+        "2027-2031",
+        "2028-2032",
+        "2029-2033"
+    ]
+
+    if batch_value in valid_batches:
+        return batch_value
+
+    # Old single-year data support
+    old_batch_mapping = {
+        "2025": "2025-2029",
+        "2026": "2026-2030",
+        "2027": "2027-2031",
+        "2028": "2028-2032",
+        "2029": "2029-2033"
+    }
+
+    return old_batch_mapping.get(batch_value, batch_value)
+
+
+# ============================================================
+# MANAGE TUTOR
+# ============================================================
+
 @app.route("/manage_tutor")
 def manage_tutor():
 
@@ -5539,7 +5583,10 @@ def manage_tutor():
 
     for tutor in fs_rows("tutors"):
 
-        if not fs_same(tutor.get("department"), department):
+        if not fs_same(
+            tutor.get("department"),
+            department
+        ):
             continue
 
         user_doc = fs_find_user(
@@ -5551,17 +5598,29 @@ def manage_tutor():
 
         user = user_doc.to_dict()
 
+        # Old class_year data support
+        batch_value = tutor.get("batch")
+
+        if not batch_value:
+            batch_value = tutor.get("class_year", "")
+
+        batch_value = normalize_tutor_batch(
+            batch_value
+        )
+
         tutors.append((
             tutor.get("tutor_id"),
             tutor.get("tutor_name"),
             tutor.get("department"),
-            tutor.get("class_year"),
+            batch_value,
             tutor.get("section"),
             tutor.get("email"),
             user.get("username")
         ))
 
-    tutors.sort(key=lambda x: str(x[1] or "").lower())
+    tutors.sort(
+        key=lambda x: str(x[1] or "").lower()
+    )
 
     return render_template(
         "hod/manage_tutor.html",
@@ -5580,81 +5639,215 @@ def add_tutor():
     if session.get("role") != "hod":
         return redirect("/")
 
-    tutor_name = request.form["tutor_name"]
-    department = request.form["department"]
-    class_year = request.form["class_year"]
-    section = request.form["section"]
-    email = request.form["email"]
-    username = request.form["username"]
-    password = request.form["password"]
+    try:
 
-    hod_department = fs_find_hod_department(
-        session.get("user_id")
-    )
+        app.logger.info(
+            "ADD TUTOR FORM KEYS: %s",
+            list(request.form.keys())
+        )
 
-    if not hod_department:
-        flash("HOD not found")
-        return redirect("/")
+        tutor_name = request.form.get(
+            "tutor_name", ""
+        ).strip()
 
-    if not fs_same(department, hod_department):
-        flash("You can only add tutors in your department.")
+        department = request.form.get(
+            "department", ""
+        ).strip()
+
+        batch_value = request.form.get(
+            "batch", ""
+        ).strip()
+
+        batch_value = normalize_tutor_batch(
+            batch_value
+        )
+
+        section = request.form.get(
+            "section", ""
+        ).strip()
+
+        email = request.form.get(
+            "email", ""
+        ).strip()
+
+        username = request.form.get(
+            "username", ""
+        ).strip()
+
+        password = request.form.get(
+            "password", ""
+        )
+
+        # ==========================================
+        # VALIDATION
+        # ==========================================
+
+        valid_batches = [
+            "2025-2029",
+            "2026-2030",
+            "2027-2031",
+            "2028-2032",
+            "2029-2033"
+        ]
+
+        if not tutor_name:
+            flash("Tutor Name is required.")
+            return redirect("/manage_tutor")
+
+        if not department:
+            flash("Department is required.")
+            return redirect("/manage_tutor")
+
+        if batch_value not in valid_batches:
+            flash("Please select a valid Batch.")
+            return redirect("/manage_tutor")
+
+        if not section:
+            flash("Please select Section.")
+            return redirect("/manage_tutor")
+
+        if not email:
+            flash("Email is required.")
+            return redirect("/manage_tutor")
+
+        if not username:
+            flash("Username is required.")
+            return redirect("/manage_tutor")
+
+        if not password.strip():
+            flash("Password is required.")
+            return redirect("/manage_tutor")
+
+        # ==========================================
+        # HOD DEPARTMENT CHECK
+        # ==========================================
+
+        hod_department = fs_find_hod_department(
+            session.get("user_id")
+        )
+
+        if not hod_department:
+            flash("HOD not found.")
+            return redirect("/logout")
+
+        if not fs_same(
+            department,
+            hod_department
+        ):
+            flash(
+                "You can only add tutors in your department."
+            )
+            return redirect("/manage_tutor")
+
+        # ==========================================
+        # USERNAME CHECK
+        # ==========================================
+
+        existing_user = fs_find_by_field(
+            "users",
+            "username",
+            username
+        )
+
+        if existing_user:
+            flash("Username already exists.")
+            return redirect("/manage_tutor")
+
+        # ==========================================
+        # GENERATE IDS
+        # ==========================================
+
+        user_id = fs_next_id(
+            "users",
+            "id"
+        )
+
+        tutor_id = fs_next_id(
+            "tutors",
+            "tutor_id"
+        )
+
+        # ==========================================
+        # USER DATA
+        # ==========================================
+
+        user_data = {
+            "id": user_id,
+            "username": username,
+            "password": generate_password_hash(password),
+            "role": "tutor",
+            "profile_photo": "",
+            "full_name": tutor_name,
+            "email": email,
+            "phone": ""
+        }
+
+        # ==========================================
+        # TUTOR DATA
+        # ==========================================
+
+        tutor_data = {
+            "tutor_id": tutor_id,
+            "user_id": user_id,
+            "tutor_name": tutor_name,
+            "department": department,
+            "batch": batch_value,
+            "section": section,
+            "email": email,
+            "profile_photo": ""
+        }
+
+        # ==========================================
+        # FIRESTORE BATCH SAVE
+        # ==========================================
+
+        firestore_batch = db.batch()
+
+        user_ref = db.collection(
+            "users"
+        ).document(str(user_id))
+
+        tutor_ref = db.collection(
+            "tutors"
+        ).document(str(tutor_id))
+
+        firestore_batch.set(
+            user_ref,
+            user_data
+        )
+
+        firestore_batch.set(
+            tutor_ref,
+            tutor_data
+        )
+
+        firestore_batch.commit()
+
+        flash("Tutor Created Successfully.")
+
         return redirect("/manage_tutor")
 
-    existing_user = fs_find_by_field(
-        "users",
-        "username",
-        username
-    )
+    except Exception:
 
-    if existing_user:
-        flash("Username already exists")
+        app.logger.exception(
+            "ADD TUTOR ERROR"
+        )
+
+        flash(
+            "Unable to create tutor. Please check logs."
+        )
+
         return redirect("/manage_tutor")
-
-    user_id = fs_next_id("users", "id")
-    tutor_id = fs_next_id("tutors", "tutor_id")
-
-    user_data = {
-        "id": user_id,
-        "username": username,
-        "password": generate_password_hash(password),
-        "role": "tutor",
-        "profile_photo": "",
-        "full_name": tutor_name,
-        "email": email,
-        "phone": ""
-    }
-
-    tutor_data = {
-        "tutor_id": tutor_id,
-        "user_id": user_id,
-        "tutor_name": tutor_name,
-        "department": department,
-        "class_year": class_year,
-        "section": section,
-        "email": email,
-        "profile_photo": ""
-    }
-
-    batch = db.batch()
-
-    user_ref = db.collection("users").document(str(user_id))
-    tutor_ref = db.collection("tutors").document(str(tutor_id))
-
-    batch.set(user_ref, user_data)
-    batch.set(tutor_ref, tutor_data)
-
-    batch.commit()
-
-    flash("Tutor Created Successfully")
-
-    return redirect("/manage_tutor")
 
 
 # ============================================================
 # EDIT TUTOR
 # ============================================================
 
-@app.route("/edit_tutor/<int:tutor_id>", methods=["GET", "POST"])
+@app.route(
+    "/edit_tutor/<int:tutor_id>",
+    methods=["GET", "POST"]
+)
 def edit_tutor(tutor_id):
 
     if session.get("role") != "hod":
@@ -5693,19 +5886,92 @@ def edit_tutor(tutor_id):
 
     user_data = user_doc.to_dict()
 
+    # ==========================================
+    # POST
+    # ==========================================
+
     if request.method == "POST":
 
-        tutor_name = request.form["tutor_name"]
-        department = request.form["department"]
-        class_year = request.form["class_year"]
-        section = request.form["section"]
-        email = request.form["email"]
-        username = request.form["username"]
-        password = request.form.get("password", "")
+        tutor_name = request.form.get(
+            "tutor_name", ""
+        ).strip()
 
-        if not fs_same(department, hod_department):
-            flash("You can only manage tutors in your department.")
+        department = request.form.get(
+            "department", ""
+        ).strip()
+
+        batch_value = request.form.get(
+            "batch", ""
+        ).strip()
+
+        batch_value = normalize_tutor_batch(
+            batch_value
+        )
+
+        section = request.form.get(
+            "section", ""
+        ).strip()
+
+        email = request.form.get(
+            "email", ""
+        ).strip()
+
+        username = request.form.get(
+            "username", ""
+        ).strip()
+
+        password = request.form.get(
+            "password", ""
+        )
+
+        # ==========================================
+        # VALIDATION
+        # ==========================================
+
+        valid_batches = [
+            "2025-2029",
+            "2026-2030",
+            "2027-2031",
+            "2028-2032",
+            "2029-2033"
+        ]
+
+        if not tutor_name:
+            flash("Tutor Name is required.")
+            return redirect(
+                "/edit_tutor/" + str(tutor_id)
+            )
+
+        if batch_value not in valid_batches:
+            flash("Please select a valid Batch.")
+            return redirect(
+                "/edit_tutor/" + str(tutor_id)
+            )
+
+        if not section:
+            flash("Please select Section.")
+            return redirect(
+                "/edit_tutor/" + str(tutor_id)
+            )
+
+        if not email or not username:
+            flash("Email and Username are required.")
+            return redirect(
+                "/edit_tutor/" + str(tutor_id)
+            )
+
+        if not fs_same(
+            department,
+            hod_department
+        ):
+            flash(
+                "You can only manage tutors in your department."
+            )
             return redirect("/manage_tutor")
+
+        # ==========================================
+        # USERNAME CHECK
+        # ==========================================
 
         existing_username = fs_find_by_field(
             "users",
@@ -5713,17 +5979,32 @@ def edit_tutor(tutor_id):
             username
         )
 
-        if existing_username and existing_username.id != user_doc.id:
+        if (
+            existing_username
+            and existing_username.id != user_doc.id
+        ):
             flash("Username already exists")
-            return redirect("/edit_tutor/" + str(tutor_id))
+            return redirect(
+                "/edit_tutor/" + str(tutor_id)
+            )
+
+        # ==========================================
+        # UPDATE TUTOR DATA
+        # ==========================================
 
         tutor_doc.reference.update({
+
             "tutor_name": tutor_name,
             "department": department,
-            "class_year": class_year,
+            "batch": batch_value,
             "section": section,
             "email": email
+
         })
+
+        # ==========================================
+        # UPDATE USER DATA
+        # ==========================================
 
         user_updates = {
             "username": username,
@@ -5732,18 +6013,36 @@ def edit_tutor(tutor_id):
         }
 
         if password.strip():
-            user_updates["password"] = generate_password_hash(password)
 
-        user_doc.reference.update(user_updates)
+            user_updates["password"] = (
+                generate_password_hash(password)
+            )
+
+        user_doc.reference.update(
+            user_updates
+        )
 
         flash("Tutor Updated Successfully")
 
         return redirect("/manage_tutor")
 
+    # ==========================================
+    # OLD DATA SUPPORT
+    # ==========================================
+
+    batch_value = tutor_data.get("batch")
+
+    if not batch_value:
+        batch_value = tutor_data.get("class_year", "")
+
+    batch_value = normalize_tutor_batch(
+        batch_value
+    )
+
     tutor = (
         tutor_data.get("tutor_name"),
         tutor_data.get("department"),
-        tutor_data.get("class_year"),
+        str(batch_value),
         tutor_data.get("section"),
         tutor_data.get("email"),
         user_data.get("username")
@@ -5760,7 +6059,9 @@ def edit_tutor(tutor_id):
 # DELETE TUTOR
 # ============================================================
 
-@app.route("/delete_tutor/<int:tutor_id>")
+@app.route(
+    "/delete_tutor/<int:tutor_id>"
+)
 def delete_tutor(tutor_id):
 
     if session.get("role") != "hod":
@@ -5799,34 +6100,38 @@ def delete_tutor(tutor_id):
             tutor_data.get("user_id")
         )
 
-        batch = db.batch()
+        firestore_batch = db.batch()
 
-        batch.delete(tutor_doc.reference)
+        firestore_batch.delete(
+            tutor_doc.reference
+        )
 
         if user_doc:
+
             user_data = user_doc.to_dict()
 
             if user_data.get("role") == "tutor":
-                batch.delete(user_doc.reference)
 
-        batch.commit()
+                firestore_batch.delete(
+                    user_doc.reference
+                )
+
+        firestore_batch.commit()
 
         flash("Tutor deleted successfully.")
 
         return redirect("/manage_tutor")
 
-    except Exception as e:
+    except Exception:
 
-        print("===================================")
-        print("DELETE TUTOR ERROR")
-        print("Tutor ID:", tutor_id)
-        print("Error:", str(e))
-        print("===================================")
+        app.logger.exception(
+            "DELETE TUTOR ERROR: %s",
+            tutor_id
+        )
 
         flash("Unable to delete tutor.")
 
         return redirect("/manage_tutor")
-
 
 # ============================================================
 # SEARCH CERTIFICATE
